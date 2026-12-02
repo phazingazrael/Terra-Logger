@@ -1,4 +1,5 @@
-import type { TLDevelopmentalEra, TLHistoryEra, TLMapEra } from "../definitions/History";
+import { applyChronicleEdits, synchronizeLegacyChronicleEvents } from "./chronicle";
+import type { TLChronicleEdit, TLChronicleEvent, TLDevelopmentalEra, TLHistoryEra, TLMapEra } from "../definitions/History";
 import type { MapInf, TLNPC, TLCity, TLCountry } from "../definitions/TerraLogger";
 import { createDevelopmentalEraRecords, estimateDevelopmentalEraPlacements, developmentalDefinitions, refreshDevelopmentSummaries, validateDevelopmentalEras, getMapEras, mapWithEraRecords, mapWithoutEraRecords, reflowMapEras, refreshNPCEraReferences, validateMapEras } from "../components/HistoryGenerator/eras/mapEras";
 import { createPreviousEra, nextPreviousEraTimelineEnd, orderPreviousEras, type PreviousEraInput } from "../components/HistoryGenerator/eras/model";
@@ -15,14 +16,19 @@ export function subscribeToEraChanges(listener: () => void): () => void {
 async function changeMapEras<T extends TLHistoryEra | TLMapEra>(
   mapId: string,
   change: (map: MapInf) => { map: MapInf; result: T },
+  edits: readonly TLChronicleEdit[] = [],
 ): Promise<T> {
   const db = await initMapsDatabase();
-  const tx = db.transaction(["maps", "npcs", "eras"], "readwrite");
+  const tx = db.transaction([
+    "maps", "npcs", "eras", "chronicleEvents",
+    "cities", "countries", "cultures", "religions", "notes", "pointsOfInterest", "military",
+  ], "readwrite");
   const done = tx.done;
   void done.catch(() => {});
   let saved: { map: MapInf; result: T };
   let refreshed: TLNPC[];
   let savedEras: TLMapEra[];
+  let chronicleEvents: TLChronicleEvent[];
   try {
     const rows = await tx.objectStore("maps").index("mapIdIndex").getAll(mapId) as MapInf[];
     if (rows.length === 0) {
@@ -52,6 +58,14 @@ async function changeMapEras<T extends TLHistoryEra | TLMapEra>(
       if (existing && existing.mapId !== mapId) throw new Error("This era ID belongs to another map.");
       await tx.objectStore("eras").put(era);
     }
+    chronicleEvents = await synchronizeLegacyChronicleEvents(tx, mapId, eras);
+    if (edits.length) chronicleEvents = await applyChronicleEdits(tx, mapId, edits);
+    savedEras = eras.map((era) => {
+      const record = { ...era };
+      delete record.events;
+      return record;
+    });
+    delete saved.result.events;
     saved.map = mapWithoutEraRecords(saved.map);
     await tx.objectStore("maps").put(saved.map);
     for (let index = 0; index < refreshed.length; index++) {
@@ -66,6 +80,7 @@ async function changeMapEras<T extends TLHistoryEra | TLMapEra>(
   // Publish both caches only after the transaction has committed.
   setCachedMap(mapId, saved.map);
   setCachedStore(mapId, "eras", savedEras);
+  setCachedStore(mapId, "chronicleEvents", chronicleEvents);
   setCachedStore(mapId, "npcs", refreshed);
   for (const listener of listeners) listener();
   return saved.result;
@@ -107,7 +122,10 @@ export function appendPreviousMapEra(
 }
 
 // An expected snapshot prevents a stale Atlas editor from overwriting a newer era.
-export function saveMapEra(mapId: string, era: TLMapEra, expected?: TLMapEra | null): Promise<TLMapEra> {
+export function saveMapEra(
+  mapId: string, era: TLMapEra, expected?: TLMapEra | null,
+  edits: readonly TLChronicleEdit[] = [],
+): Promise<TLMapEra> {
   return changeMapEras(mapId, (map) => {
     const current = getMapEras(map).find((item) => item.id === era.id);
     if (era.mapId !== mapId || era._id !== era.id ||
@@ -160,7 +178,71 @@ export function saveMapEra(mapId: string, era: TLMapEra, expected?: TLMapEra | n
     }
     // The transaction derives all boundaries from era order and durations before validation.
     return { map: updated, result: savedEra };
-  });
+  }, edits);
+}
+
+function chronicleEditAfter(event: TLChronicleEvent): TLChronicleEdit["after"] {
+  return {
+    name: event.name,
+    description: event.description,
+    start: event.start,
+    end: event.end,
+    dateText: event.dateText,
+    tags: event.tags,
+    order: event.order,
+    npcHistory: event.npcHistory,
+    origin: event.origin,
+    parentId: event.parentId,
+    references: event.references,
+    type: event.type,
+    location: event.location,
+    act: event.act,
+    content: event.content,
+    battle: event.battle ? { winner: event.battle.winner, status: event.battle.status } : undefined,
+  };
+}
+
+// Historical Events are map-scoped records. Save them through the Chronicle validator so
+// Atlas content cannot bypass stale-snapshot, relationship, and source-baseline protections.
+export async function saveChronicleEvent(
+  mapId: string,
+  event: TLChronicleEvent,
+  expected: TLChronicleEvent,
+): Promise<TLChronicleEvent> {
+  if (event.mapId !== mapId || event._id !== event.id || expected._id !== event._id ||
+    JSON.stringify(event.source) !== JSON.stringify(expected.source)) {
+    throw new Error("This Historical Event has changed or does not belong to the active map.");
+  }
+  const db = await initMapsDatabase();
+  const tx = db.transaction([
+    "maps", "npcs", "eras", "chronicleEvents",
+    "cities", "countries", "cultures", "religions", "notes", "pointsOfInterest", "military",
+  ], "readwrite");
+  const done = tx.done;
+  void done.catch(() => {});
+  let saved: TLChronicleEvent;
+  try {
+    const current = await tx.objectStore("chronicleEvents").get(event._id) as TLChronicleEvent | undefined;
+    if (!current || current.mapId !== mapId || JSON.stringify(current) !== JSON.stringify(expected)) {
+      throw new Error("This Historical Event has changed. Reload it before saving.");
+    }
+    const records = await applyChronicleEdits(tx, mapId, [{
+      before: expected,
+      after: chronicleEditAfter(event),
+      removed: Boolean(event.deleted || event.source?.deleted),
+    }]);
+    saved = records.find((record) => record._id === event._id) as TLChronicleEvent;
+    if (!saved) throw new Error("The Historical Event could not be resolved after saving.");
+    await done;
+  } catch (error) {
+    try { tx.abort(); } catch { /* The request may already have aborted the transaction. */ }
+    await done.catch(() => {});
+    throw error;
+  }
+  const records = await db.getAllFromIndex("chronicleEvents", "mapIdIndex", mapId) as TLChronicleEvent[];
+  setCachedStore(mapId, "chronicleEvents", records);
+  for (const listener of listeners) listener();
+  return saved;
 }
 
 // This transaction intentionally excludes NPCs and cannot change historical chronology.

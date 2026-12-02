@@ -237,27 +237,53 @@ export function estimateDevelopmentalEraPlacements(
   const summaries = refreshDevelopmentSummaries(cities, countries, economy, records);
   const countryById = new Map(summaries.countries.filter((country) => country.id !== 0).map((country) => [country._id, country]));
   const active = records.filter((era) => era.active).sort((a, b) => a.level - b.level);
+  const levels = economy.cells.development;
+  const population = economy.cells.population;
+  const urbanCells = new Set(
+    summaries.cities
+      .filter((city) => city.cellId !== undefined && typeof city.population === "string" && Number.parseFloat(city.population.replace(/,/g, "")) > 0)
+      .map((city) => city.cellId),
+  );
+  const countryLevels = new Map<number, { total: number; count: number }>();
+  if (population) for (let cell = 0; cell < levels.length; cell++) {
+    const countryId = economy.cells.country[cell];
+    if (!countryId || (population[cell] <= 0 && !urbanCells.has(cell)) || levels[cell] === 0) continue;
+    const current = countryLevels.get(countryId) ?? { total: 0, count: 0 };
+    current.total += levels[cell];
+    current.count++;
+    countryLevels.set(countryId, current);
+  }
   return records.map((era) => {
     if (!era.source?.present || !era.active || era.regionalEstimatesInitialized) return era;
-    const subjects: NonNullable<TLDevelopmentalEraPlacement["subject"]>[] = [];
+    const subjects: { subject: NonNullable<TLDevelopmentalEraPlacement["subject"]>; level: number }[] = [];
     for (const country of countryById.values()) {
-      if (country.development?.eraId === era._id) subjects.push({ type: "country", entityId: country._id });
+      const tally = countryLevels.get(country.id);
+      if (country.development?.eraId === era._id && tally?.count) {
+        subjects.push({ subject: { type: "country", entityId: country._id }, level: tally.total / tally.count });
+      }
     }
     for (const city of summaries.cities) {
       if (city.development?.eraId !== era._id) continue;
-      const parent = city.country.id === 0 ? undefined : countryById.get(city.country._id);
-      if (parent?.development?.eraId !== era._id) subjects.push({ type: "city", entityId: city._id });
+      const level = city.cellId === undefined ? undefined : levels[city.cellId];
+      if (level !== undefined && level > 0) subjects.push({ subject: { type: "city", entityId: city._id }, level });
     }
     const start = Math.min(...historical.map((item) => item.timelineStartYear));
     const end = Math.max(...historical.map((item) => item.timelineEndYear));
     const span = end - start;
     if (!Number.isSafeInteger(span) || span < 0) throw new Error("Invalid historical span for regional estimates.");
     const nextLevel = active.find((item) => item.level > era.level)?.level ?? 100;
-    const estimate = (level: number) => start + Math.round(span * level / 100);
+    // AFMG stores present-day development, not adoption history. Use each region's
+    // own level to estimate a window of this threshold's width, rather than giving
+    // every Country and City at the threshold the same global dates.
+    const estimateWindow = (level: number) => {
+      const end = start + Math.round(span * Math.min(nextLevel, Math.max(era.level, level)) / 100);
+      const width = Math.max(1, Math.round(span * (nextLevel - era.level) / 100));
+      return { startYear: Math.max(start, end - width), endYear: Math.max(start, end) };
+    };
     const placements = [...era.placements];
-    for (const subject of subjects) {
+    for (const { subject, level } of subjects) {
       if (placements.some((placement) => placement.subject?.type === subject.type && placement.subject.entityId === subject.entityId)) continue;
-      placements.push({ id: uuidv7(), subject, startYear: estimate(era.level), endYear: estimate(nextLevel), estimated: true });
+      placements.push({ id: uuidv7(), subject, ...estimateWindow(level), estimated: true });
     }
     return { ...era, placements, regionalEstimatesInitialized: true, updatedAt: new Date().toISOString() };
   });

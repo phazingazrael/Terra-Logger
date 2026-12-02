@@ -47,7 +47,7 @@ export function DevelopmentalEraBlockEditor({ context }: { context: AtlasEditorC
     <Alert severity="info">
       Imported levels describe current development, not historical adoption dates.
       Associate each period with a Country or City and choose its historical-era years.
-      City periods replace inherited Country periods for this developmental era. Neutral Cities remain independent.
+      Imports estimate separate Country and City windows from their populated-cell development levels. City periods replace inherited Country periods for this developmental era. Neutral Cities remain independent.
       Periods may overlap or recur; they do not change cell development or NPC ages.
     </Alert>
     <TextField label="Development threshold (1–100)" type="number" value={Number.isFinite(era.level) ? era.level : ""}

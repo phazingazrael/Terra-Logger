@@ -1,0 +1,30 @@
+.era-tabs-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--border-color, rgba(0, 0, 0, 0.12));
+    border-radius: 0.25rem;
+}
+
+.era-tabs-toolbar .MuiTabs-root {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.era-tabs-toolbar .addEntityButton {
+    margin-left: auto;
+    flex: 0 0 auto;
+}
+
+@media (max-width: 700px) {
+    .era-tabs-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .era-tabs-toolbar .addEntityButton {
+        align-self: flex-end;
+    }
+}

@@ -1,3 +1,4 @@
+import { importChronicleEvents } from "../chronicle";
 import type { IDBPDatabase, IDBPTransaction } from "idb";
 import type { TLDevelopmentalEra, TLMapEra } from "../../definitions/History";
 import type { MapInf, TLNPC, TLCity, TLCountry } from "../../definitions/TerraLogger";
@@ -57,4 +58,28 @@ export async function migrateDevelopmentalEras(
     tx.abort();
     throw error;
   }
+}
+
+export async function migrateChronicleEvents(
+  _db: IDBPDatabase<unknown>,
+  tx: IDBPTransaction<unknown, string[], "versionchange">,
+) {
+  const issues: { mapId: string; issues: string[] }[] = [];
+  let mapId = "unknown";
+  try {
+    let cursor = await tx.objectStore("maps").openCursor();
+    while (cursor) {
+      const map = cursor.value as MapInf;
+      mapId = map.mapId;
+      const eras = await tx.objectStore("eras").index("mapIdIndex").getAll(mapId) as TLMapEra[];
+      const result = await importChronicleEvents(tx, map, eras);
+      if (result.issues.length) issues.push({ mapId, issues: result.issues });
+      // importChronicleEvents retires nested arrays atomically; Atlas content is preserved.
+      cursor = await cursor.continue();
+    }
+  } catch (error) {
+    tx.abort();
+    throw Object.assign(new Error(`Chronicle migration failed for map ${mapId}.`), { cause: error });
+  }
+  return { issues };
 }

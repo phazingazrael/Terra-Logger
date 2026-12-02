@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, Container, Typography } from "@mui/material";
 import { Link as RouterLink, useParams, useLocation } from "react-router-dom";
 import { useActive, useActiveMap, useDB } from "../../db/DataContext";
-import type { TLCity, TLCountry, TLNPC } from "../../definitions/TerraLogger";
+import type { TLCity, TLCountry, TLCulture, TLNote, TLNPC, TLReligion, TLPointOfInterest, TLMilitaryEntity } from "../../definitions/TerraLogger";
 import type { MapInf } from "../../definitions/TerraLogger";
-import type { TLMapEra } from "../../definitions/History";
+import type { TLChronicleEvent, TLMapEra } from "../../definitions/History";
 import type { AtlasAdapter, AtlasEntityBySource, AtlasPageEditorSavePayload } from "../../definitions/Atlas";
 import { developmentalEraAdapter, eraAdapter, ensureEraTimeline } from "../../components/atlas/adapters/eraAdapter";
 import { isAtlasContent } from "../../components/atlas/core/validators";
@@ -18,10 +18,16 @@ function EraPage<TSource extends "era" | "developmentalEra">({ map, eraId, sourc
 }) {
   const eras = useActive<AtlasEntityBySource[TSource]>(store);
   const historical = useActive<TLMapEra>("eras");
+  const chronicleEvents = useActive<TLChronicleEvent>("chronicleEvents");
   const { update } = useDB();
   const npcs = useActive<TLNPC>("npcs");
   const cities = useActive<TLCity>("cities");
   const countries = useActive<TLCountry>("countries");
+  const cultures = useActive<TLCulture>("cultures");
+  const religions = useActive<TLReligion>("religions");
+  const notes = useActive<TLNote>("notes");
+  const pointsOfInterest = useActive<TLPointOfInterest>("pointsOfInterest");
+  const military = useActive<TLMilitaryEntity>("military");
   const { hash } = useLocation();
   const era = useMemo(() => eras.find((item) => item._id === eraId), [eras, eraId]);
   const [editingEra, setEditingEra] = useState<AtlasEntityBySource[TSource] | null>(null);
@@ -42,7 +48,10 @@ function EraPage<TSource extends "era" | "developmentalEra">({ map, eraId, sourc
           : section),
     };
   }, [source, sourceType, adapter]);
-  const context = useMemo(() => source ? { sourceType, entity: source, related: { npcs, cities, countries, eras: historical } } : null, [source, sourceType, npcs, cities, countries, historical]);
+  const context = useMemo(() => source ? {
+    sourceType, entity: source,
+    related: { npcs, cities, countries, cultures, religions, notes, pointsOfInterest, military, eras: historical, chronicleEvents },
+  } : null, [source, sourceType, npcs, cities, countries, cultures, religions, notes, pointsOfInterest, military, historical, chronicleEvents]);
   useEffect(() => {
     if (!era || !hash) return;
     const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" }));
@@ -55,7 +64,14 @@ function EraPage<TSource extends "era" | "developmentalEra">({ map, eraId, sourc
     setSaving(true);
     setError(null);
     try {
-      if (payload.relatedUpdates?.length) throw new Error("Related-record changes are not supported by the era editor.");
+      const relatedUpdates = payload.relatedUpdates ?? [];
+      if (relatedUpdates.some((item) => item.action !== "update" || item.store !== "chronicleEvents" ||
+        sourceType !== "era" || item.key !== item.value.before._id ||
+        item.value.before.mapId !== map.mapId)) {
+        throw new Error("Only this map's Chronicle edits are supported by the Historical Era editor.");
+      }
+      const chronicle = relatedUpdates.flatMap((item) =>
+        item.action === "update" && item.store === "chronicleEvents" ? [item.value] : []);
       await update(store, editingEra._id, {
         ...payload.entity,
         content: {
@@ -63,7 +79,7 @@ function EraPage<TSource extends "era" | "developmentalEra">({ map, eraId, sourc
           source: { type: sourceType, entityId: editingEra._id, mapId: map.mapId },
           meta: { ...payload.content.meta, title: payload.entity.name, updatedAt: new Date().toISOString() },
         },
-      });
+      }, { chronicle });
       setEditingEra(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to save this era.");
