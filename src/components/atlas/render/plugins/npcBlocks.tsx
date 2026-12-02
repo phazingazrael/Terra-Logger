@@ -8,6 +8,7 @@ import type { TLNPC } from "../../../../definitions/TerraLogger";
 import { NPCHistoryTimeline } from "../../../NPC/history/NPCHistoryTimeline";
 import { getNPCRelationshipLabel } from "../../../NPC/relationships/registry";
 import { NPCRelationshipGraph } from "../../../NPC/relationships/RelationshipGraph";
+import { getAtlasEntityReference } from "../pluginUtils";
 
 function relationshipName(
 	context: AtlasRenderContext,
@@ -23,6 +24,8 @@ function relationshipName(
 		city: related?.cities ?? [],
 		culture: related?.cultures ?? [],
 		religion: related?.religions ?? [],
+		military: related?.military ?? [],
+		poi: related?.pointsOfInterest ?? [],
 		npc: related?.npcs ?? [],
 	};
 	const entity = collections[type]?.find((item) => item._id === id);
@@ -70,10 +73,10 @@ export const npcBlockPlugins: Record<string, AtlasBlockPlugin> = {
 								</strong>{" "}
 								—{" "}
 								<Chip
-									component={Link}
-									clickable
+									{...(getAtlasEntityReference(context, relationship.relatedEntityId, relationship.relatedEntityType)
+										? { component: Link, clickable: true, to: `/view_${relationship.relatedEntityType}/${encodeURIComponent(relationship.relatedEntityId)}` }
+										: {})}
 									size="small"
-									to={`/view_${relationship.relatedEntityType}/${relationship.relatedEntityId}`}
 									label={relationshipName(
 										context,
 										relationship.relatedEntityType,
@@ -117,9 +120,9 @@ export const npcBlockPlugins: Record<string, AtlasBlockPlugin> = {
 			}
 			return (
 				<Chip
-					component={Link}
-					clickable
-					to={`/view_city/${location.id}`}
+					{...(getAtlasEntityReference(context, location, "currentLocation")
+						? { component: Link, clickable: true, to: `/view_city/${encodeURIComponent(location.id)}` }
+						: {})}
 					label={location.name || location.id}
 					sx={{
 						maxWidth: "100%",

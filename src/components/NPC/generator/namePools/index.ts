@@ -1,5 +1,6 @@
 export {
 	getActiveNamePoolDefinition,
+	listActiveNamePoolDefinitions,
 	refreshNamePoolCatalog,
 } from "./catalog";
 export { namePoolDefaults, npcNamePoolDefaultBundle } from "./defaults";

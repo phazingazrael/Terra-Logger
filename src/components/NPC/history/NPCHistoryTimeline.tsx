@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { npcEraEventLinks } from "../../HistoryGenerator/eras/eraEvents";
 import { useActive } from "../../../db/DataContext";
-import type { TLMapEra } from "../../../definitions/History";
+import type { TLChronicleEvent, TLMapEra } from "../../../definitions/History";
 import { resolveHistoryEra } from "../../HistoryGenerator/eras/model";
 import { Box, Chip, Link, Paper, Stack, Typography } from "@mui/material";
 import type { NPCHistoryEntry } from "../../../definitions/TerraLogger";
@@ -12,7 +12,8 @@ type Props = { npcId: string; entries: readonly NPCHistoryEntry[]; embedded?: bo
 
 export function NPCHistoryTimeline({ npcId, entries, embedded = false }: Props) {
 	const eras = useActive<TLMapEra>("eras");
-	const eventLinks = useMemo(() => npcEraEventLinks(eras, npcId), [eras, npcId]);
+	const chronicleEvents = useActive<TLChronicleEvent>("chronicleEvents");
+	const eventLinks = useMemo(() => npcEraEventLinks(eras, npcId, chronicleEvents), [eras, npcId, chronicleEvents]);
 	const ordered = [...entries].sort((a, b) => {
 		const yearDelta =
 			(a.year ?? Number.MAX_SAFE_INTEGER) - (b.year ?? Number.MAX_SAFE_INTEGER);
@@ -66,7 +67,7 @@ export function NPCHistoryTimeline({ npcId, entries, embedded = false }: Props) 
 						{entry.description}
 					</Typography>
 					{(eventLinks.get(entry.id) ?? []).map((link) => <Link key={`${link.eraId}:${link.eventId}`}
-						component={RouterLink} to={`/view_era/${link.eraId}#era-event-${link.eventId}`} sx={{ display: "block", mt: 1 }}>
+						component={RouterLink} to={`/view_era/${encodeURIComponent(link.eraId)}#era-event-${encodeURIComponent(link.eventId)}`} sx={{ display: "block", mt: 1 }}>
 						Related Era event: {link.name}
 					</Link>)}
 				</Paper>

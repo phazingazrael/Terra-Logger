@@ -39,14 +39,18 @@ import { createInverseNPCRelationship } from "../../components/NPC/relationships
 import { getGenderDefinition } from "../../components/NPC/generator/genders";
 import { resolveNPCPortraitSource } from "../../components/NPC/portraits";
 import { useActive, useDB } from "../../db/DataContext";
+import { saveNPCWithChronicleChanges } from "../../db/chronicle";
 import type { Tag } from "../../definitions/Common";
 import type { NPCRelationship, TLNPC } from "../../definitions/TerraLogger";
+import type { TLChronicleEvent } from "../../definitions/History";
 import type {
 	TLCity,
 	TLCountry,
 	TLCulture,
 	TLNote,
 	TLReligion,
+	TLMilitaryEntity,
+	TLPointOfInterest,
 } from "../../definitions/TerraLogger";
 import "./viewStyles.css";
 
@@ -60,6 +64,9 @@ export default function NPCView() {
 	const countries = useActive<TLCountry>("countries");
 	const cultures = useActive<TLCulture>("cultures");
 	const religions = useActive<TLReligion>("religions");
+	const military = useActive<TLMilitaryEntity>("military");
+	const pointsOfInterest = useActive<TLPointOfInterest>("pointsOfInterest");
+	const chronicleEvents = useActive<TLChronicleEvent>("chronicleEvents");
 	const notes = useActive<TLNote>("notes");
 	const tags = useActive<Tag>("tags");
 	const [npc, setNPC] = useState<TLNPC | null>(null);
@@ -133,13 +140,16 @@ export default function NPCView() {
 							countries,
 							cultures,
 							religions,
+							military,
+							pointsOfInterest,
 							notes,
-							npcs,
+						npcs,
+						chronicleEvents,
 							tags,
 						},
 					}
 				: null,
-		[npc, cities, countries, cultures, religions, notes, npcs, tags],
+		[npc, cities, countries, cultures, religions, military, pointsOfInterest, notes, npcs, chronicleEvents, tags],
 	);
 	async function generateHistory(
 		draftNPC: TLNPC,
@@ -323,7 +333,18 @@ export default function NPCView() {
 			},
 			updatedAt,
 		};
-		await saveNPC(updated);
+		const chronicleAdds = (payload.relatedUpdates ?? []).flatMap((item) =>
+			item.action === "create" && item.store === "chronicleEvents" ? [item.value] : []);
+		const chronicleEdits = (payload.relatedUpdates ?? []).flatMap((item) =>
+			item.action === "update" && item.store === "chronicleEvents" ? [item.value] : []);
+		if (chronicleAdds.length || chronicleEdits.length) {
+			if (!npc || !activeMapId) throw new Error("The active NPC or map is unavailable.");
+			await saveNPCWithChronicleChanges(activeMapId, updated, npc, chronicleEdits, chronicleAdds);
+			setNPC(updated);
+			await preload(["npcs", "chronicleEvents"]);
+		} else {
+			await saveNPC(updated);
+		}
 		await syncInverseRelationships(
 			npc?.relationships ?? [],
 			updated.relationships ?? [],
@@ -394,6 +415,12 @@ export default function NPCView() {
 								</Button>
 							</>
 						)}
+						sectionGroups={[{
+							id: "npc-details",
+							title: "Details",
+							sectionClassNames: ["aspirations", "public-perception", "current-location"],
+							afterSectionClassName: "background",
+						}]}
 						inlineSections={[
 							{
 								id: "npc-portrait-editor",

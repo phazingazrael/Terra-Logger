@@ -64,7 +64,7 @@ function createNPCContent(entity: TLNPC): AtlasContent {
         { label: "Heritage", value: "heritage" },
         { label: "Profession", value: "profession.name" },
         { label: "Current Residence", value: "currentLocation.name" },
-        { label: "Religions", value: "religions" },
+        { label: "Religion", value: "religions" },
         { label: "Organizations", value: "groups" },
       ])]),
       entitySection("Appearance", "section appearance", [entityDetails([

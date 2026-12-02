@@ -47,6 +47,8 @@ const ENTITY_TYPE_OPTIONS: EntityTypeOption[] = [
 	{ id: "city", label: "City" },
 	{ id: "culture", label: "Culture" },
 	{ id: "religion", label: "Religion" },
+	{ id: "military", label: "Military" },
+	{ id: "poi", label: "Point of Interest" },
 	{ id: "npc", label: "NPC" },
 ];
 
@@ -81,6 +83,8 @@ export function NPCRelationshipEditor({
 			city: options.city ?? [],
 			culture: options.culture ?? [],
 			religion: options.religion ?? [],
+			military: options.military ?? [],
+			poi: options.poi ?? [],
 			npc: (options.npc ?? []).filter((item) => item.id !== npc._id),
 		}),
 		[npc._id, options],
@@ -201,12 +205,14 @@ export function NPCRelationshipEditor({
 			</Typography>
 
 			<Stack spacing={2} sx={{ mt: 2 }}>
+				<Box className="atlas-entity-object-card" sx={{ display: "grid", gap: 2 }}>
 				<Typography variant="subtitle2">
 					{editingId ? "Edit relationship" : "Add relationship"}
 				</Typography>
 
 				<Autocomplete<EntityTypeOption, false, true, false>
 					disableClearable
+					openOnFocus={false}
 					options={ENTITY_TYPE_OPTIONS}
 					value={selectedEntityType ?? ENTITY_TYPE_OPTIONS[4]}
 					isOptionEqualToValue={(option, value) => option.id === value.id}
@@ -226,6 +232,7 @@ export function NPCRelationshipEditor({
 
 				<Autocomplete<Option, false, false, false>
 					options={available}
+					openOnFocus={false}
 					value={selectedRelatedEntity}
 					filterOptions={filterEntityOptions}
 					isOptionEqualToValue={(option, value) => option.id === value.id}
@@ -245,6 +252,7 @@ export function NPCRelationshipEditor({
 
 				<Autocomplete<RelationshipDefinitionOption, false, false, false>
 					options={relationshipDefinitions}
+					openOnFocus={false}
 					value={selectedRelationship}
 					filterOptions={filterRelationshipOptions}
 					isOptionEqualToValue={(option, value) => option.id === value.id}
@@ -306,15 +314,15 @@ export function NPCRelationshipEditor({
 						</Button>
 					)}
 				</Stack>
+				</Box>
 
 				{relationships.map((relationship) => (
-					<Stack
+					<Box
 						key={relationship.id}
-						direction={{ xs: "column", sm: "row" }}
-						spacing={1}
-						alignItems={{ xs: "stretch", sm: "center" }}
+						className="atlas-entity-object-card"
+						sx={{ display: "grid", gap: 1, gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center" }}
 					>
-						<Typography sx={{ flex: 1 }}>
+						<Typography sx={{ minWidth: 0 }}>
 							<strong>
 								{getNPCRelationshipLabel(relationship.relationshipType)}
 							</strong>{" "}
@@ -324,17 +332,19 @@ export function NPCRelationshipEditor({
 							{relationship.roleTitle ? ` (${relationship.roleTitle})` : ""}
 							{relationship.primary ? " · Primary" : ""}
 						</Typography>
-						<Button disabled={saving} onClick={() => beginEdit(relationship)}>
-							Edit
-						</Button>
-						<Button
-							color="error"
-							disabled={saving}
-							onClick={() => void remove(relationship.id)}
-						>
-							Remove
-						</Button>
-					</Stack>
+						<Stack direction="row" spacing={1} sx={{ flexWrap: "nowrap" }}>
+							<Button disabled={saving} onClick={() => beginEdit(relationship)}>
+								Edit
+							</Button>
+							<Button
+								color="error"
+								disabled={saving}
+								onClick={() => void remove(relationship.id)}
+							>
+								Remove
+							</Button>
+						</Stack>
+					</Box>
 				))}
 			</Stack>
 		</Box>

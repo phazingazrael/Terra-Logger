@@ -22,6 +22,8 @@ function entityName(
 		city: related?.cities ?? [],
 		culture: related?.cultures ?? [],
 		religion: related?.religions ?? [],
+		military: related?.military ?? [],
+		poi: related?.pointsOfInterest ?? [],
 		npc: related?.npcs ?? [],
 	};
 	const entity = collections[type]?.find((item) => item._id === id);
@@ -40,6 +42,10 @@ function relationshipDescription(
 	relationship: NPCRelationship,
 ): string {
 	const descriptions: Record<string, string> = {
+		commands: `${npcName} commands ${targetName}.`,
+		"commanded-by": `${npcName} is commanded by ${targetName}.`,
+		"reports-to": `${npcName} reports to ${targetName}.`,
+		supervises: `${npcName} supervises ${targetName}.`,
 		parent: `${npcName} is a parent of ${targetName}.`,
 		child: `${npcName} is a child of ${targetName}.`,
 		spouse: `${npcName} is married to ${targetName}.`,

@@ -1,6 +1,6 @@
 import { errorDetails, type ErrorDetails } from "../../Util/errorDetails";
 import type { TLNPC, NPCEntityType, NPCRelationship, NPCDisplayReference } from "../../../definitions/TerraLogger";
-import type { TLMapInfo, TLCity, TLCountry, TLCulture, TLReligion } from "../../../definitions/TerraLogger";
+import type { TLMapInfo, TLCity, TLCountry, TLCulture, TLReligion, TLMilitaryEntity } from "../../../definitions/TerraLogger";
 import { generateNPCDraft } from "../generator/engine/generate";
 import { assignNeutralCityGovernments, buildGovernmentRoleAssignments } from "../generator/engine/government";
 import { getGovernmentDefinition } from "../generator/governments";
@@ -39,7 +39,7 @@ type ContextualRelationship = {
   primary?: boolean;
 };
 
-async function createContextualNPC(args: { mapId: string; entityType: NPCEntityType; entityId: string; relationshipType: string; roleTitle: string; primary?: boolean; additionalRelationships?: ContextualRelationship[]; currentLocation?: { id: string; name: string }; religion?: NPCDisplayReference; associateReligion?: "always" | "when-religious"; constraints?: NPCGenerationConstraints; random?: () => number }): Promise<TLNPC> {
+async function createContextualNPC(args: { mapId: string; entityType: NPCEntityType; entityId: string; relationshipType: string; roleTitle: string; primary?: boolean; additionalRelationships?: ContextualRelationship[]; currentLocation?: { id: string; name: string }; religions?: readonly NPCDisplayReference[]; constraints?: NPCGenerationConstraints; random?: () => number }): Promise<TLNPC> {
   const now = new Date().toISOString();
   const draft = await generateNPCDraft({ constraints: args.constraints, random: args.random });
   const npc = createPersistentNPCFromDraft(draft, { mapId: args.mapId, mode: "map-population", constraints: args.constraints, now });
@@ -50,17 +50,11 @@ async function createContextualNPC(args: { mapId: string; entityType: NPCEntityT
     ),
   ];
   npc.currentLocation = args.currentLocation;
-  if (args.religion && (args.associateReligion === "always" || isReligiousProfession(npc.profession?.name, args.roleTitle))) {
-    npc.religions = [{ ...args.religion }];
-  }
+  const religion = chooseWeightedReligion(args.religions ?? [], args.random);
+  if (religion) npc.religions = [{ ...religion }];
   return npc;
 }
 
-
-function isReligiousProfession(professionName?: string, roleTitle?: string): boolean {
-  const value = `${professionName ?? ""} ${roleTitle ?? ""}`.toLocaleLowerCase();
-  return /\b(acolyte|cleric|clergy|priest|priestess|bishop|archbishop|pontiff|imam|mullah|monk|nun|friar|abbot|abbess|inquisitor|shrine|temple|religious|theologian|cantor|chaplain|oracle|druid)\b/.test(value);
-}
 
 function resolveReligionReference(map: TLMapInfo, value: unknown): NPCDisplayReference | undefined {
   const normalized = String(value ?? "").trim().toLocaleLowerCase();
@@ -73,22 +67,35 @@ function resolveReligionReference(map: TLMapInfo, value: unknown): NPCDisplayRef
   return religion ? { id: religion._id, name: religion.name } : undefined;
 }
 
-function primaryReligionForCountry(map: TLMapInfo, country?: TLCountry): NPCDisplayReference | undefined {
-  if (!country) return undefined;
-  for (const value of country.religions ?? []) {
+function associatedReligions(map: TLMapInfo, values: readonly unknown[]): NPCDisplayReference[] {
+  const seen = new Set<string>();
+  return values.flatMap((value) => {
     const religion = resolveReligionReference(map, value);
-    if (religion) return religion;
-  }
-  return undefined;
+    if (!religion || seen.has(religion.id)) return [];
+    seen.add(religion.id);
+    return [religion];
+  });
 }
 
-function primaryReligionForCity(map: TLMapInfo, city: TLCity): NPCDisplayReference | undefined {
-  for (const value of city.religions ?? []) {
-    const religion = resolveReligionReference(map, value);
-    if (religion) return religion;
+function religionsForCountry(map: TLMapInfo, country?: TLCountry): NPCDisplayReference[] {
+  return country ? associatedReligions(map, country.religions ?? []) : [];
+}
+
+function religionsForCity(map: TLMapInfo, city: TLCity): NPCDisplayReference[] {
+  const cityReligions = associatedReligions(map, city.religions ?? []);
+  if (cityReligions.length) return cityReligions;
+  return religionsForCountry(map, map.countries.find((entry) => cityBelongsToCountry(city, entry)));
+}
+
+function chooseWeightedReligion(religions: readonly NPCDisplayReference[], random = Math.random): NPCDisplayReference | undefined {
+  if (!religions.length) return undefined;
+  const total = religions.reduce((sum, _religion, index) => sum + 1 + 3 * (religions.length - index - 1), 0);
+  let threshold = random() * total;
+  for (let index = 0; index < religions.length; index += 1) {
+    threshold -= 1 + 3 * (religions.length - index - 1);
+    if (threshold < 0) return religions[index];
   }
-  const country = map.countries.find((entry) => cityBelongsToCountry(city, entry));
-  return primaryReligionForCountry(map, country);
+  return religions[religions.length - 1];
 }
 
 function normalizeGovernmentType(value: unknown): string | undefined {
@@ -100,6 +107,7 @@ function countryGovernmentType(country: TLCountry): string | undefined {
   if (country.id === 0) return undefined;
   return normalizeGovernmentType(country.political?.formName) ?? normalizeGovernmentType(country.political?.form);
 }
+
 function numeric(value: string | number | undefined): number { return Number(String(value ?? "0").replace(/,/g, "")) || 0; }
 function randomItem<T>(items: readonly T[], random = Math.random): T | undefined { return items.length ? items[Math.floor(random() * items.length)] : undefined; }
 
@@ -160,8 +168,7 @@ async function generateCountryPopulation(map: TLMapInfo, mapId: string, country:
         ? leadershipHeadquartersRelationships(headquarters)
         : [],
       currentLocation: headquarters ? { id: headquarters._id, name: headquarters.name } : undefined,
-      religion: primaryReligionForCountry(map, country),
-      associateReligion: "when-religious",
+      religions: religionsForCountry(map, country),
       constraints: { governmentDefinitionId: assignment.governmentDefinitionId, governmentRoleId: assignment.governmentRoleId, professionId: assignment.professionId },
       random,
     }));
@@ -185,7 +192,7 @@ async function generateCityLeadership(map: TLMapInfo, mapId: string, city: TLCit
         relationshipType: assignment.classification === "leader" ? "leads" : "serves",
         roleTitle: assignment.title, primary: assignment.primary,
         currentLocation: { id: city._id, name: city.name },
-        religion: primaryReligionForCity(map, city), associateReligion: "when-religious",
+        religions: religionsForCity(map, city),
         constraints: { governmentDefinitionId: assignment.governmentDefinitionId, governmentRoleId: assignment.governmentRoleId, professionId: assignment.professionId },
         random,
       }));
@@ -203,24 +210,24 @@ async function generateCityLeadership(map: TLMapInfo, mapId: string, city: TLCit
   for (const role of effectiveRoles) {
     // npc creation is sequential to preserve seeded random order.
     // react-doctor-disable-next-line react-doctor/async-await-in-loop
-    result.push(await createContextualNPC({ mapId, entityType: "city", entityId: city._id, relationshipType: "leads", roleTitle: role.title, primary: role.primary ?? true, currentLocation: { id: city._id, name: city.name }, religion: primaryReligionForCity(map, city), associateReligion: "when-religious", constraints: { governmentDefinitionId: definition?.id, professionId: role.professionId }, random }));
+    result.push(await createContextualNPC({ mapId, entityType: "city", entityId: city._id, relationshipType: "leads", roleTitle: role.title, primary: role.primary ?? true, currentLocation: { id: city._id, name: city.name }, religions: religionsForCity(map, city), constraints: { governmentDefinitionId: definition?.id, professionId: role.professionId }, random }));
   }
   return result;
 }
 
-async function generateSimpleContextPopulation(mapId: string, entityType: Exclude<NPCEntityType, "country" | "npc">, entity: TLCity | TLReligion | TLCulture, count: number, relationshipType: string, roleTitle: string, random?: () => number, constraints?: NPCGenerationConstraints): Promise<TLNPC[]> {
+async function generateSimpleContextPopulation(mapId: string, entityType: Extract<NPCEntityType, "city" | "religion" | "culture">, entity: TLCity | TLReligion | TLCulture, count: number, relationshipType: string, roleTitle: string, random?: () => number, constraints?: NPCGenerationConstraints, religions?: readonly NPCDisplayReference[]): Promise<TLNPC[]> {
   const result: TLNPC[] = [];
   for (let index = 0; index < count; index += 1) {
     // npc creation is sequential to preserve seeded random order and primary assignment.
     // react-doctor-disable-next-line react-doctor/async-await-in-loop
-    result.push(await createContextualNPC({ mapId, entityType, entityId: entity._id, relationshipType, roleTitle, primary: index === 0, currentLocation: entityType === "city" ? { id: entity._id, name: entity.name } : undefined, random, constraints }));
+    result.push(await createContextualNPC({ mapId, entityType, entityId: entity._id, relationshipType, roleTitle, primary: index === 0, currentLocation: entityType === "city" ? { id: entity._id, name: entity.name } : undefined, religions, random, constraints }));
   }
   return result;
 }
 
 async function generateReligiousAttendants(map: TLMapInfo, mapId: string, city: TLCity, count: number, relationshipType: string, roleTitle: string, random?: () => number, constraints?: NPCGenerationConstraints): Promise<TLNPC[]> {
   const result: TLNPC[] = [];
-  const religion = primaryReligionForCity(map, city);
+  const religions = religionsForCity(map, city);
   for (let index = 0; index < count; index += 1) {
     // npc creation is sequential to preserve seeded random order and primary assignment.
     // react-doctor-disable-next-line react-doctor/async-await-in-loop
@@ -232,8 +239,7 @@ async function generateReligiousAttendants(map: TLMapInfo, mapId: string, city: 
       roleTitle,
       primary: index === 0,
       currentLocation: { id: city._id, name: city.name },
-      religion,
-      associateReligion: "always",
+      religions,
       random,
       constraints,
     }));
@@ -321,8 +327,7 @@ export async function generateNPCPopulation(map: TLMapInfo, options: NPCPopulati
             primary: !associatedCountry && leaderIndex === 0,
             additionalRelationships,
             currentLocation: headquarters ? { id: headquarters._id, name: headquarters.name } : undefined,
-            religion: { id: religion._id, name: religion.name },
-            associateReligion: "always",
+            religions: [{ id: religion._id, name: religion.name }],
             random: options.random,
             constraints: { professionName: "Acolyte" },
           }));
@@ -348,7 +353,7 @@ export async function generateNPCPopulation(map: TLMapInfo, options: NPCPopulati
 
     const categories = (options.supportingCategoryIds ?? []).flatMap((id) => {
       const category = getSupportingNPCCategory(id);
-      return category ? [category] : [];
+      return category && category.id !== "military" ? [category] : [];
     });
     const availableProfessionNames = new Set(listActiveNPCProfessions().map((profession) => profession.name.toLocaleLowerCase()));
     const count = Math.max(0, Math.floor(options.supportingNPCsPerCategory ?? 0));
@@ -360,9 +365,10 @@ export async function generateNPCPopulation(map: TLMapInfo, options: NPCPopulati
         const professionName = randomItem(category.professionNames.filter((name) => availableProfessionNames.has(name.toLocaleLowerCase())), options.random);
         // Supporting generation is sequential for deterministic progress and seeded random output.
         // react-doctor-disable-next-line react-doctor/async-await-in-loop
+        const religions = religionsForCity(map, city);
         const created = category.id === "religious-attendants"
           ? await generateReligiousAttendants(map, mapId, city, count, category.relationshipType, category.roleTitle, options.random, professionName ? { professionName } : undefined)
-          : await generateSimpleContextPopulation(mapId, "city", city, count, category.relationshipType, category.roleTitle, options.random, professionName ? { professionName } : undefined);
+          : await generateSimpleContextPopulation(mapId, "city", city, count, category.relationshipType, category.roleTitle, options.random, professionName ? { professionName } : undefined, religions);
         npcs.push(...created);
         addCount(`${category.label} NPCs`, created.length);
       } catch (error) { issue({ severity: "error", phase: "supporting", message: error instanceof Error ? error.message : String(error), error: errorDetails(error), entityType: "city", entityId: city._id, entityName: city.name, continued: true }); }
@@ -380,4 +386,143 @@ export async function generateNPCPopulation(map: TLMapInfo, options: NPCPopulati
   } finally {
     const completedAt = performance.now(); diagnostics.completedAt = new Date().toISOString(); diagnostics.totalDurationMs = completedAt - overallStartedAt; diagnostics.slowestPhase = diagnostics.phases.reduce((slowest, phase) => !slowest || phase.durationMs > slowest.durationMs ? phase : slowest, undefined as typeof diagnostics.phases[number] | undefined)?.phase; stopMonitor(); options.onPerformanceDiagnostics?.(diagnostics);
   }
+}
+
+/** Add command assignments after ordinary population deduplication so reporting targets survive. */
+export async function generateMilitaryLeadership(
+  map: TLMapInfo & { military: TLMilitaryEntity[] },
+  population: readonly TLNPC[],
+  options: NPCPopulationOptions = {},
+): Promise<TLNPC[]> {
+  const count = Math.max(0, Math.floor(options.supportingNPCsPerCategory ?? 0));
+  if (!options.supportingCategoryIds?.includes("military") || count === 0) return [...population];
+  const mapId = `${map.info.name}-${map.info.ID}`;
+  const result = structuredClone([...population]);
+  const professions = listActiveNPCProfessions();
+  const now = new Date().toISOString();
+  type Command = { entityType: "country" | "city" | "military"; entityId: string; role: string };
+  const national = new Map<string, TLNPC[]>();
+  const branches = new Map<string, TLNPC[]>();
+  const garrisons = new Map<string, TLNPC[]>();
+  const units = map.military.filter((unit) => unit.mapId === mapId && unit.source?.present !== false);
+  let completed = 0;
+  const total = map.countries.filter((country) => country.id !== 0).length
+    + map.cities.length + units.length;
+  const roles = {
+    national: ["High Commander", "Field Marshal", "Marshal", "Marshal/Master-at-Arms"],
+    land: ["Military Commander", "Strategos", "Military Tribune"],
+    naval: ["Royal Admiral", "Naval Admiral", "Admiral"],
+    garrison: ["Military Governor", "Garrison Commander", "Watch Officer"],
+    formation: ["Officer", "Soldier"],
+  };
+  const assign = async (
+    command: Command,
+    preferred: string[],
+    parents: TLNPC[] = [],
+    city?: TLCity,
+    religions?: readonly NPCDisplayReference[],
+  ) => {
+    const leaders: TLNPC[] = [];
+    for (let slot = 0; slot < count; slot += 1) {
+      // Assignment identities survive renamed entities and repeated imports.
+      const existing = result.find((npc) => {
+        const saved = npc.generation?.militaryCommand;
+        return saved?.entityType === command.entityType && saved.entityId === command.entityId
+          && saved.role === command.role && saved.slot === slot;
+      });
+      if (existing) { leaders.push(existing); continue; }
+      const reusable = result.find((npc) => npc.generation && !npc.generation.militaryCommand
+        && preferred.some((title) => title.toLocaleLowerCase() === npc.profession?.name.toLocaleLowerCase())
+        && (npc.relationships ?? []).some((rel) => rel.relatedEntityType === command.entityType
+          && rel.relatedEntityId === command.entityId
+          && ["serves", "leads", "rules", "commands"].includes(rel.relationshipType)));
+      const profession = [...preferred, "Officer", "Soldier"].flatMap((name) =>
+        professions.filter((entry) => entry.name.toLocaleLowerCase() === name.toLocaleLowerCase()))[0];
+      if (!reusable && !profession) throw new Error("Military leadership requires an enabled military profession, such as Soldier or Officer.");
+      // Role slots are sequential: child relationships require committed-in-batch parent identities.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
+      const npc = reusable ?? await createContextualNPC({
+        mapId, entityType: command.entityType, entityId: command.entityId,
+        relationshipType: command.entityType === "military" ? "commands" : "serves",
+        roleTitle: command.role, primary: slot === 0,
+        currentLocation: city ? { id: city._id, name: city.name } : undefined,
+        religions,
+        constraints: { professionId: profession?.id }, random: options.random,
+      });
+      if (!npc.generation) throw new Error("Military leadership candidate has no generation record.");
+      npc.generation.militaryCommand = { ...command, slot };
+      npc.relationships ??= [];
+      if (reusable) npc.relationships.push(relationship(command.entityType, command.entityId,
+        command.entityType === "military" ? "commands" : "serves", command.role, slot === 0, now));
+      const parent = parents[slot % Math.max(1, parents.length)];
+      if (parent && parent._id !== npc._id) {
+        npc.relationships.push(relationship("npc", parent._id, "reports-to", command.role, false, now));
+        parent.relationships ??= [];
+        parent.relationships.push(relationship("npc", npc._id, "supervises", command.role, false, now));
+        parent.updatedAt = now;
+      }
+      npc.updatedAt = now;
+      if (!reusable) result.push(npc);
+      leaders.push(npc);
+      options.onCount?.(reusable ? "Military leaders reused" : "Military leadership NPCs", 1);
+    }
+    return leaders;
+  };
+  const progress = async (message: string) => {
+    completed += 1;
+    options.onProgress?.({ phase: "supporting", completed, total, message });
+    if (completed % Math.max(1, options.yieldEvery ?? 25) === 0) await yieldToBrowser();
+  };
+  for (const country of map.countries.filter((entry) => entry.id !== 0)) {
+    const city = countryHeadquartersCity(map, country);
+    const religions = religionsForCountry(map, country);
+    // Leadership is sequential to preserve hierarchy and seeded output.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    const leaders = await assign({ entityType: "country", entityId: country._id, role: "Military Commander" }, roles.national, [], city, religions);
+    national.set(country._id, leaders);
+    for (const kind of ["land", "naval"] as const) {
+      if (kind === "naval" && !units.some((unit) => unit.countryId === country._id && unit.kind === "naval")) continue;
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
+      branches.set(`${country._id}:${kind}`, await assign({
+        entityType: "country", entityId: country._id, role: kind === "naval" ? "Naval Commander" : "Land Commander",
+      }, roles[kind], leaders, city, religions));
+    }
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    await progress(`Military command assigned for ${country.name}.`);
+  }
+  for (const city of map.cities) {
+    const country = city.country.id === 0 ? undefined : map.countries.find((entry) => cityBelongsToCountry(city, entry) && entry.id !== 0);
+    const religions = religionsForCity(map, city);
+    // Neutral Cities have independent commands, never a shared Country-0 command.
+    const parents = country ? branches.get(`${country._id}:land`) ?? national.get(country._id) ?? [] : [];
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    garrisons.set(city._id, await assign({ entityType: "city", entityId: city._id, role: "Garrison Commander" }, roles.garrison, parents, city, religions));
+    if (units.some((unit) => unit.kind === "naval" && unit.cell !== undefined
+      && unit.cell === city.cellId && (country ? unit.countryId === country._id
+        : !unit.countryId || map.countries.some((entry) => entry._id === unit.countryId && entry.id === 0)))) {
+      const navalParents = country ? branches.get(`${country._id}:naval`) ?? [] : [];
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
+      garrisons.set(`${city._id}:naval`, await assign({
+        entityType: "city", entityId: city._id, role: "Naval Garrison Commander",
+      }, roles.naval, navalParents, city, religions));
+    }
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    await progress(`Garrison command assigned for ${city.name}.`);
+  }
+  for (const unit of units) {
+    const country = map.countries.find((entry) => entry._id === unit.countryId && entry.id !== 0);
+    // A source cell is only an association when exactly one City matches its current ownership.
+    const cities = unit.cell === undefined ? [] : map.cities.filter((city) =>
+      city.cellId === unit.cell && (country ? cityBelongsToCountry(city, country)
+        : (!unit.countryId || map.countries.some((entry) => entry._id === unit.countryId && entry.id === 0)) && city.country.id === 0));
+    const city = cities.length === 1 ? cities[0] : undefined;
+    const religions = city ? religionsForCity(map, city) : religionsForCountry(map, country);
+    const parents = city ? garrisons.get(unit.kind === "naval" ? `${city._id}:naval` : city._id) ?? []
+      : country ? branches.get(`${country._id}:${unit.kind ?? ""}`) ?? national.get(country._id) ?? [] : [];
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    await assign({ entityType: "military", entityId: unit._id, role: "Formation Commander" }, roles.formation, parents, city, religions);
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    await progress(`Formation command assigned for ${unit.name}.`);
+  }
+  return result;
 }

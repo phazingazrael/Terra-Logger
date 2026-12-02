@@ -25,6 +25,12 @@ export function getActiveNamePoolDefinition(
 	return id ? activeNamePools.get(id) : undefined;
 }
 
+export function listActiveNamePoolDefinitions(): NamePoolDefinition[] {
+	return [...activeNamePools.values()].sort((left, right) =>
+		left.name.localeCompare(right.name) || left.id.localeCompare(right.id),
+	);
+}
+
 export async function refreshNamePoolCatalog(): Promise<number> {
 	activeNamePools = activeById(await listNamePoolDefinitions());
 	return activeNamePools.size;
