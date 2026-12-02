@@ -28,66 +28,258 @@ export type ReleaseChanges = {
 };
 
 export const releaseChanges: ReleaseChanges = {
-  "version": "1.0.16",
-  "previousTag": "1.0.15",
-  "currentTag": "1.0.16",
-  "compareUrl": "https://github.com/phazingazrael/Terra-Logger/compare/1.0.15...1.0.16",
-  "commitCount": 2,
+  "version": "1.0.17",
+  "previousTag": "1.0.16",
+  "currentTag": null,
+  "compareUrl": "https://github.com/phazingazrael/Terra-Logger/compare/1.0.16...HEAD",
+  "commitCount": 10,
   "majorChanges": [
     {
-      "hash": "fd693a8ac9815576a6bb5c75908aed6c18f6c49c",
-      "shortHash": "fd693a8",
-      "date": "2026-11-26T18:16:17-07:00",
-      "subject": "chore(version): 🔖 prepare 1.0.16 and document completed export fixes",
-      "type": "chore",
-      "scope": "version",
-      "details": "🔖 prepare 1.0.16 and document completed export fixes",
+      "hash": "47c55c6bc0a70f52683745c1b7898725105da05c",
+      "shortHash": "47c55c6",
+      "date": "2026-12-01T21:46:41-07:00",
+      "subject": "feat(export): export Chronicle events and first-class entities",
+      "type": "feat",
+      "scope": "export",
+      "details": "export Chronicle events and first-class entities",
       "breaking": false,
-      "url": "https://github.com/phazingazrael/Terra-Logger/commit/fd693a8ac9815576a6bb5c75908aed6c18f6c49c"
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/47c55c6bc0a70f52683745c1b7898725105da05c"
+    },
+    {
+      "hash": "9d9a1d2c7d88c4e4609b339db03ce25b1ed07d93",
+      "shortHash": "9d9a1d2",
+      "date": "2026-12-01T21:46:09-07:00",
+      "subject": "feat(npc): expand catalog-backed editing and history tools",
+      "type": "feat",
+      "scope": "npc",
+      "details": "expand catalog-backed editing and history tools",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/9d9a1d2c7d88c4e4609b339db03ce25b1ed07d93"
+    },
+    {
+      "hash": "292877e78a2a5d78ebc2f56cf81c236d73aa20b1",
+      "shortHash": "292877e",
+      "date": "2026-12-01T21:45:48-07:00",
+      "subject": "feat(history): add Chronicle events and linked Era timelines",
+      "type": "feat",
+      "scope": "history",
+      "details": "add Chronicle events and linked Era timelines",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/292877e78a2a5d78ebc2f56cf81c236d73aa20b1"
+    },
+    {
+      "hash": "0751160568566855f6623d6cb965c90b675cefde",
+      "shortHash": "0751160",
+      "date": "2026-12-01T21:45:20-07:00",
+      "subject": "feat(atlas): add first-class POI and Military entities",
+      "type": "feat",
+      "scope": "atlas",
+      "details": "add first-class POI and Military entities",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/0751160568566855f6623d6cb965c90b675cefde"
+    },
+    {
+      "hash": "7bcfa62a967502e15a27a5a47dbc698718c37209",
+      "shortHash": "7bcfa62",
+      "date": "2026-12-01T21:44:45-07:00",
+      "subject": "feat(import): support AFMG 1.159 map data and database upgrades",
+      "type": "feat",
+      "scope": "import",
+      "details": "support AFMG 1.159 map data and database upgrades",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/7bcfa62a967502e15a27a5a47dbc698718c37209"
+    },
+    {
+      "hash": "1b4e60e6dee1026955e4120c1c2d005d8a220e3b",
+      "shortHash": "1b4e60e",
+      "date": "2026-11-26T18:49:01-07:00",
+      "subject": "refactor: 📝 update homepage describing versions supported.",
+      "type": "refactor",
+      "scope": null,
+      "details": "📝 update homepage describing versions supported.",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/1b4e60e6dee1026955e4120c1c2d005d8a220e3b"
+    },
+    {
+      "hash": "0165a617ab3767c5b19e54d488937685f39a7cb1",
+      "shortHash": "0165a61",
+      "date": "2026-12-01T21:47:10-07:00",
+      "subject": "docs: record completed 1.159 and Atlas migration work",
+      "type": "docs",
+      "scope": null,
+      "details": "record completed 1.159 and Atlas migration work",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/0165a617ab3767c5b19e54d488937685f39a7cb1"
+    },
+    {
+      "hash": "a28bef83b8934a204ec5143ccc7d60347b18f53b",
+      "shortHash": "a28bef8",
+      "date": "2026-11-26T18:31:21-07:00",
+      "subject": "docs: 📝 update readme & todo plans.",
+      "type": "docs",
+      "scope": null,
+      "details": "📝 update readme & todo plans.",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/a28bef83b8934a204ec5143ccc7d60347b18f53b"
+    },
+    {
+      "hash": "81fa7f8dacd4ae7ff7cfd57c4f4a6e2bb7aac2eb",
+      "shortHash": "81fa7f8",
+      "date": "2026-11-26T18:28:50-07:00",
+      "subject": "docs(github issues): 📝 update Github Issue templates to better fit and provide better instruction.",
+      "type": "docs",
+      "scope": "github issues",
+      "details": "📝 update Github Issue templates to better fit and provide better instruction.",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/81fa7f8dacd4ae7ff7cfd57c4f4a6e2bb7aac2eb"
+    },
+    {
+      "hash": "61775b0ad6d32f4486897d3fd7b9faf2f30bcf4b",
+      "shortHash": "61775b0",
+      "date": "2026-11-26T18:18:20-07:00",
+      "subject": "docs: 📝 update 1.0.16 documentation details",
+      "type": "docs",
+      "scope": null,
+      "details": "📝 update 1.0.16 documentation details",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/61775b0ad6d32f4486897d3fd7b9faf2f30bcf4b"
     }
   ],
   "highlightedChange": {
-    "hash": "fd693a8ac9815576a6bb5c75908aed6c18f6c49c",
-    "shortHash": "fd693a8",
-    "date": "2026-11-26T18:16:17-07:00",
-    "subject": "chore(version): 🔖 prepare 1.0.16 and document completed export fixes",
-    "type": "chore",
-    "scope": "version",
-    "details": "🔖 prepare 1.0.16 and document completed export fixes",
+    "hash": "47c55c6bc0a70f52683745c1b7898725105da05c",
+    "shortHash": "47c55c6",
+    "date": "2026-12-01T21:46:41-07:00",
+    "subject": "feat(export): export Chronicle events and first-class entities",
+    "type": "feat",
+    "scope": "export",
+    "details": "export Chronicle events and first-class entities",
     "breaking": false,
-    "url": "https://github.com/phazingazrael/Terra-Logger/commit/fd693a8ac9815576a6bb5c75908aed6c18f6c49c"
+    "url": "https://github.com/phazingazrael/Terra-Logger/commit/47c55c6bc0a70f52683745c1b7898725105da05c"
   },
   "typeOptions": [
-    "chore",
-    "fix"
+    "docs",
+    "feat",
+    "refactor"
   ],
   "scopeOptions": [
+    "atlas",
     "export",
-    "version"
+    "github issues",
+    "history",
+    "import",
+    "npc"
   ],
   "commits": [
     {
-      "hash": "fd693a8ac9815576a6bb5c75908aed6c18f6c49c",
-      "shortHash": "fd693a8",
-      "date": "2026-11-26T18:16:17-07:00",
-      "subject": "chore(version): 🔖 prepare 1.0.16 and document completed export fixes",
-      "type": "chore",
-      "scope": "version",
-      "details": "🔖 prepare 1.0.16 and document completed export fixes",
+      "hash": "0165a617ab3767c5b19e54d488937685f39a7cb1",
+      "shortHash": "0165a61",
+      "date": "2026-12-01T21:47:10-07:00",
+      "subject": "docs: record completed 1.159 and Atlas migration work",
+      "type": "docs",
+      "scope": null,
+      "details": "record completed 1.159 and Atlas migration work",
       "breaking": false,
-      "url": "https://github.com/phazingazrael/Terra-Logger/commit/fd693a8ac9815576a6bb5c75908aed6c18f6c49c"
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/0165a617ab3767c5b19e54d488937685f39a7cb1"
     },
     {
-      "hash": "037f809e8e4403538f43279bff0a365621b698fe",
-      "shortHash": "037f809",
-      "date": "2026-11-26T18:13:08-07:00",
-      "subject": "fix(export): 🐛 preserve Atlas content and restore template presentation",
-      "type": "fix",
+      "hash": "47c55c6bc0a70f52683745c1b7898725105da05c",
+      "shortHash": "47c55c6",
+      "date": "2026-12-01T21:46:41-07:00",
+      "subject": "feat(export): export Chronicle events and first-class entities",
+      "type": "feat",
       "scope": "export",
-      "details": "🐛 preserve Atlas content and restore template presentation",
+      "details": "export Chronicle events and first-class entities",
       "breaking": false,
-      "url": "https://github.com/phazingazrael/Terra-Logger/commit/037f809e8e4403538f43279bff0a365621b698fe"
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/47c55c6bc0a70f52683745c1b7898725105da05c"
+    },
+    {
+      "hash": "9d9a1d2c7d88c4e4609b339db03ce25b1ed07d93",
+      "shortHash": "9d9a1d2",
+      "date": "2026-12-01T21:46:09-07:00",
+      "subject": "feat(npc): expand catalog-backed editing and history tools",
+      "type": "feat",
+      "scope": "npc",
+      "details": "expand catalog-backed editing and history tools",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/9d9a1d2c7d88c4e4609b339db03ce25b1ed07d93"
+    },
+    {
+      "hash": "292877e78a2a5d78ebc2f56cf81c236d73aa20b1",
+      "shortHash": "292877e",
+      "date": "2026-12-01T21:45:48-07:00",
+      "subject": "feat(history): add Chronicle events and linked Era timelines",
+      "type": "feat",
+      "scope": "history",
+      "details": "add Chronicle events and linked Era timelines",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/292877e78a2a5d78ebc2f56cf81c236d73aa20b1"
+    },
+    {
+      "hash": "0751160568566855f6623d6cb965c90b675cefde",
+      "shortHash": "0751160",
+      "date": "2026-12-01T21:45:20-07:00",
+      "subject": "feat(atlas): add first-class POI and Military entities",
+      "type": "feat",
+      "scope": "atlas",
+      "details": "add first-class POI and Military entities",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/0751160568566855f6623d6cb965c90b675cefde"
+    },
+    {
+      "hash": "7bcfa62a967502e15a27a5a47dbc698718c37209",
+      "shortHash": "7bcfa62",
+      "date": "2026-12-01T21:44:45-07:00",
+      "subject": "feat(import): support AFMG 1.159 map data and database upgrades",
+      "type": "feat",
+      "scope": "import",
+      "details": "support AFMG 1.159 map data and database upgrades",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/7bcfa62a967502e15a27a5a47dbc698718c37209"
+    },
+    {
+      "hash": "1b4e60e6dee1026955e4120c1c2d005d8a220e3b",
+      "shortHash": "1b4e60e",
+      "date": "2026-11-26T18:49:01-07:00",
+      "subject": "refactor: 📝 update homepage describing versions supported.",
+      "type": "refactor",
+      "scope": null,
+      "details": "📝 update homepage describing versions supported.",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/1b4e60e6dee1026955e4120c1c2d005d8a220e3b"
+    },
+    {
+      "hash": "a28bef83b8934a204ec5143ccc7d60347b18f53b",
+      "shortHash": "a28bef8",
+      "date": "2026-11-26T18:31:21-07:00",
+      "subject": "docs: 📝 update readme & todo plans.",
+      "type": "docs",
+      "scope": null,
+      "details": "📝 update readme & todo plans.",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/a28bef83b8934a204ec5143ccc7d60347b18f53b"
+    },
+    {
+      "hash": "81fa7f8dacd4ae7ff7cfd57c4f4a6e2bb7aac2eb",
+      "shortHash": "81fa7f8",
+      "date": "2026-11-26T18:28:50-07:00",
+      "subject": "docs(github issues): 📝 update Github Issue templates to better fit and provide better instruction.",
+      "type": "docs",
+      "scope": "github issues",
+      "details": "📝 update Github Issue templates to better fit and provide better instruction.",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/81fa7f8dacd4ae7ff7cfd57c4f4a6e2bb7aac2eb"
+    },
+    {
+      "hash": "61775b0ad6d32f4486897d3fd7b9faf2f30bcf4b",
+      "shortHash": "61775b0",
+      "date": "2026-11-26T18:18:20-07:00",
+      "subject": "docs: 📝 update 1.0.16 documentation details",
+      "type": "docs",
+      "scope": null,
+      "details": "📝 update 1.0.16 documentation details",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/61775b0ad6d32f4486897d3fd7b9faf2f30bcf4b"
     }
   ],
-  "generatedAt": "2026-11-27T01:17:17.870Z"
+  "generatedAt": "2026-12-02T04:49:49.193Z"
 };

@@ -1,9 +1,36 @@
 # Terra-Logger Changelog
 
-There have been 2 commits since last release.
+There have been 10 commits since last release.
 
 ## Major Changes since last release
-- fix(export): :bug: preserve Atlas content and restore template presentation [`037f809`](https://github.com/phazingazrael/Terra-Logger/commit/037f809e8e4403538f43279bff0a365621b698fe)
+- feat(export): export Chronicle events and first-class entities [`47c55c6`](https://github.com/phazingazrael/Terra-Logger/commit/47c55c6bc0a70f52683745c1b7898725105da05c)
+- feat(npc): expand catalog-backed editing and history tools [`9d9a1d2`](https://github.com/phazingazrael/Terra-Logger/commit/9d9a1d2c7d88c4e4609b339db03ce25b1ed07d93)
+- feat(history): add Chronicle events and linked Era timelines [`292877e`](https://github.com/phazingazrael/Terra-Logger/commit/292877e78a2a5d78ebc2f56cf81c236d73aa20b1)
+- feat(atlas): add first-class POI and Military entities [`0751160`](https://github.com/phazingazrael/Terra-Logger/commit/0751160568566855f6623d6cb965c90b675cefde)
+- feat(import): support AFMG 1.159 map data and database upgrades [`7bcfa62`](https://github.com/phazingazrael/Terra-Logger/commit/7bcfa62a967502e15a27a5a47dbc698718c37209)
+- refactor: :memo: update homepage describing versions supported. [`1b4e60e`](https://github.com/phazingazrael/Terra-Logger/commit/1b4e60e6dee1026955e4120c1c2d005d8a220e3b)
+
+## 1.0.17
+
+[Compare changes](https://github.com/phazingazrael/Terra-Logger/compare/1.0.16...HEAD)
+
+Unreleased
+
+1 December 2026
+
+- docs: record completed 1.159 and Atlas migration work [`0165a61`](https://github.com/phazingazrael/Terra-Logger/commit/0165a617ab3767c5b19e54d488937685f39a7cb1)
+- feat(export): export Chronicle events and first-class entities [`47c55c6`](https://github.com/phazingazrael/Terra-Logger/commit/47c55c6bc0a70f52683745c1b7898725105da05c)
+- feat(npc): expand catalog-backed editing and history tools [`9d9a1d2`](https://github.com/phazingazrael/Terra-Logger/commit/9d9a1d2c7d88c4e4609b339db03ce25b1ed07d93)
+- feat(history): add Chronicle events and linked Era timelines [`292877e`](https://github.com/phazingazrael/Terra-Logger/commit/292877e78a2a5d78ebc2f56cf81c236d73aa20b1)
+- feat(atlas): add first-class POI and Military entities [`0751160`](https://github.com/phazingazrael/Terra-Logger/commit/0751160568566855f6623d6cb965c90b675cefde)
+- feat(import): support AFMG 1.159 map data and database upgrades [`7bcfa62`](https://github.com/phazingazrael/Terra-Logger/commit/7bcfa62a967502e15a27a5a47dbc698718c37209)
+
+26 November 2026
+
+- refactor: :memo: update homepage describing versions supported. [`1b4e60e`](https://github.com/phazingazrael/Terra-Logger/commit/1b4e60e6dee1026955e4120c1c2d005d8a220e3b)
+- docs: :memo: update readme & todo plans. [`a28bef8`](https://github.com/phazingazrael/Terra-Logger/commit/a28bef83b8934a204ec5143ccc7d60347b18f53b)
+- docs(github issues): :memo: update Github Issue templates to better fit and provide better instruction. [`81fa7f8`](https://github.com/phazingazrael/Terra-Logger/commit/81fa7f8dacd4ae7ff7cfd57c4f4a6e2bb7aac2eb)
+- docs: :memo: update 1.0.16 documentation details [`61775b0`](https://github.com/phazingazrael/Terra-Logger/commit/61775b0ad6d32f4486897d3fd7b9faf2f30bcf4b)
 
 ## 1.0.16
 
