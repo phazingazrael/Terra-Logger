@@ -79,7 +79,7 @@ const HomePage = () => {
         >
           <Chip label={`Terra-Logger v${appVersion}`} color="primary" />
           <Chip
-            label={`AFMG ${afmgVersion} - 1.158 compatible`}
+            label={`AFMG ${afmgVersion} - 1.159 compatible`}
             color="secondary"
           />
         </Stack>
