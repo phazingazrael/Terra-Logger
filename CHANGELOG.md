@@ -1,14 +1,22 @@
 # Terra-Logger Changelog
 
-There have been 10 commits since last release.
+There have been 3 commits since last release.
 
 ## Major Changes since last release
-- feat(export): export Chronicle events and first-class entities [`47c55c6`](https://github.com/phazingazrael/Terra-Logger/commit/47c55c6bc0a70f52683745c1b7898725105da05c)
-- feat(npc): expand catalog-backed editing and history tools [`9d9a1d2`](https://github.com/phazingazrael/Terra-Logger/commit/9d9a1d2c7d88c4e4609b339db03ce25b1ed07d93)
-- feat(history): add Chronicle events and linked Era timelines [`292877e`](https://github.com/phazingazrael/Terra-Logger/commit/292877e78a2a5d78ebc2f56cf81c236d73aa20b1)
-- feat(atlas): add first-class POI and Military entities [`0751160`](https://github.com/phazingazrael/Terra-Logger/commit/0751160568566855f6623d6cb965c90b675cefde)
-- feat(import): support AFMG 1.159 map data and database upgrades [`7bcfa62`](https://github.com/phazingazrael/Terra-Logger/commit/7bcfa62a967502e15a27a5a47dbc698718c37209)
-- refactor: :memo: update homepage describing versions supported. [`1b4e60e`](https://github.com/phazingazrael/Terra-Logger/commit/1b4e60e6dee1026955e4120c1c2d005d8a220e3b)
+- feat(afmg): :sparkles: support 1.160 semantic names [`7e728e8`](https://github.com/phazingazrael/Terra-Logger/commit/7e728e8cbad7d2191b307eae329efc97c68e3b2f)
+
+## 1.0.18
+
+[Compare changes](https://github.com/phazingazrael/Terra-Logger/compare/1.0.17...1.0.18)
+
+2 December 2026
+
+- feat(afmg): :sparkles: support 1.160 semantic names [`7e728e8`](https://github.com/phazingazrael/Terra-Logger/commit/7e728e8cbad7d2191b307eae329efc97c68e3b2f)
+
+1 December 2026
+
+- Update HomePage.tsx [`8cab74f`](https://github.com/phazingazrael/Terra-Logger/commit/8cab74fde33d6ff02edfe738e524365d84c71d29)
+- update changelog information [`6052de7`](https://github.com/phazingazrael/Terra-Logger/commit/6052de74f61eb2aa01ef34f66b749b4bb4704b74)
 
 ## 1.0.17
 
