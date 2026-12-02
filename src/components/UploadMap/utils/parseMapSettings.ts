@@ -67,6 +67,14 @@ export function parseMapSettings(section: string | undefined): MapInfo["settings
     });
   }
   const customIcons = source.customIcons === undefined ? undefined : readCustomIcons(source.customIcons);
+  let nameMode: "semantic" | "chain" | "pick" | undefined;
+  if (source.names !== undefined) {
+    const names = record(source.names, "names");
+    if (names.mode !== "semantic" && names.mode !== "chain" && names.mode !== "pick") {
+      throw new Error("Invalid AFMG settings section (1): names.mode must be semantic, chain, or pick.");
+    }
+    nameMode = names.mode;
+  }
   const read = (path: string): unknown => path.split(".").reduce<unknown>(
     (value, key) => record(value, path)[key], source,
   );
@@ -136,6 +144,7 @@ export function parseMapSettings(section: string | undefined): MapInfo["settings
     options: {
       ...source, afmgMapSettings: source, pinNotes: false, winds: winds as number[],
       ...(customIcons === undefined ? {} : { customIcons }),
+    ...(nameMode === undefined ? {} : { nameMode }),
       ...(eras === undefined ? {} : { eras }),
       temperatureEquator: number("climate.temperature.equator"),
       temperatureNorthPole: number("climate.temperature.northPole"),

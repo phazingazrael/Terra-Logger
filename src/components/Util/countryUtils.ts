@@ -123,5 +123,16 @@ export function getPoliticalIcon(type: string | undefined): SvgIconComponent {
 }
 
 export function getPoliticalDescriptor(type: string | undefined): string {
-	return getGovernmentDefinition(type)?.descriptionHtml ?? "";
+	const description = getGovernmentDefinition(type)?.descriptionHtml ?? "";
+	return normalizePoliticalDescriptorHtml(description);
+}
+
+function normalizePoliticalDescriptorHtml(html: string): string {
+	return html
+		.replaceAll(/<\s*\/\s*([a-z][\w-]*)\s*>/gi, "</$1>")
+		.replaceAll(/<\s*([a-z][\w-]*)\s*>/gi, "<$1>")
+		.replaceAll(/<\s*([a-z][\w-]*)\s+>/gi, "<$1>")
+		.replaceAll(/&\s+(amp|apos|gt|lt|quot);/gi, "&$1;")
+		.replaceAll(/<([a-z][\w-]*)>\s+/gi, "<$1>")
+		.replaceAll(/\s+<\/([a-z][\w-]*)>/gi, "</$1>");
 }

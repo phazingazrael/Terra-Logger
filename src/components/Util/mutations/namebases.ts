@@ -1,20 +1,15 @@
 import { v7 as uuidv7 } from "uuid";
 
-import nameBaseJSON from "../../UploadMap/json/NameBases.json";
+import type { TLNameBase } from "../../../definitions/TerraLogger";
 
-import type { TLMapInfo, TLNameBase } from "../../../definitions/TerraLogger";
-
-interface NameBaseWithList extends NameBase {
-	nameList: string[];
-}
-export const mutateNameBases = async (tempMap: TLMapInfo) => {
-	for (const name of nameBaseJSON) {
-		name._id = uuidv7();
-		if (name.b !== undefined) {
-			const names = name.b.split(",") as unknown as string[];
-			(name as unknown as NameBaseWithList).nameList = names;
-			tempMap.nameBases.push(name as unknown as TLNameBase);
-		}
-	}
-	return tempMap.nameBases;
-};
+export const mutateNameBases = (nameBases: readonly NameBase[]): TLNameBase[] =>
+	nameBases.map((name) => ({
+		_id: uuidv7(),
+		credit: "",
+		d: name.d,
+		m: String(name.m),
+		max: String(name.max),
+		min: String(name.min),
+		name: name.name,
+		names: name.b.split(",").map((entry) => entry.trim()).filter(Boolean),
+	}));

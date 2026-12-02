@@ -1,7 +1,6 @@
 // Modified from the following page.
 // https://github.com/Azgaar/Fantasy-Map-Generator/tree/0e84a0d72e4e1275f62d66b509ef74e1d2be2d40/modules/io/load.js
 
-import NameBases from "./json/NameBases.json";
 import svgDefs from "./json/svgDefs.json";
 import b64Imgs from "./json/b64Img.json";
 
@@ -201,16 +200,14 @@ export const parseLoadedData = async (data: string[]) => {
   }
 
   // nameBases ("namesData")
-  nameBases = [...NameBases] as NameBase[];
+  nameBases = [];
   if (data[31]) {
     const names = data[31].split("/");
     names.forEach((d, i) => {
       const e = d.split("|");
-      if (!e.length) return;
-      const b =
-        e[5].split(",").length > 2 || !nameBases[i] ? e[5] : nameBases[i].b;
+      if (e.length < 7 || !e[0] || !e[5]) return;
       nameBases[i] = {
-        b: b,
+        b: e[5],
         d: e[3],
         i: e[6] as unknown as number,
         m: e[4] as unknown as number,

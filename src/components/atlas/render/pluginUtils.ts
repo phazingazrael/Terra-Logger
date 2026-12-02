@@ -1,4 +1,5 @@
 import type { AtlasRenderContext } from "../../../definitions/Atlas";
+import type { TLNameMeaning } from "../../../definitions/TerraLogger";
 
 export type AtlasEntityReference = {
 	href: string;
@@ -36,6 +37,46 @@ export function formatValue(value: unknown): string {
 	if (typeof value === "object" && "name" in value) return String(value.name);
 	if (typeof value === "object" && "Name" in value) return String(value.Name);
 	return JSON.stringify(value);
+}
+
+export function formatNameMeaning(meaning: TLNameMeaning | undefined): string {
+	if (!meaning) return "";
+	const tokens = meaning.tokens
+		.map((token) => token.trim().replace(/^~/, ""))
+		.filter(Boolean)
+		.map(humanizeNameMeaningValue);
+	const interpretation = formatNameMeaningInterpretation(meaning.pattern, tokens);
+	const origin = meaning.origin
+		? humanizeNameMeaningValue(meaning.origin.replace(/-generic$/, ""))
+		: "";
+	const namedAfter = meaning.after
+		? `Named after a ${humanizeNameMeaningValue(meaning.after.type).toLocaleLowerCase()}`
+		: "";
+	const details = [origin, namedAfter].filter(Boolean).join(" · ");
+	return details ? `${interpretation} — ${details}` : interpretation;
+}
+
+function humanizeNameMeaningValue(value: string): string {
+	const words = value.replaceAll("-", " ").trim();
+	return words ? `${words[0].toUpperCase()}${words.slice(1)}` : "";
+}
+
+function formatNameMeaningInterpretation(
+	pattern: string | undefined,
+	tokens: readonly string[],
+): string {
+	const [first = "", ...remaining] = tokens;
+	const generic = remaining.join(" ");
+	if (pattern === "owner-generic" || pattern === "proper") {
+		return first ? `Named for ${first}` : "Named from a proper name";
+	}
+	if (pattern === "generic-of") {
+		return first && generic ? `${first} of ${generic}` : tokens.join(" ");
+	}
+	if (pattern === "relative") {
+		return first && generic ? `${first} of ${generic}` : tokens.join(" ");
+	}
+	return tokens.join(" ");
 }
 
 export function getEntityValue(context: AtlasRenderContext, path?: string): unknown {

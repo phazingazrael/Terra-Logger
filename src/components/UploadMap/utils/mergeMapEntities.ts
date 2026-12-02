@@ -60,12 +60,12 @@ export function mergeMapEntities(
     "city", map.cities, previous.cities, (city) => city.id,
     [
       "id", "capital", "coa", "coaSVG", "country", "culture",
-      "mapLink", "mapSeed", "name", "population", "size", "type",
+      "mapLink", "mapSeed", "name", "nameMeaning", "population", "size", "type",
     ],
   );
   map.countries = mergeEntities(
     "country", map.countries, previous.countries, (country) => country.id,
-    ["id", "coa", "coaSVG", "color", "culture", "name", "nameFull", "population", "type"],
+   ["id", "coa", "coaSVG", "color", "culture", "name", "nameMeaning", "nameFull", "population", "type"],
   );
   map.cultures = mergeEntities(
     "culture", map.cultures, previous.cultures, (culture) => culture.id,
@@ -96,17 +96,19 @@ export function mergeMapEntities(
     note.importedNote = incoming.importedNote;
   }
 
-  // Cultures refer to name bases by position; name matching cannot repair a reorder.
-  for (let index = 0; index < previous.nameBases.length; index += 1) {
-    if (map.nameBases[index]?.name !== previous.nameBases[index].name) {
-      throw new Error(
-        "Name-base names or ordering changed. Review them before updating this map.",
-      );
+  // Cultures refer to imported name bases by position; name matching cannot repair a reorder.
+  if (map.nameBases.length > 0) {
+    for (let index = 0; index < previous.nameBases.length; index += 1) {
+      if (map.nameBases[index]?.name !== previous.nameBases[index].name) {
+        throw new Error(
+          "Name-base names or ordering changed. Review them before updating this map.",
+        );
+      }
     }
+    map.nameBases = map.nameBases.map(
+      (base, index) => previous.nameBases[index] ?? base,
+    );
   }
-  map.nameBases = map.nameBases.map(
-    (base, index) => previous.nameBases[index] ?? base,
-  );
 
   const cities = new Map(map.cities.map((city) => [city.id, city]));
   const countries = new Map(map.countries.map((country) => [country.id, country]));

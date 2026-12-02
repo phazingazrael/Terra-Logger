@@ -45,6 +45,17 @@ export const mutateCountries = async (
 			newCountry.id = country.i;
 			newCountry.location = data.info.name;
 			newCountry.name = country.name;
+			newCountry.nameMeaning = country.meaning ? {
+				pattern: country.meaning.pattern,
+				tokens: [...country.meaning.tokens],
+				origin: country.meaning.origin,
+				...(country.meaning.after ? {
+					after: {
+						type: country.meaning.after.type,
+						id: country.meaning.after.id,
+					},
+				} : {}),
+			} : undefined;
 			newCountry.nameFull = country.fullName;
 			newCountry.planetPlane = "";
 			newCountry.political.form = country.i === 0 ? "" : country.form;

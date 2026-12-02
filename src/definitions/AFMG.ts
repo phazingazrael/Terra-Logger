@@ -118,6 +118,7 @@ type AFMGProductionRecord =
   | { goodId: number; units: number };
 
 type City = {
+  meaning?: AFMGNameMeaning;
   tags?: string[];
   capital: number; //if burg is a capital, 0 if not (each state has only 1 capital)
   cell: number; // burg cell id. One cell can have only one burg
@@ -165,6 +166,7 @@ type AFMGStateFinance = {
 };
 
 type Country = {
+  meaning?: AFMGNameMeaning;
   economy?: AFMGStateFinance;
   tags?: string[];
   alert: number; // state war alert, see military forces page
@@ -370,6 +372,17 @@ type NameBase = {
   name: string; // names base proper name
   _id?: string;
   names?: string[];
+};
+
+// https://github.com/Azgaar/Fantasy-Map-Generator/blob/ee4c4aebdfc84945084b211a70b83341ca1d5b90/src/model/society/names/toponyms-generator.ts
+type AFMGNameMeaning = {
+  pattern: string;
+  tokens: string[];
+  origin: string;
+  after?: {
+    type: string;
+    id: number;
+  };
 };
 
 // Inferred combination of data into 1 object following the data model below
@@ -625,6 +638,7 @@ declare interface MapInfo {
       militaryTypes: MilitaryType[];
       customIcons?: AFMGCustomIcon[];
       eras?: AFMGDevelopmentalEra[];
+    nameMode?: "semantic" | "chain" | "pick";
     };
     hideLabels: number;
     stylePreset: string;

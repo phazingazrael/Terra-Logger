@@ -4,7 +4,7 @@ import type { TLCity } from "../../../../definitions/TerraLogger";
 import { CapitalBadge } from "../../../../styles";
 import { SvgImage } from "../../../Util/svgImage";
 import { Link } from "react-router-dom";
-import { getAtlasEntityReference } from "../pluginUtils";
+import { formatNameMeaning, getAtlasEntityReference } from "../pluginUtils";
 
 export const cityBlockPlugins: Record<string, AtlasBlockPlugin> = {
   cityMapLink: {
@@ -77,6 +77,16 @@ export const cityBlockPlugins: Record<string, AtlasBlockPlugin> = {
                 <Typography color="text.secondary" component="h3">
                   Size: {city?.size}
                 </Typography>
+                {city.nameMeaning ? (
+                  <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">
+                    <Typography color="text.secondary" component="h3" sx={{ fontWeight: 700 }}>
+                      Name meaning
+                    </Typography>
+                    <Typography color="text.secondary" component="span" sx={{ fontStyle: "italic" }}>
+                      {formatNameMeaning(city.nameMeaning)}
+                    </Typography>
+                  </Stack>
+                ) : null}
                 {city?.capital && city.country?.id !== 0 && (
                   <Typography
                     color="text.secondary"

@@ -50,6 +50,17 @@ export const mutateCities = async (
 			newCity.mapLink = city.link; // set map link
 			newCity.mapSeed = city.MFCG as unknown as string; // set map seed
 			newCity.name = city.name; // set city name
+			newCity.nameMeaning = city.meaning ? {
+				pattern: city.meaning.pattern,
+				tokens: [...city.meaning.tokens],
+				origin: city.meaning.origin,
+				...(city.meaning.after ? {
+					after: {
+						type: city.meaning.after.type,
+						id: city.meaning.after.id,
+					},
+				} : {}),
+			} : undefined;
 			newCity.population = Math.round(
 				city.population * Number(populationRate) * Number(urbanization),
 			).toLocaleString("en-US");

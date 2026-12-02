@@ -179,9 +179,7 @@ const mutateData = async (
 
 	try {
 		reportMutationProgress("Name Bases");
-		const NameBases = await mutateNameBases(tempMap);
-
-		tempMap.nameBases = NameBases;
+		tempMap.nameBases = mutateNameBases(data.nameBases);
 	} catch (error) {
 		addUploadIssue(options.diagnostics, { severity: "error", phase: "Name Bases", message: error instanceof Error ? error.message : String(error), error: errorDetails(error), continued: true });
 	}

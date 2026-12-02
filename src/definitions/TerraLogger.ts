@@ -310,7 +310,18 @@ export type TLNameBase = {
   names: string[];
 };
 
+export type TLNameMeaning = {
+  pattern: string;
+  tokens: string[];
+  origin: string;
+  after?: {
+    type: string;
+    id: number;
+  };
+};
+
 export type TLCity = {
+  nameMeaning?: TLNameMeaning;
   government?: { formName: string };
   development?: TLDevelopmentSummary;
   _id: string;
@@ -365,6 +376,7 @@ export type TLCity = {
 };
 
 export type TLCountry = {
+  nameMeaning?: TLNameMeaning;
   development?: TLDevelopmentSummary;
   _id: string;
   aliases?: string[];
@@ -648,6 +660,7 @@ export interface TLMapInfo {
       eraShort: string;
       militaryTypes: TLMilitaryType[];
       customIcons?: TLCustomIcon[];
+    nameMode?: "semantic" | "chain" | "pick";
     };
     hideLabels: number;
     stylePreset: string;
@@ -708,6 +721,7 @@ export interface MapInf {
       eraShort: string;
       militaryTypes: TLMilitaryType[];
       customIcons?: TLCustomIcon[];
+    nameMode?: "semantic" | "chain" | "pick";
     };
     hideLabels: number;
     stylePreset: string;

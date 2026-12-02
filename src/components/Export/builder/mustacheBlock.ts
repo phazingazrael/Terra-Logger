@@ -1,7 +1,7 @@
 import Mustache from "mustache";
 import { exportDocumentLink, exportIcon, renderReligionCenter } from "./markdownUtils";
 import type { ExportContext, MarkdownBlock } from "./exportTypes";
-import { renderCountryMilitary, renderEntityDescriptionBodyToMarkdown } from "./atlasContentMarkdown";
+import { formatNameMeaning, renderCountryMilitary, renderEntityDescriptionBodyToMarkdown } from "./atlasContentMarkdown";
 import { renderEconomySection } from "./economyMarkdown";
 
 type MustacheContext = Record<string, unknown>;
@@ -99,6 +99,7 @@ function createTemplateOverrides(
     case "city":
       return {
         country: resolveCityCountry(context),
+        nameMeaning: formatNameMeaning(context.entity.nameMeaning),
         government: resolveCityGovernment(context),
         description: renderEntityDescriptionBodyToMarkdown({
           entity: context.entity,
@@ -108,6 +109,7 @@ function createTemplateOverrides(
       };
     case "country":
       return {
+        nameMeaning: formatNameMeaning(context.entity.nameMeaning),
         description: renderEntityDescriptionBodyToMarkdown({
           entity: context.entity,
           sourceType: "country",

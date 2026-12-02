@@ -41,6 +41,26 @@ type AtlasExportData = {
   MapInfo?: { economy?: TLMapEconomy };
 };
 
+export function formatNameMeaning(value: unknown): string {
+  if (!value || typeof value !== "object") return "";
+  const meaning = value as Record<string, unknown>;
+  const tokens = Array.isArray(meaning.tokens)
+    ? meaning.tokens.filter((token): token is string => typeof token === "string" && Boolean(token.trim())).join(", ")
+    : "";
+  const provenance = [meaning.origin, meaning.pattern]
+    .filter((part): part is string => typeof part === "string" && Boolean(part.trim()))
+    .join(" · ");
+  const after = meaning.after && typeof meaning.after === "object"
+    ? (() => {
+        const reference = meaning.after as Record<string, unknown>;
+        return typeof reference.type === "string" && Number.isFinite(reference.id)
+          ? `after ${reference.type} #${reference.id}`
+          : "";
+      })()
+    : "";
+  return [tokens, provenance, after].filter(Boolean).join(" — ");
+}
+
 type AtlasExportContent = {
   sections?: AtlasExportSection[];
 };
@@ -1763,6 +1783,7 @@ function renderSavedAtlasBlock(
         ...(atlasExportRecord(entity.country).id === 0
           ? [["Local government", atlasExportRecord(entity.government).formName] as [string, unknown]] : []),
         ["Population", entity.population], ["Size", entity.size], ["Capital", entity.capital ? "Yes" : "No"],
+        ...(formatNameMeaning(entity.nameMeaning) ? [["Name meaning", formatNameMeaning(entity.nameMeaning)] as [string, unknown]] : []),
       ]);
     case "countryHeader":
       return rows([
@@ -1770,6 +1791,7 @@ function renderSavedAtlasBlock(
         ["Population", atlasExportRecord(entity.population).total],
         ["Urban population", atlasExportRecord(entity.population).urban],
         ["Rural population", atlasExportRecord(entity.population).rural],
+        ...(formatNameMeaning(entity.nameMeaning) ? [["Name meaning", formatNameMeaning(entity.nameMeaning)] as [string, unknown]] : []),
       ]);
     case "cultureHeader":
       return rows([["Type", entity.type], ["Code", entity.code]]);
@@ -1953,14 +1975,18 @@ export function renderBotiInfobox(context: ExportContext): string {
       break;
     }
     case "city":
-      groups.push(["Info", [["Aliases", entity.aliases], ["Type", entity.type], ["Capital", entity.capital ? "Yes" : "No"],
+      groups.push(["Info", [["Aliases", entity.aliases], ["Type", entity.type],
+        ...(formatNameMeaning(entity.nameMeaning) ? [["Name meaning", formatNameMeaning(entity.nameMeaning)] as [string, unknown]] : []),
+        ["Capital", entity.capital ? "Yes" : "No"],
         ["Population", entity.population], ["Size", entity.size], ["Theme", entity.theme], ["Country", value("country.id") === "0" ? "A neutral city" : value("country.name")],
         ["Terrain", cityBiome(entity as unknown as TLCity, data.MapInfo)?.name ?? entity.terrain], ["Features", entity.features], ["Map Link", entity.mapLink]]],
         ["Politics", [["Rulers", leadership(["rules"]) || entity.rulers], ["Leaders", leadership(["leads", "leader"]) || entity.leaders], ["Government", value("government.formName") || value("country.govName")], ["Defenses", entity.defenses], ["Religions", entity.religions]]],
         ["Commerce", [["Imports", trade("economy.imports")], ["Exports", trade("economy.exports")]]]);
       break;
     case "country":
-      groups.push(["Info", [["Aliases", entity.aliases], ["Theme", entity.theme], ["Planet", entity.planetPlane], ["Terrain", entity.terrain]]],
+      groups.push(["Info", [["Aliases", entity.aliases],
+        ...(formatNameMeaning(entity.nameMeaning) ? [["Name meaning", formatNameMeaning(entity.nameMeaning)] as [string, unknown]] : []),
+        ["Theme", entity.theme], ["Planet", entity.planetPlane], ["Terrain", entity.terrain]]],
         ["Politics", [["Rulers", leadership(["rules"]) || entity.rulers], ["Leaders", leadership(["leads", "leader"]) || entity.leaders], ["Government", value("political.formName")], ["Religions", entity.religions]]],
         ["Population", [["Rural", value("population.rural")], ["Urban", value("population.urban")], ["Total", value("population.total")]]]);
       break;

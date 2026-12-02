@@ -17,9 +17,11 @@ import type {
 } from "../../../../definitions/TerraLogger";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import DOMPurify from "dompurify";
 import { CountryMilitary } from "./militaryBlocks";
 import { SvgImage } from "../../../Util/svgImage";
 import { getPoliticalDescriptor } from "../../../Util/countryUtils";
+import { formatNameMeaning } from "../pluginUtils";
 
 const toInt = (s?: string | number) => {
 	if (typeof s === "number") return Math.trunc(s);
@@ -149,6 +151,10 @@ export const countryBlockPlugins: Record<string, AtlasBlockPlugin> = {
 			};
 
 			const open = Boolean(anchorEl);
+			const politicalDescriptor = DOMPurify.sanitize(
+				getPoliticalDescriptor(country?.political.formName),
+				{ USE_PROFILES: { html: true } },
+			);
 
 			const [ruralPercentage, setRuralPercentage] = useState(0);
 			const [urbanPercentage, setUrbanPercentage] = useState(0);
@@ -192,6 +198,24 @@ export const countryBlockPlugins: Record<string, AtlasBlockPlugin> = {
 								<Typography color="text.secondary" component="h3">
 									Type: {country?.type}
 								</Typography>
+								{country.nameMeaning ? (
+									<Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">
+										<Typography
+											color="text.secondary"
+											component="h3"
+											sx={{ fontWeight: 700 }}
+										>
+											Name meaning
+										</Typography>
+										<Typography
+											color="text.secondary"
+											component="span"
+											sx={{ fontStyle: "italic" }}
+										>
+											{formatNameMeaning(country.nameMeaning)}
+										</Typography>
+									</Stack>
+								) : null}
 								<Typography
 									aria-owns={open ? "GovPopover" : undefined}
 									aria-haspopup="true"
@@ -218,11 +242,9 @@ export const countryBlockPlugins: Record<string, AtlasBlockPlugin> = {
 								>
 									<div
 										className="GovPop"
-										// biome-ignore lint/security/noDangerouslySetInnerHtml: domPurify in effect.
+										// biome-ignore lint/security/noDangerouslySetInnerHtml: domPurify sanitizes the catalog HTML.
 										dangerouslySetInnerHTML={{
-											__html:
-												getPoliticalDescriptor(country?.political.formName) ??
-												"",
+											__html: politicalDescriptor,
 										}}
 									/>
 								</Popover>
