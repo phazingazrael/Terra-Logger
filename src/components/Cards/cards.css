@@ -8,9 +8,16 @@
   width: 100% !important;
   height: 110% !important;
 }
+
 .CitiesPage .MuiAvatar-root {
   background: #fff !important;
   border: 1px solid;
+}
+
+.CitiesPage h2 {
+  max-width: 60%;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .tile-info {
@@ -18,6 +25,7 @@
   justify-content: space-between;
   align-items: center;
 }
+
 .tile-category {
   font-size: 0.875rem;
   color: #718096;
@@ -47,18 +55,20 @@
 }
 
 .note-name {
-    text-wrap: auto;
-    overflow: auto;
-    background: rgba(131, 9, 172, 0.37);
+  text-wrap: auto;
+  overflow: auto;
+  background: rgba(131, 9, 172, 0.37);
 
 }
 
 /* Existing Terra-Logger note types */
-.note-name.note-type-city, .note-name.note-type-burg {
+.note-name.note-type-city,
+.note-name.note-type-burg {
   background-color: rgba(25, 118, 210, 0.37);
 }
 
-.note-name.note-type-country, .note-name.note-type-state {
+.note-name.note-type-country,
+.note-name.note-type-state {
   background-color: rgba(46, 125, 50, 0.37);
 }
 
