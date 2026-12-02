@@ -6,7 +6,22 @@ import type { TLNote } from "../../../../../../definitions/TerraLogger";
 export const defaultFrontmatterBlock: MarkdownBlock = {
   id: "default.frontmatter",
 
-  render({ entity, sourceType }) {
+  render({ entity, sourceType, templateId, data }) {
+    if (templateId === "boti" && (sourceType === "poi" || sourceType === "military")) {
+      const country = data.Countries.find((entry) => entry._id === entity.countryId);
+      const marker = entity.marker as { type?: string } | undefined;
+      return [
+        "---",
+        `BANNER: ${quoteYamlString(sourceType === "military" ? "[[Military-Banner.jpg]]" : "[[POI-Banner.jpg]]")}`,
+        `Type: ${quoteYamlString(sourceType === "military" ? "Military" : "Point of Interest")}`,
+        `Name: ${quoteYamlString(readString(entity, "name"))}`,
+        `aliases: ${JSON.stringify(entity.aliases ?? [])}`,
+        country ? `Allegiance: ${quoteYamlString(country.name)}` : "",
+        marker?.type ? `Category: ${quoteYamlString(marker.type)}` : "",
+        entity.kind ? `Kind: ${quoteYamlString(String(entity.kind))}` : "",
+        "---",
+      ].filter(Boolean).join("\n");
+    }
     const name =
       readString(entity, "name") ||
       readString(entity, "nameFull") ||

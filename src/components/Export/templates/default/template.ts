@@ -1,5 +1,5 @@
 import { getDefaultEraBlocks } from "./blocks/era";
-import { getDevelopmentalEraBlocks } from "../../builder/eraMarkdown";
+import { getDevelopmentalEraBlocks, getHistoricalEventBlocks } from "../../builder/eraMarkdown";
 import type {
   ExportSourceType,
   MarkdownBlock,
@@ -21,6 +21,9 @@ export const defaultTemplate: MarkdownDocumentTemplate = {
 
   getBlocks(sourceType: ExportSourceType): MarkdownBlock[] {
     switch (sourceType) {
+      case "poi":
+      case "military":
+        return [defaultFrontmatterBlock];
       case "city":
         return getDefaultCityBlocks();
       case "country":
@@ -35,6 +38,8 @@ export const defaultTemplate: MarkdownDocumentTemplate = {
         return getDefaultMapBlocks();
       case "developmentalEra":
         return getDevelopmentalEraBlocks();
+      case "historicalEvent":
+        return getHistoricalEventBlocks();
       case "era":
         return getDefaultEraBlocks();
       case "npc":

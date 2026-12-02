@@ -1,4 +1,5 @@
-import { npcAdapter } from "../../atlas/adapters/npcAdapter";
+import { createDefaultAtlasContent } from "../../atlas/adapters/registry";
+import type { AtlasEntityBySource } from "../../../definitions/Atlas";
 import { withExportTags } from "./markdownUtils";
 import { renderBotiInfobox, renderSavedAtlasContent } from "./atlasContentMarkdown";
 import { getNPCExportPortraitPath } from "../../NPC/portraits/export";
@@ -17,14 +18,18 @@ export function buildExportDocument({
   template: MarkdownDocumentTemplate;
   context: ExportContext;
 }): string {
-  // Reuse the viewer's default NPC sections without changing saved layouts or records.
-  if (context.sourceType === "npc" && context.entity.content == null) {
-    const content = npcAdapter.createDefaultContent(context.entity as unknown as TLNPC);
+  // Reuse Atlas defaults only when no saved document exists.
+  if (context.entity.content == null &&
+    (context.sourceType === "npc" || context.sourceType === "poi" || context.sourceType === "military")) {
+    const content = createDefaultAtlasContent(context.sourceType,
+      context.entity as unknown as AtlasEntityBySource["npc" | "poi" | "military"]);
     context = { ...context, entity: { ...context.entity, content } };
   }
   const blocks = template.getBlocks(context.sourceType);
 
-  const saved = renderSavedAtlasContent(context);
+  // Historical Event documents merge their structured Chronicle details with
+  // authored Atlas sections in their dedicated builder.
+  const saved = context.sourceType === "historicalEvent" ? null : renderSavedAtlasContent(context);
   if (saved !== null) {
     // Keep template metadata, but never render template body defaults over saved Atlas content.
     // Notes and developmental eras currently package their metadata and body in one block.

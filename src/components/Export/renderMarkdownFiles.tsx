@@ -3,6 +3,9 @@
  * or Mustache templates.
  */
 
+import { noteAdapter } from "../atlas/adapters/noteAdapter";
+import { isAtlasContent } from "../atlas/core/validators";
+import type { AtlasContent } from "../../definitions/Atlas";
 import { createNPCPortraitExportFiles } from "../NPC/portraits/export";
 import Mustache from "mustache";
 import type {
@@ -113,6 +116,10 @@ function getSourceTypeFromSingular(
 			return "culture";
 		case "Religion":
 			return "religion";
+		case "POI":
+			return "poi";
+		case "Military":
+			return "military";
 		case "Note":
 			return "note";
 		case "NPC":
@@ -179,7 +186,7 @@ export function renderMarkdownFiles(
 
 		return (
 			(template.id === "default" || template.id === "boti") &&
-			["note", "culture", "religion", "city", "country", "map", "npc", "era", "developmentalEra"].includes(
+			["poi", "military", "note", "culture", "religion", "city", "country", "map", "npc", "era", "developmentalEra", "historicalEvent"].includes(
 				sourceType,
 			)
 		);
@@ -326,12 +333,45 @@ export function renderMarkdownFiles(
 		);
 	}
 
+	if (exports?.includes("Points of Interest")) {
+		add("PointsOfInterest", "POI", "pois", data.PointsOfInterest ?? [], "", opt.filenameFields.PointsOfInterest ?? ["name", "id", "_id"]);
+	}
+	if (exports?.includes("Military")) {
+		add("Military", "Military", "military", data.Military ?? [], "", opt.filenameFields.Military ?? ["name", "id", "_id"]);
+	}
+
+  // Suppress a source Note only when its unchanged body and default layout are already transferred.
+  // Later edits and custom sections remain separate exports until the persistence cutover can merge them.
+  const noteLayout = (content: AtlasContent) => JSON.stringify({
+    ...content, id: "", meta: { ...content.meta, createdAt: undefined, updatedAt: undefined, createdBy: undefined },
+    sections: content.sections.map((section) => ({ ...section, id: "",
+      blocks: section.blocks.map((block) => ({ ...block, id: "" })) })),
+  });
+  const notes = (exports?.includes("Notes") ? data.Notes ?? [] : []).filter((note) => {
+    const receipt = data.MapInfo.entityNoteReceipts?.find((entry) =>
+      entry.mapId === data.MapInfo.mapId && entry.noteIds.includes(note._id));
+    if (!receipt || note.mapId !== receipt.mapId) return true;
+    const collection = receipt.owner.type === "poi" && exports?.includes("Points of Interest") ? data.PointsOfInterest
+      : receipt.owner.type === "military" && exports?.includes("Military") ? data.Military : undefined;
+    const owner = collection?.find((entry) => entry._id === receipt.owner.entityId && entry.mapId === receipt.mapId);
+    if (!owner) return true;
+    const unchanged = note.name === receipt.baseline.name && note.legend === receipt.baseline.legend
+      && JSON.stringify(note.tags ?? []) === JSON.stringify(receipt.baseline.tags)
+      && (note.content == null || (isAtlasContent(note.content)
+        && noteLayout(note.content) === noteLayout(noteAdapter.createDefaultContent(note))));
+    if (!unchanged) {
+      onRendering?.(`WARNING: Retained edited source Note ${note._id} alongside ${receipt.owner.type} ${owner._id}; its later edits still require transfer.`);
+      return true;
+    }
+    documentPaths[`note:${note._id}`] = documentPaths[`${receipt.owner.type}:${owner._id}`];
+    return false;
+  });
 	if (exports?.includes("Notes")) {
 		add(
 			"Notes",
 			"Note",
 			"notes",
-			data.Notes ?? [],
+			notes,
 			templates.Note ?? "",
 			opt.filenameFields.Notes ?? [],
 		);
@@ -374,6 +414,26 @@ export function renderMarkdownFiles(
 			const path = `${folder}${name}`;
 			const documentPath = isBotiTemplate(opt.templateName) ? getBotiExportPath(path) : path;
 			files.push({ path, name, content: renderBuilderContent("era", era, documentPath) });
+		}
+	}
+
+	if (exports?.includes("Historical Events")) {
+		const folder = isBotiTemplate(opt.templateName)
+			? "World/01. Lore/Eras/Events/"
+			: "history/events/";
+		const events = (data.ChronicleEvents ?? [])
+			.filter((event) => !event.deleted && !event.source?.deleted)
+			.sort((left, right) => left.start.year - right.start.year || left.order - right.order || left._id.localeCompare(right._id));
+		const documents = allocateExportNames(events.map((event) => ({
+			entity: event,
+			folder,
+			base: filenameFrom(event, opt.filenameFields.ChronicleEvents ?? ["name", "id", "_id"], "historical-event"),
+		})), opt.extension, isBotiTemplate(opt.templateName));
+		for (const { entity: event, folder: eventFolder, name } of documents) {
+			onRendering?.(`Historical Event ${event.name} (${event._id})`);
+			const path = `${eventFolder}${name}`;
+			const documentPath = isBotiTemplate(opt.templateName) ? getBotiExportPath(path) : path;
+			files.push({ path, name, content: renderBuilderContent("historicalEvent", event, documentPath) });
 		}
 	}
 

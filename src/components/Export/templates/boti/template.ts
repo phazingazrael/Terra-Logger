@@ -1,5 +1,6 @@
+import { defaultFrontmatterBlock } from "../default/blocks/universal/frontmatter";
 import { getBotiEraBlocks } from "./blocks/era";
-import { getDevelopmentalEraBlocks } from "../../builder/eraMarkdown";
+import { getDevelopmentalEraBlocks, getHistoricalEventBlocks } from "../../builder/eraMarkdown";
 import type {
 	ExportSourceType,
 	MarkdownBlock,
@@ -19,6 +20,9 @@ export const botiTemplate: MarkdownDocumentTemplate = {
 
 	getBlocks(sourceType: ExportSourceType): MarkdownBlock[] {
 		switch (sourceType) {
+			case "poi":
+			case "military":
+				return [defaultFrontmatterBlock];
 			case "city":
 				return getBotiCityBlocks();
 			case "country":
@@ -33,6 +37,8 @@ export const botiTemplate: MarkdownDocumentTemplate = {
 				return getBotiReligionBlocks();
 			case "developmentalEra":
 			  return getDevelopmentalEraBlocks();
+			case "historicalEvent":
+				return getHistoricalEventBlocks();
 			case "era":
 				return getBotiEraBlocks();
 			case "npc":

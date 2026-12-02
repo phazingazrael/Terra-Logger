@@ -1,3 +1,4 @@
+import { npcEraEventLinks } from "../../HistoryGenerator/eras/eraEvents";
 import { resolveHistoryEra } from "../../HistoryGenerator/eras/model";
 import { getNPCRelationshipLabel } from "../../NPC/relationships/registry";
 import { parseDocument } from "htmlparser2";
@@ -1510,6 +1511,7 @@ export function renderSavedAtlasContent(context: ExportContext): string | null {
       cities: context.data.Cities, countries: context.data.Countries,
       cultures: context.data.Cultures, religions: context.data.Religions,
       notes: context.data.Notes, npcs: context.data.NPCs,
+      pointsOfInterest: context.data.PointsOfInterest, military: context.data.Military,
       eras: context.data.Eras, developmentalEras: context.data.DevelopmentalEras,
     },
     economy: context.data.MapInfo.economy,
@@ -1608,6 +1610,9 @@ function renderSavedAtlasBlock(
             ? renderNPCReferenceField(context, String(row.value ?? ""))
             : readPath(entity, String(row.value ?? ""));
           if (row.value === "deity" && typeof value === "string") value = singleLineText(value);
+          if (row.value === "icon" && (context.sourceType === "poi" || context.sourceType === "military")) {
+            value = exportIcon(context, String(value ?? ""), String(entity.name ?? "")) || value;
+          }
         }
         else if (row.valueMode === "computed" || (value === undefined && row.fallbackResolver)) {
           const resolverName = String(row.resolver ?? row.fallbackResolver ?? "");
@@ -1628,6 +1633,10 @@ function renderSavedAtlasBlock(
       return markdownFieldValues(detailRows as Array<[string, unknown]>);
     }
     case "entityField":
+      if (context.sourceType === "country" && ["political.military", "military"].includes(block.binding?.entityPath ?? "")) return renderCountryMilitary(context);
+      if (block.binding?.entityPath === "icon" && (context.sourceType === "poi" || context.sourceType === "military")) {
+        return exportIcon(context, String(bound() ?? ""), String(entity.name ?? "")) || atlasExportValue(bound());
+      }
       return atlasExportValue(bound());
     case "chipList":
       return list(props.chips);
@@ -1715,15 +1724,8 @@ function renderSavedAtlasBlock(
             ? [[country.name, String(relation.status ?? "")]] : [];
         }));
     }
-    case "countryMilitary": {
-      const political = atlasExportRecord(entity.political);
-      return markdownTable(["Icon", "Unit", "Strength", "Composition"],
-        (Array.isArray(political.military) ? political.military : []).map((raw) => {
-          const unit = atlasExportRecord(raw);
-          return [exportIcon(context, String(unit.icon ?? ""), String(unit.name ?? "Unit")), String(unit.name ?? ""), String(unit.a ?? ""),
-            atlasExportValue(unit.u)];
-        }));
-    }
+    case "countryMilitary":
+      return renderCountryMilitary(context);
     case "current-location": {
       const location = atlasExportRecord(entity.currentLocation);
       const city = data.Cities.find((item) => item._id === location.id);
@@ -1743,6 +1745,18 @@ function renderSavedAtlasBlock(
       ]), renderEraTimeline(context)].filter(Boolean).join("\n\n");
     case "developmentalEraPlacements":
       return renderDevelopmentalEraDates(context);
+    case "poiHeader":
+      return rows([["Category", atlasExportRecord(entity.marker).type],
+        ["Icon", exportIcon(context, String(entity.icon ?? ""), String(entity.name ?? "Point of Interest"))]]);
+    case "militaryHeader": {
+      const country = data.Countries.find((entry) => entry._id === entity.countryId);
+      const commanders = data.NPCs.filter((npc) => npc.relationships.some((rel) =>
+        rel.relatedEntityType === "military" && rel.relatedEntityId === entity._id && rel.relationshipType === "commands"));
+      return rows([["Kind", entity.kind === "naval" ? "Naval" : entity.kind === "land" ? "Land" : "Unspecified"],
+        ["Country", country ? exportDocumentLink(context, "country", country._id, country.name) : "Independent / unassigned"],
+        ["Commanders", commanders.map((npc) => exportDocumentLink(context, "npc", npc._id, npc.fullName || npc.name))],
+        ["Icon", exportIcon(context, String(entity.icon ?? ""), String(entity.name ?? "Formation"))]]);
+    }
     case "cityHeader":
       return rows([
         ["Country", atlasExportRecord(entity.country).id === 0 ? "A neutral city" : atlasExportRecord(entity.country).name],
@@ -1767,6 +1781,28 @@ function renderSavedAtlasBlock(
     case "developmentalEraHeader":
       return rows([["Development threshold", entity.level],
         ["Status", entity.active && Array.isArray(entity.placements) && entity.placements.length ? "Active" : "Inactive"]]);
+    case "historicalEventHeader": {
+      const start = atlasExportRecord(entity.start);
+      const end = atlasExportRecord(entity.end);
+      const date = (value: Record<string, unknown>) => {
+        const year = Number(value.year);
+        if (!Number.isFinite(year)) return "";
+        const month = Number(value.month);
+        const day = Number(value.day);
+        return `${year}${Number.isFinite(month) ? `-${String(month).padStart(2, "0")}` : ""}${Number.isFinite(day) ? `-${String(day).padStart(2, "0")}` : ""}`;
+      };
+      return rows([
+        ["Event type", entity.type],
+        ["Start", date(start)],
+        ["End", date(end) || "Ongoing"],
+      ]);
+    }
+    // Historical Event documents render their current structured fields in the
+    // dedicated Chronicle sections. These blocks remain layout anchors so saved
+    // custom blocks in the same sections continue to export.
+    case "historicalEventChronology":
+    case "historicalEventReferences":
+      return "";
     case "noteHeader":
       return "";
     default:
@@ -1794,6 +1830,7 @@ function npcRelationshipTarget(context: ExportContext, type: string, id: unknown
   const collections: Record<string, ReadonlyArray<{ _id: string; name: string; fullName?: string }>> = {
     city: context.data.Cities, country: context.data.Countries, culture: context.data.Cultures,
     religion: context.data.Religions, npc: context.data.NPCs,
+    poi: context.data.PointsOfInterest ?? [], military: context.data.Military ?? [],
   };
   return collections[type]?.find((item) => item._id === id);
 }
@@ -1844,6 +1881,7 @@ function createNPCHistoryLinker(context: ExportContext): (text: string) => strin
 export function renderNPCHistory(context: ExportContext): string {
   const link = createNPCHistoryLinker(context);
   const eras = context.data.Eras.filter((era) => era.mapId === context.entity.mapId);
+  const eventLinks = npcEraEventLinks(eras, String(context.entity._id ?? ""), context.data.ChronicleEvents ?? []);
   const entries = (Array.isArray(context.entity.history) ? context.entity.history : []).map(atlasExportRecord);
   entries.sort((left, right) => {
     const year = (typeof left.year === "number" ? left.year : Number.MAX_SAFE_INTEGER) -
@@ -1855,8 +1893,10 @@ export function renderNPCHistory(context: ExportContext): string {
       ? resolveHistoryEra(entry.year, eras) : entry.era);
     const date = era.year !== undefined ? `${String(era.year)} ${String(era.shortName ?? era.name ?? "")}`
       : entry.year === undefined ? "Undated" : String(entry.year);
+    const relatedEvents = (eventLinks.get(String(entry.id ?? "")) ?? []).map((event) =>
+      `Related Historical Event: ${exportDocumentLink(context, "historicalEvent", event.eventId, event.name)}`);
     return [markdownHeading(3, link(String(entry.title ?? "Event"))), date,
-      link(normalizeBodyToMarkdown(entry.description))].filter(Boolean).join("\n\n");
+      link(normalizeBodyToMarkdown(entry.description)), ...relatedEvents].filter(Boolean).join("\n\n");
   }).join("\n\n");
 }
 
@@ -1889,16 +1929,29 @@ export function renderBotiInfobox(context: ExportContext): string {
   const renderContext: AtlasRenderContext = {
     sourceType: context.sourceType, entity: entity as unknown as AtlasRenderContext["entity"],
     related: { cities: data.Cities, countries: data.Countries, cultures: data.Cultures,
-      religions: data.Religions, notes: data.Notes, npcs: data.NPCs, eras: data.Eras, developmentalEras: data.DevelopmentalEras },
+      religions: data.Religions, notes: data.Notes, npcs: data.NPCs,
+      pointsOfInterest: data.PointsOfInterest, military: data.Military, eras: data.Eras, developmentalEras: data.DevelopmentalEras },
     economy: data.MapInfo.economy, mapGeography: data.MapInfo,
   };
   const profile = context.sourceType === "npc" ? identity.filter((section) => /\bprofile\b/i.test(section.wrapper.className ?? "")) : [];
   const extra = identity.filter((section) => !profile.includes(section)).flatMap((section) =>
-    section.blocks.filter((block) => !["cityHeader", "countryHeader", "cultureHeader", "religionHeader", "eraHeader", "developmentalEraHeader", "noteHeader"].includes(block.type)).map((block) =>
+    section.blocks.filter((block) => !["cityHeader", "countryHeader", "cultureHeader", "religionHeader", "eraHeader", "developmentalEraHeader", "historicalEventHeader", "noteHeader", "poiHeader", "militaryHeader"].includes(block.type)).map((block) =>
       renderSavedAtlasBlock(block, { ...renderContext, section }, context))).filter(Boolean);
   const trade = (path: string) => normalizeTradeEntries(readPath(entity, path)).map((entry) =>
     formatTradeEntry(entry, resolveTradeGood(entry, data.MapInfo.economy?.goods))).join(", ");
   switch (context.sourceType) {
+    case "poi":
+      groups.push(["Info", [["Category", value("marker.type")], ["Aliases", entity.aliases],
+        ["Location cell", value("location.cell")], ["X", value("location.x")], ["Y", value("location.y")]]]);
+      break;
+    case "military": {
+      const country = data.Countries.find((entry) => entry._id === entity.countryId);
+      groups.push(["Info", [["Kind", entity.kind === "naval" ? "Naval" : entity.kind === "land" ? "Land" : "Unspecified"],
+        ["Allegiance", country ? exportDocumentLink(context, "country", country._id, country.name) : "Independent / unassigned"],
+        ["Strength", entity.a ?? "Not recorded"], ["Composition", entity.u],
+        ["Commanders", leadership(["commands", "leads", "leader"])]]]);
+      break;
+    }
     case "city":
       groups.push(["Info", [["Aliases", entity.aliases], ["Type", entity.type], ["Capital", entity.capital ? "Yes" : "No"],
         ["Population", entity.population], ["Size", entity.size], ["Theme", entity.theme], ["Country", value("country.id") === "0" ? "A neutral city" : value("country.name")],
@@ -1945,6 +1998,9 @@ export function renderBotiInfobox(context: ExportContext): string {
     parts.push(`![Portrait](${getNPCExportPortraitPath(entity as unknown as TLNPC, context.documentPath, getBotiExportPath)})`);
   } else if ((context.sourceType === "city" || context.sourceType === "country") && String(entity.coaSVG ?? "").trim() && entity.coaFilename) {
     parts.push(`!${exportDocumentLink({ ...context, documentPaths: { "asset:coa": String(entity.coaFilename) } }, "asset", "coa", "Coat of arms")}`);
+  } else if ((context.sourceType === "poi" || context.sourceType === "military") && entity.icon) {
+    const icon = exportIcon(context, String(entity.icon), String(entity.name ?? ""));
+    if (icon) parts.push(icon);
   } else if (context.sourceType === "culture" || context.sourceType === "religion") parts.push("![[PlaceholderImage.png]]");
   if (profile.length) parts.push("###### Bio", ...profile.flatMap((section) => section.blocks.map((block) =>
     renderSavedAtlasBlock(block, { ...renderContext, section }, context))).filter(Boolean));
@@ -1954,6 +2010,20 @@ export function renderBotiInfobox(context: ExportContext): string {
   }
   if (extra.length) parts.push("###### Additional Details", ...extra);
   return `> [!infobox]\n${parts.join("\n\n").split("\n").map((line) => line ? `> ${line}` : ">").join("\n")}`;
+}
+
+/** Country summaries follow current top-level ownership; embedded formations are legacy fallback only. */
+export function renderCountryMilitary(context: ExportContext): string {
+  const units = context.data.Military === undefined
+    ? (Array.isArray(atlasExportRecord(context.entity.political).military)
+      ? atlasExportRecord(context.entity.political).military as unknown[] : []).map(atlasExportRecord)
+    : context.data.Military.filter((unit) => unit.mapId === context.entity.mapId && unit.countryId === context.entity._id);
+  return markdownTable(["Icon", "Formation", "Kind", "Strength", "Composition"], units.map((unit) => [
+    exportIcon(context, String(unit.icon ?? ""), String(unit.name ?? "Formation")),
+    exportDocumentLink(context, "military", unit._id, String(unit.name ?? "Formation")),
+    unit.kind === "naval" ? "Naval" : unit.kind === "land" ? "Land" : "Unspecified",
+    unit.a === undefined ? "Not recorded" : atlasExportValue(unit.a), atlasExportValue(unit.u),
+  ]));
 }
 
 export function renderBotiSectionCallout(title: string, body: string, className = "", sourceType?: ExportSourceType): string {

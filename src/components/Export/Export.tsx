@@ -64,7 +64,10 @@ const defaultExports: Array<string> = [
 	"Religions",
 	"NPCs",
 	"Eras",
+	"Historical Events",
 	"Developmental Eras",
+	"Points of Interest",
+	"Military",
 ];
 
 function useMarkdownExportPanelModel(props: {
@@ -172,6 +175,12 @@ function useMarkdownExportPanelModel(props: {
 			phaseStartedAt = Date.now();
 			log("PHASE", `${phase}: started`);
 		};
+		const reportProgress = (next: number) => {
+			const value = Math.max(lastPctRef.current, Math.min(100, Math.round(next)));
+			lastPctRef.current = value;
+			setPercent(value);
+			return value;
+		};
 		lastPctRef.current = 0;
 		lastFileRef.current = undefined;
 
@@ -183,7 +192,10 @@ function useMarkdownExportPanelModel(props: {
 			religions: data.Religions?.length,
 			npcs: data.NPCs?.length,
 			eras: data.Eras?.length,
+			historicalEvents: data.ChronicleEvents?.filter((event) => !event.deleted && !event.source?.deleted).length ?? 0,
 			developmentalEras: data.DevelopmentalEras?.length,
+			pointsOfInterest: data.PointsOfInterest?.length ?? 0,
+			military: data.Military?.length ?? 0,
 		};
 
 		try {
@@ -196,9 +208,13 @@ function useMarkdownExportPanelModel(props: {
 				`• counts:${defaultexports.includes("Cities") ? `cities=${counts.cities}, ` : ""}${defaultexports.includes("Countries") ? `countries=${counts.countries}, ` : ""}${defaultexports.includes("Cultures") ? `cultures=${counts.cultures}, ` : ""}${defaultexports.includes("Notes") ? `notes=${counts.notes}, ` : ""}${defaultexports.includes("Religions") ? `religions=${counts.religions}, ` : ""}${defaultexports.includes("NPCs") ? `npcs=${counts.npcs}, ` : ""}${defaultexports.includes("Eras") ? `eras=${counts.eras}` : ""}`,
 			);
 
+			if (defaultexports.includes("Points of Interest")) log("INFO", `Points of Interest selected: ${counts.pointsOfInterest}`);
+			if (defaultexports.includes("Military")) log("INFO", `Military entities selected: ${counts.military}`);
+			if (defaultexports.includes("Historical Events")) log("INFO", `Historical Events selected: ${counts.historicalEvents}`);
 			if (defaultexports.includes("Developmental Eras")) log("INFO", `Developmental eras selected: ${counts.developmentalEras}`);
 
 			setStatus("Preparing templates…");
+			reportProgress(2);
 			const loadedFiles = tplCfg?.Files
 				? await resolveTemplateFilesFromJson(tplCfg.Files)
 				: {};
@@ -207,6 +223,7 @@ function useMarkdownExportPanelModel(props: {
 				...(templates || {}),
 			});
 			log("INFO", `✔ templates ready (${tplCfg?.Name ?? "Defaults"})`);
+			reportProgress(5);
 
 			reportPhase("Starting export worker");
 			setStatus("Starting export worker…");
@@ -228,11 +245,8 @@ function useMarkdownExportPanelModel(props: {
 						warningCount += details.filter((line) => line.startsWith("WARNING:")).length;
 						log("REPORT", details.join("\n"));
 					}
-					setStatus(percent != null ? `${message} ${percent}%` : message);
-
-					if (percent != null) {
-						setPercent(percent);
-					}
+					const displayedPercent = percent != null ? reportProgress(percent) : undefined;
+					setStatus(displayedPercent != null ? `${message} ${displayedPercent}%` : message);
 
 					if (currentFile && currentFile !== lastFileRef.current) {
 						lastFileRef.current = currentFile;
@@ -244,6 +258,9 @@ function useMarkdownExportPanelModel(props: {
 			const finalZipName = result.finalZipName;
 
 			lastZipNameRef.current = finalZipName;
+			reportProgress(100);
+			setStatus("Archive ready. Preparing download...");
+			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 			log("INFO", `✔ rendered ${result.fileCount} files`);
 

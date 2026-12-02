@@ -9,9 +9,12 @@ export type ExportSourceType =
   | "culture"
   | "religion"
   | "note"
+  | "poi"
+  | "military"
   | "npc"
   | "era"
-  | "developmentalEra";
+  | "developmentalEra"
+  | "historicalEvent";
 
 export type ExportEntity = Record<string, unknown>;
 

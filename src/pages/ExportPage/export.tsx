@@ -1,4 +1,4 @@
-import type { TLDevelopmentalEra, TLMapEra } from "../../definitions/History";
+import type { TLChronicleEvent, TLDevelopmentalEra, TLMapEra } from "../../definitions/History";
 import { useMemo } from "react";
 import { useActive, useActiveMap, useDB } from "../../db/DataContext";
 
@@ -11,6 +11,8 @@ import type {
 	TLCulture,
 	TLNote,
 	TLReligion,
+	TLPointOfInterest,
+	TLMilitaryEntity,
 } from "../../definitions/TerraLogger";
 
 import type { DataSets } from "../../definitions/Export";
@@ -22,10 +24,13 @@ function ExportPage() {
 	const CountriesRaw = useActive<TLCountry>("countries");
 	const Cultures = useActive<TLCulture>("cultures");
 	const Notes = useActive<TLNote>("notes");
+	const PointsOfInterest = useActive<TLPointOfInterest>("pointsOfInterest");
+	const Military = useActive<TLMilitaryEntity>("military");
 	const Religions = useActive<TLReligion>("religions");
 	const NPCs = useActive<TLNPC>("npcs");
 	const Eras = useActive<TLMapEra>("eras");
 	const DevelopmentalEras = useActive<TLDevelopmentalEra>("developmentalEras");
+	const ChronicleEvents = useActive<TLChronicleEvent>("chronicleEvents");
 	const { isActiveLoaded } = useDB();
 
 	const citiesByCountryName = useMemo(() => {
@@ -64,9 +69,12 @@ function ExportPage() {
 		NPCs,
 		Eras,
 		DevelopmentalEras,
+		ChronicleEvents,
+		PointsOfInterest,
+		Military,
 	};
 
-	if (!MapInfo || !isActiveLoaded("eras") || !isActiveLoaded("developmentalEras") || !isActiveLoaded("npcs")) {
+	if (!isActiveLoaded("pointsOfInterest") || !isActiveLoaded("military") || !MapInfo || !isActiveLoaded("eras") || !isActiveLoaded("developmentalEras") || !isActiveLoaded("npcs") || !isActiveLoaded("chronicleEvents")) {
 		return <div className="contentSubBody exportPage">Loading export data...</div>;
 	}
 

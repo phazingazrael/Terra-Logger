@@ -1,9 +1,10 @@
-import type { TLDevelopmentalEra, TLEraEvent } from "../../../definitions/History";
+import type { TLChronicleEvent, TLDevelopmentalEra, TLMapEra } from "../../../definitions/History";
+import { eraTimelineEvents } from "../../HistoryGenerator/eras/eraEvents";
 import { developmentalPlacementSubject, developmentalPlacementsForEntity, historicalYearLabel } from "../../HistoryGenerator/eras/mapEras";
 import type { TLCity, TLCountry } from "../../../definitions/TerraLogger";
 import type { ExportContext, MarkdownBlock } from "./exportTypes";
 import { renderAtlasSectionByLabelToMarkdown, renderEntityDescriptionBodyToMarkdown, renderUnhandledAtlasSectionsToMarkdown } from "./atlasContentMarkdown";
-import { exportDocumentLink, markdownTable, readString } from "./markdownUtils";
+import { exportDocumentLink, markdownFieldValues, markdownTable, readString } from "./markdownUtils";
 
 function markdownTimeline(
   entries: Array<{ year: number; dateText?: string; name: string; details?: string }>,
@@ -38,17 +39,95 @@ export function renderEraSection(context: ExportContext, label: string, classNam
   return [renderEraEvents(context), authored].filter(Boolean).join("\n\n");
 }
 
+function eventsForEra(context: ExportContext) {
+  const era = context.entity as unknown as TLMapEra;
+  const currentYear = context.data.Eras.find((item) =>
+    item.mapId === era.mapId && item.status === "current")?.timelineEndYear ?? era.timelineEndYear;
+  return eraTimelineEvents(era, context.data.ChronicleEvents ?? [], currentYear);
+}
+
+function chronicleDetails(context: ExportContext, event: TLChronicleEvent): string {
+  const mapId = context.data.MapInfo.mapId;
+  const targets = new Map<string, string>();
+  const collections = [
+    ["city", context.data.Cities], ["country", context.data.Countries],
+    ["culture", context.data.Cultures], ["religion", context.data.Religions],
+    ["npc", context.data.NPCs], ["note", context.data.Notes],
+    ["poi", context.data.PointsOfInterest ?? []], ["military", context.data.Military ?? []],
+  ] as const;
+  for (const [type, records] of collections) for (const record of records) {
+    if ("mapId" in record && record.mapId !== mapId) continue;
+    targets.set(JSON.stringify([type, record._id]),
+      exportDocumentLink(context, type, record._id, record.name));
+  }
+  if (context.data.Military === undefined) for (const country of context.data.Countries) {
+    if (country.mapId !== mapId) continue;
+    for (const unit of country.political.military) {
+      if (targets.has(JSON.stringify(["military", unit._id]))) continue;
+      targets.set(JSON.stringify(["military", unit._id]),
+        exportDocumentLink(context, "country", country._id,
+          `${unit.name} (Country: ${country.name})`));
+    }
+  }
+  const parent = context.data.ChronicleEvents?.find((item) =>
+    item.mapId === mapId && item._id === event.parentId && !item.deleted && !item.source?.deleted);
+  const references = new Map(event.references.map((reference) =>
+    [JSON.stringify(reference), reference]));
+  return [
+    `**Event type:** ${event.type}`,
+    event.act ? `**Action:** ${event.act}` : "",
+    event.location?.cell !== undefined ? `**Location cell:** ${event.location.cell}` : "",
+    event.location?.x !== undefined && event.location.y !== undefined
+      ? `**Coordinates:** ${event.location.x}, ${event.location.y}` : "",
+    event.battle ? [
+      `**Battle winner:** ${event.battle.winner ?? "Undetermined"}`,
+      `**Attackers' status:** ${event.battle.status[0] || "Not recorded"}`,
+      `**Defenders' status:** ${event.battle.status[1] || "Not recorded"}`,
+    ].join("\n") : "",
+    event.parentId ? `**Parent event:** ${parent
+      ? exportDocumentLink(context, "historicalEvent", parent._id, parent.name)
+      : "Unavailable parent event"}` : "",
+    ...[...references.values()].map((reference) => {
+      const target = reference.target.entityId
+        ? targets.get(JSON.stringify([reference.type, reference.target.entityId])) : undefined;
+      const source = reference.target.source;
+      const identity = source
+        ? `source #${source.id}${source.state === undefined ? "" : ` / state #${source.state}`}`
+        : `record ${reference.target.entityId}`;
+      const basis = reference.basis === "cell" ? " · current cell context"
+        : reference.basis === "replay" ? " · historical replay" : "";
+      return `- ${reference.role} · ${reference.type}: ${target ?? `Unresolved ${identity}`}${basis}`;
+    }),
+    event.tags.length ? `**Event tags:** ${event.tags.join(", ")}` : "",
+    event.source?.present === false ? "No longer present in the imported Chronicle." : "",
+    event.source?.conflicts?.length
+      ? `Reimport conflicts: ${event.source.conflicts.join(", ")}. Existing edits were retained.` : "",
+  ].filter(Boolean).join("\n");
+}
+
 export function renderEraEvents(context: ExportContext): string {
-  const events = Array.isArray(context.entity.events) ? context.entity.events as TLEraEvent[] : [];
+  const events = eventsForEra(context);
+  const shared = new Map((context.data.ChronicleEvents ?? [])
+    .filter((event) => event.mapId === context.entity.mapId && !event.deleted && !event.source?.deleted)
+    .map((event) => [event._id, event]));
   return markdownTimeline(events.map((event) => {
     const sources = (event.npcHistory ?? []).map((link) => {
       const npc = context.data.NPCs.find((item) => item._id === link.npcId);
       const entry = npc?.history.find((item) => item.id === link.entryId);
       return npc && entry ? `${exportDocumentLink(context, "npc", npc._id, npc.name)}: ${entry.title}` : "Source NPC history unavailable";
     });
+    const imported = shared.get(event.id);
     return {
-      year: event.year, dateText: event.dateText, name: event.name,
-      details: [event.description, sources.length ? `NPC history: ${sources.join("; ")}` : ""].filter(Boolean).join("\n\n"),
+      year: event.year,
+      dateText: event.dateText,
+      name: imported ? exportDocumentLink(context, "historicalEvent", imported._id, event.name) : event.name,
+      details: [
+        event.endYear !== undefined && event.endYear !== event.year
+          ? `**Era years:** ${event.year}–${event.endYear} ${readString(context.entity, "shortName")}` : "",
+        event.description,
+        imported ? chronicleDetails(context, imported) : "",
+        sources.length ? `NPC history: ${sources.join("; ")}` : "",
+      ].filter(Boolean).join("\n\n"),
     };
   }), (year) => `Year ${year} ${readString(context.entity, "shortName")}`.trim());
 }
@@ -66,15 +145,102 @@ export function renderEraAdditionalSections(context: ExportContext): string {
   });
 }
 
-export function renderEraTimeline({ entity }: ExportContext): string {
+export function renderEraTimeline(context: ExportContext): string {
+  const { entity } = context;
   // Notable events have their own timeline; use boundaries only when none exist.
-  if (Array.isArray(entity.events) && entity.events.length) return "";
+  if (eventsForEra(context).length) return "";
   const name = readString(entity, "name");
   const shortName = readString(entity, "shortName");
   return markdownTimeline([
     { year: Number(entity.firstYear), name: `Beginning of ${name}` },
     { year: Number(entity.finalYear), name: entity.status === "current" ? "Present (ongoing)" : `End of ${name}` },
   ], (year) => `Year ${year} ${shortName}`.trim());
+}
+
+function withoutSectionHeading(markdown: string): string {
+  return markdown.replace(/^#{1,6}\s+[^\n]*(?:\n|$)/, "").trim();
+}
+
+function renderHistoricalEventSection(context: ExportContext, label: string, className: string): string {
+  return withoutSectionHeading(renderAtlasSectionByLabelToMarkdown({ ...context, labels: [label, className] }));
+}
+
+function renderHistoricalEventChronology(context: ExportContext, event: TLChronicleEvent): string {
+  const date = (value: TLChronicleEvent["start"]) =>
+    `${historicalYearLabel(value.year, context.data.Eras)}${value.month === undefined ? "" : `, month ${value.month}`}${value.day === undefined ? "" : `, day ${value.day}`}${value.hour === undefined ? "" : `, ${String(value.hour).padStart(2, "0")}:${String(value.minute ?? 0).padStart(2, "0")}`}`;
+  const chronologyRows: Array<[string, unknown]> = [
+    ["Event type", event.type],
+    ["Start", date(event.start)],
+    ["End", event.end ? date(event.end) : "Ongoing"],
+    ["Date text", event.dateText ?? ""],
+    ["Action", event.act ?? ""],
+    ["Location cell", event.location?.cell ?? ""],
+    ["Coordinates", event.location?.x !== undefined && event.location.y !== undefined ? `${event.location.x}, ${event.location.y}` : ""],
+  ];
+  const structured = markdownFieldValues(chronologyRows.filter(([, value]) => String(value).trim()));
+  return [structured, renderHistoricalEventSection(context, "Chronology", "section event-chronology")]
+    .filter(Boolean).join("\n\n");
+}
+
+function renderHistoricalEventNpcHistory(context: ExportContext, event: TLChronicleEvent): string {
+  const sources = (event.npcHistory ?? []).flatMap((link) => {
+    const npc = context.data.NPCs.find((item) => item._id === link.npcId);
+    const entry = npc?.history.find((item) => item.id === link.entryId);
+    return npc && entry
+      ? [`- ${exportDocumentLink(context, "npc", npc._id, npc.fullName || npc.name)}: ${entry.title}`]
+      : [];
+  });
+  return sources.join("\n");
+}
+
+function renderHistoricalEventAdditionalSections(context: ExportContext): string {
+  return renderUnhandledAtlasSectionsToMarkdown({
+    ...context,
+    handledSectionLabels: ["Header", "Overview", "Chronology", "Participants & Impact", "NPC History", "Notes"],
+    handledSectionClassNames: ["section header", "section description", "section event-chronology", "section event-references", "section editor-notes"],
+  });
+}
+
+/** Both templates use one event builder so imported and promoted Chronicle records stay identical. */
+export function getHistoricalEventBlocks(): MarkdownBlock[] {
+  return [{
+    id: "historicalEvent.document",
+    render(context) {
+      const event = context.entity as unknown as TLChronicleEvent;
+      const boti = context.templateId === "boti";
+      const frontmatter = [
+        "---",
+        ...(boti ? ['BANNER: "[[Lore-Banner.jpg]]"', "NoteIcon: Lore"] : []),
+        `${boti ? "Type" : "type"}: ${boti ? "Historical Event" : "historical-event"}`,
+        `${boti ? "Name" : "name"}: ${JSON.stringify(event.name)}`,
+        `${boti ? "EventType" : "event_type"}: ${JSON.stringify(event.type)}`,
+        `${boti ? "StartYear" : "start_year"}: ${event.start.year}`,
+        ...(event.end ? [`${boti ? "EndYear" : "end_year"}: ${event.end.year}`] : []),
+        `map_id: ${JSON.stringify(event.mapId)}`,
+        `created_at: ${JSON.stringify(event.createdAt)}`,
+        `updated_at: ${JSON.stringify(event.updatedAt)}`,
+        ...(boti ? ["tags: []"] : []),
+        "---",
+      ].join("\n");
+      const section = (type: string, title: string, body: string) => boti
+        ? `> [!${type}]- ${title}\n${(body || " ").split(/\r?\n/).map((line) => line ? `> ${line}` : "> ").join("\n")}`
+        : `## ${title}\n\n${body}`;
+      const overview = renderHistoricalEventSection(context, "Overview", "section description") ||
+        renderEntityDescriptionBodyToMarkdown(context);
+      const participants = [chronicleDetails(context, event),
+        renderHistoricalEventSection(context, "Participants & Impact", "section event-references")].filter(Boolean).join("\n\n");
+      return [
+        frontmatter,
+        `# ${event.name.replace(/\r?\n/g, " ")}`,
+        section("overview", "Overview", overview),
+        section("history", "Chronology", renderHistoricalEventChronology(context, event)),
+        section("lore", "Participants & Impact", participants),
+        ...(renderHistoricalEventNpcHistory(context, event) ? [section("history", "NPC History", renderHistoricalEventNpcHistory(context, event))] : []),
+        section("notes", "Notes", renderHistoricalEventSection(context, "Notes", "section editor-notes")),
+        renderHistoricalEventAdditionalSections(context),
+      ].filter(Boolean).join("\n\n");
+    },
+  }];
 }
 
 export function getDevelopmentalEraBlocks(): MarkdownBlock[] {

@@ -58,9 +58,17 @@ export async function runExportArchiveWorker({
         ({ id, name, description, category, governmentCategory })),
     } };
   }
-  onProgress?.({ message: "Preparing export icons..." });
-  const icons = await createExportIconFiles(data, selectedExports, isBOTI, (label) =>
-    onProgress?.({ message: `Preparing icon: ${label}` }));
+  onProgress?.({ message: "Preparing export icons...", percent: 10 });
+  const icons = await createExportIconFiles(
+    data,
+    selectedExports,
+    isBOTI,
+    (label, completed, total) => onProgress?.({
+      message: `Preparing icon: ${label}`,
+      percent: 10 + Math.round((completed / Math.max(total, 1)) * 15),
+    }),
+  );
+  onProgress?.({ message: "Prepared export icons.", percent: 25 });
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID();
 

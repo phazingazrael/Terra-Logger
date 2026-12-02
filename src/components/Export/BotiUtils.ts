@@ -26,6 +26,10 @@ export function getBotiExportPath(path: string): string {
     file_path = file_path.replace(/^cities\//, `World/06. Cities/`);
   else if (file_path.startsWith("countries/"))
     file_path = file_path.replace(/^countries\//, `World/04. Countries/`);
+  else if (file_path.startsWith("pois/"))
+    file_path = file_path.replace(/^pois\//, "World/09. Points of Interest/");
+  else if (file_path.startsWith("military/"))
+    file_path = file_path.replace(/^military\//, "World/12. Groups/Military/");
   else if (file_path.startsWith("notes/"))
     file_path = file_path.replace(/^notes\//, `World/16. Notes/`);
   else if (file_path.startsWith("cultures/"))

@@ -197,7 +197,7 @@ const template = [
   "",
   ">[!npcs]- Politics & Relationships",
   ">> [!notes]- Military Units",
-  ">>",
+  "{{{militarySectionCallout}}}",
   ">",
   ">> [!notes]- Diplomatic Relations",
   ">>",

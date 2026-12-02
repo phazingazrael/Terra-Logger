@@ -1,7 +1,7 @@
 import Mustache from "mustache";
 import { exportDocumentLink, exportIcon, renderReligionCenter } from "./markdownUtils";
 import type { ExportContext, MarkdownBlock } from "./exportTypes";
-import { renderEntityDescriptionBodyToMarkdown } from "./atlasContentMarkdown";
+import { renderCountryMilitary, renderEntityDescriptionBodyToMarkdown } from "./atlasContentMarkdown";
 import { renderEconomySection } from "./economyMarkdown";
 
 type MustacheContext = Record<string, unknown>;
@@ -64,6 +64,11 @@ function createMustacheContext(context: ExportContext): MustacheContext {
   if (context.templateId === "boti" &&
     (context.sourceType === "city" || context.sourceType === "country")) {
     result.economySectionMarkdown = renderEconomySection(context, { calloutBody: true });
+  }
+
+  if (context.sourceType === "country") {
+    result.militarySectionMarkdown = renderCountryMilitary(context);
+    result.militarySectionCallout = String(result.militarySectionMarkdown).split("\n").map((line) => `>> ${line}`).join("\n");
   }
 
   mustacheContextCache.set(context, result);
@@ -676,7 +681,9 @@ function resolveCountryPolitical(context: ExportContext): ExportRecord {
     ...political,
     formName,
     form,
-    military: normalizeCountryMilitary(political.military),
+    military: normalizeCountryMilitary(context.data.Military === undefined ? political.military
+      : context.data.Military.filter((unit) => unit.mapId === context.data.MapInfo.mapId &&
+        unit.countryId === context.entity._id)),
     diplomacy: normalizeCountryDiplomacy(political.diplomacy),
     neighbors: normalizeCountryNeighbors(political.neighbors, context),
   };

@@ -1,6 +1,6 @@
 import type { AncestryDefinition, NPCProfessionDefinition } from "../components/NPC/types";
-import type { TLDevelopmentalEra, TLMapEra } from "./History";
-import type { TLCity, TLCountry, TLCulture, TLNote, TLReligion, MapInf, TLNPC } from "./TerraLogger";
+import type { TLChronicleEvent, TLDevelopmentalEra, TLMapEra } from "./History";
+import type { TLCity, TLCountry, TLCulture, TLNote, TLReligion, MapInf, TLNPC, TLPointOfInterest, TLMilitaryEntity } from "./TerraLogger";
 
 
 /**
@@ -27,6 +27,9 @@ export type DataSets = {
   NPCs: TLNPC[];
   Eras: TLMapEra[];
   DevelopmentalEras: TLDevelopmentalEra[];
+  ChronicleEvents?: TLChronicleEvent[];
+  PointsOfInterest?: TLPointOfInterest[];
+  Military?: TLMilitaryEntity[];
 };
 
 /**

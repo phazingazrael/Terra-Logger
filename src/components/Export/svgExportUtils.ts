@@ -58,13 +58,17 @@ function ensureSvgNamespaces(svg: string): string {
 
 /** Prepare standalone artwork before entering the DOM-free archive worker. */
 export async function createExportIconFiles(
-  data: DataSets, selected: readonly string[], boti: boolean, onIcon?: (label: string) => void,
+  data: DataSets,
+  selected: readonly string[],
+  boti: boolean,
+  onIcon?: (label: string, completed: number, total: number) => void,
 ): Promise<{ files: FileSpec[]; paths: Record<string, string> }> {
   const files: FileSpec[] = [];
   const paths: Record<string, string> = Object.create(null);
   const usesEconomy = selected.includes("Cities") || selected.includes("Countries");
-  const usesMilitary = selected.includes("Map") || selected.includes("Countries");
-  if (!usesEconomy && !usesMilitary) return { files, paths };
+  const usesMilitary = selected.includes("Map") || selected.includes("Countries") || selected.includes("Military");
+  const usesPOI = selected.includes("Points of Interest");
+  if (!usesEconomy && !usesMilitary && !usesPOI) return { files, paths };
   const { mapIconImage, readMapIconContext } = await import("../icons/iconLibrary");
   const { customIcons } = readMapIconContext(data.MapInfo);
   const folder = boti ? "z_Assets/misc/icons/" : "assets/icons/";
@@ -75,7 +79,9 @@ export async function createExportIconFiles(
   }
   if (usesMilitary) {
     const references = new Set((data.MapInfo.settings.options.militaryTypes ?? []).map((unit) => unit.icon).filter(Boolean));
-    if (selected.includes("Countries")) for (const country of data.Countries) {
+    if (data.Military !== undefined) {
+      for (const unit of data.Military) if (unit.icon) references.add(unit.icon);
+    } else if (selected.includes("Countries")) for (const country of data.Countries) {
       for (const unit of country.political.military ?? []) if (unit.icon) references.add(unit.icon);
     }
     for (const [index, reference] of [...references].sort().entries()) requests.push({
@@ -85,9 +91,13 @@ export async function createExportIconFiles(
       name: `military-${index + 1}.svg`, category: "Military",
     });
   }
+  if (usesPOI) for (const [index, reference] of [...new Set((data.PointsOfInterest ?? []).map((poi) => poi.icon).filter((icon): icon is string => Boolean(icon)))].sort().entries()) {
+    if (!requests.some((request) => request.key === reference)) requests.push({
+      key: reference, reference, label: "Point of Interest", name: `poi-${index + 1}.svg`, category: "Point of Interest",
+    });
+  }
   // Sequential loading bounds SVG parsing and custom-image downloads.
-  for (const request of requests) {
-    onIcon?.(request.label);
+  for (const [index, request] of requests.entries()) {
     try {
       let image = await mapIconImage(request.reference, customIcons);
       if (/^https?:\/\//i.test(image)) {
@@ -128,6 +138,7 @@ export async function createExportIconFiles(
       const path = folder + request.name;
       paths[`icon:${request.key}`] = path;
       files.push({ path, name: request.name, content: new XMLSerializer().serializeToString(root) });
+      onIcon?.(request.label, index + 1, requests.length);
     } catch (cause) {
       throw Object.assign(new Error(`Cannot export icon for ${request.label} (${request.reference}).`), { cause });
     }
