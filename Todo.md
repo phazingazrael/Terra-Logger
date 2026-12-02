@@ -24,8 +24,12 @@
 - [ ] Improve links between related entities, including Religions, governments and geographic regions, using available map data.
 - [ ] Derive suggested themes for Countries, Cultures and other entities from their existing map data.
 - [x] Support editing Notes.
-- [ ] Support editing Militaries (converted from notes/country data)
-- [ ] Support editing Points of Interest (converted from notes data)
+- [x] Support editing NPCs, Historical Eras, Historical Events and Developmental Eras.
+- [x] Promote Points of Interest and Military to first-class Atlas entities.
+  - [x] Audit source records and define reliable matching and migration rules.
+  - [x] Add map-scoped entities, stores, editors, lists, relationships and exports.
+  - [x] Migrate existing Notes and Country military data without losing authored content; preserve ambiguous or unmatched records.
+  - [x] Support fresh imports and existing databases, including safe reimport and duplicate prevention.
 - [x] Replace the legacy Markdown exporter with the Markdown Builder.
 - [x] Support reusable Markdown export blocks.
 - [x] Support Atlas custom section exports.
@@ -34,13 +38,29 @@
   - [ ] Select exported sections.
 - [ ] Continue Atlas editor improvements.
   - [x] Improve rich text editing.
+  - [x] Add structured Economy, Geography and Era blocks and Era notable-event presets.
   - [ ] Expand reusable block types.
   - [ ] Expand reusable section presets.
-- [ ] Rewrite background map support to be written in canvas, supporting better viewing options.
-  - [ ] Support zooming to various features on map.
+  - [ ] Add setting to allow removing / adding 'default Atlas Blocks' for each 'entity type'
+- [ ] Improve the import and NPC-generation flow.
+  - [ ] Add a fullscreen guided import that offers NPC options after base map data is available, followed by era coverage and eventually history.
+  - [ ] Add an optional oldest-NPC age cap based on the imported era year, forced for demo-map NPC generation.
+- [ ] Improve NPC and Era naming using imported namebases.
+  - [ ] Recheck and repair map-owned namebase import and preservation before using it for generation.
+  - [ ] Design culture-localized NPC surname generation and Era naming options.
+  - [ ] Rework/Update 'Generation Catalogs' and the user's ability to edit and modify them.
+    - [ ] Including npc registries for relationships etc.
+- [ ] Replace Watabou city map render/generation using Barralus's Settlemaker.
+- [ ] Rewrite background map rendering using a Terra-Logger-owned canvas scene.
+  - [ ] Preserve the existing SVG viewer until the rewrite.
+  - [ ] Focus the camera on viewed features and provide layer visibility and viewing settings.
+  - [ ] Preserve map presentation and plan World Map SVG export from retained scene data if the original SVG is discarded.
+  - [ ] Keep map redraw independent of page scrolling.
+
  **AFMG Update Support**
 - [x] AFMG v1.124.0 (Economy) Update support.
 - [x] AFMG v1.140.0 (Labels) Update Support.
+- [x] AFMG v1.149.1 SVG compatibility within the agreed scope.
 - [x] AFMG v1.150.0 (Journeys) Update Support.
 - [x] AFMG v1.152.1 (Options) Update Support.
 - [x] AFMG v1.153.0 (Omnibar) Update Support.
@@ -49,7 +69,8 @@
 - [x] AFMG v1.156.0 Update Support.
 - [x] AFMG v1.157.0 (Economy Rework) Update Support.
 - [x] AFMG v1.158.0 Update Support.
-
+- [x] AFMG v1.159.0 [Battle Simulation] Update Support.
+- [ ] AFMG v1.160.0 [Semantic Names] Update Support.
 ## Version 1.2.0
 
 - [ ] Implement [Chris Whong's](https://github.com/chriswhong) [Mapbox Gl Version](https://github.com/chriswhong/mapbox-fantasy-map-generator) of AFMG?
