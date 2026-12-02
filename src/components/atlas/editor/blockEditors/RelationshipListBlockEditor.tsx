@@ -30,6 +30,8 @@ function buildRelationshipOptions(
 			id: item._id,
 			name: item.name,
 		})),
+		military: (related?.military ?? []).map((item) => ({ id: item._id, name: item.name })),
+		poi: (related?.pointsOfInterest ?? []).map((item) => ({ id: item._id, name: item.name })),
 		npc: (related?.npcs ?? []).map((item) => ({
 			id: item._id,
 			name: item.fullName || item.name,

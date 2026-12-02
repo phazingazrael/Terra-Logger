@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box } from "@mui/material";
 import type {
 	AtlasContent,
+	AtlasEntityBySource,
 	AtlasGridSpan,
 	AtlasRenderContext,
 	AtlasSection,
 } from "../../../definitions/Atlas";
-import { useDB } from "../../../db/DataContext";
+import { useActive, useDB } from "../../../db/DataContext";
 import { getAtlasAdapter } from "../adapters/registry";
 import { AtlasRenderer } from "./Renderer";
 
@@ -16,19 +17,38 @@ const stores = {
 	culture: "cultures",
 	religion: "religions",
 	note: "notes",
+	poi: "pointsOfInterest",
+	military: "military",
 	npc: "npcs",
 	era: "eras",
 	developmentalEra: "developmentalEras",
+	historicalEvent: "chronicleEvents",
 } as const;
 
 export function AtlasView({
 	content,
-	context,
+	context: initialContext,
 }: Readonly<{
 	content: AtlasContent;
 	context: AtlasRenderContext;
 }>) {
 	const { update } = useDB();
+	const cities = useActive<AtlasEntityBySource["city"]>("cities");
+	const countries = useActive<AtlasEntityBySource["country"]>("countries");
+	const cultures = useActive<AtlasEntityBySource["culture"]>("cultures");
+	const religions = useActive<AtlasEntityBySource["religion"]>("religions");
+	const notes = useActive<AtlasEntityBySource["note"]>("notes");
+	const npcs = useActive<AtlasEntityBySource["npc"]>("npcs");
+	const pointsOfInterest = useActive<AtlasEntityBySource["poi"]>("pointsOfInterest");
+	const military = useActive<AtlasEntityBySource["military"]>("military");
+	const eras = useActive<AtlasEntityBySource["era"]>("eras");
+	const developmentalEras = useActive<AtlasEntityBySource["developmentalEra"]>("developmentalEras");
+	const context = useMemo<AtlasRenderContext>(() => ({
+		...initialContext,
+		related: { cities, countries, cultures, religions, notes, npcs, pointsOfInterest,
+			military, eras, developmentalEras, ...initialContext.related },
+	}), [initialContext, cities, countries, cultures, religions, notes, npcs, pointsOfInterest,
+		military, eras, developmentalEras]);
 	const pending = useRef(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);

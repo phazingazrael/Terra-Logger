@@ -2,9 +2,12 @@ import { Box } from "@mui/material";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
 	Fragment,
+	memo,
 	type ReactNode,
+	useCallback,
 	useEffect,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -25,6 +28,22 @@ type VirtualizedCardGridProps<T> = {
 function getColumnCount(width: number, minColumnWidth: number, gap: number) {
 	return Math.max(1, Math.floor((width + gap) / (minColumnWidth + gap)));
 }
+
+function CardRowContent<T>({ items, start, count, getKey, renderItem }: {
+	items: readonly T[];
+	start: number;
+	count: number;
+	getKey: VirtualizedCardGridProps<T>["getKey"];
+	renderItem: VirtualizedCardGridProps<T>["renderItem"];
+}): ReactNode {
+	return items.slice(start, start + count).map((item, offset) => (
+		<Fragment key={getKey(item, start + offset)}>
+			{renderItem(item, start + offset)}
+		</Fragment>
+	));
+}
+
+const CardRow = memo(CardRowContent) as typeof CardRowContent;
 
 export function VirtualizedCardGrid<T>({
 	items,
@@ -77,6 +96,12 @@ export function VirtualizedCardGrid<T>({
 
 	const columnCount = getColumnCount(width, minColumnWidth, gap);
 	const rowCount = Math.ceil(items.length / columnCount);
+	const rowKeys = useMemo(() => Array.from({ length: rowCount }, (_, rowIndex) => {
+		const index = rowIndex * columnCount;
+		return `row-${getKey(items[index], index)}`;
+	}), [items, columnCount, rowCount, getKey]);
+	// TanStack invalidates its measurement cache when this callback changes.
+	const getRowKey = useCallback((index: number) => rowKeys[index], [rowKeys]);
 
 	const virtualizer = useVirtualizer({
 		count: rowCount,
@@ -84,13 +109,7 @@ export function VirtualizedCardGrid<T>({
 		estimateSize: () => estimateRowHeight,
 		overscan,
 		scrollMargin,
-		getItemKey: (rowIndex) => {
-			const firstItemIndex = rowIndex * columnCount;
-			const firstItem = items[firstItemIndex];
-			return firstItem
-				? `row-${getKey(firstItem, firstItemIndex)}`
-				: `row-${rowIndex}`;
-		},
+		getItemKey: getRowKey,
 	});
 
 	useEffect(() => {
@@ -109,7 +128,6 @@ export function VirtualizedCardGrid<T>({
 		>
 			{virtualizer.getVirtualItems().map((virtualRow) => {
 				const startIndex = virtualRow.index * columnCount;
-				const rowItems = items.slice(startIndex, startIndex + columnCount);
 
 				return (
 					<Box
@@ -133,14 +151,8 @@ export function VirtualizedCardGrid<T>({
 								: {}),
 						}}
 					>
-						{rowItems.map((item, columnIndex) => {
-							const itemIndex = startIndex + columnIndex;
-							return (
-								<Fragment key={getKey(item, itemIndex)}>
-									{renderItem(item, itemIndex)}
-								</Fragment>
-							);
-						})}
+						<CardRow items={items} start={startIndex} count={columnCount}
+							getKey={getKey} renderItem={renderItem} />
 					</Box>
 				);
 			})}

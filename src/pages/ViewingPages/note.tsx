@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { Button, Container } from "@mui/material";
 
-import { useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { getAtlasAdapter } from "../../components/atlas/adapters/registry";
 import { getNoteCategory } from "../../components/atlas/adapters/noteAdapter";
@@ -11,7 +11,7 @@ import { PageEditor } from "../../components/atlas/editor/PageEditor";
 import { saveAtlasRelatedUpdates } from "../../components/atlas/editor/entityFields/saveRelatedUpdates";
 import { AtlasView } from "../../components/atlas/render/AtlasView";
 
-import type { TLNote } from "../../definitions/TerraLogger";
+import type { MapInf, TLNote } from "../../definitions/TerraLogger";
 import type {
 	AtlasContent,
 	AtlasPageEditorSavePayload,
@@ -19,16 +19,32 @@ import type {
 
 import "./viewStyles.css";
 
-import { useActive, useDB } from "../../db/DataContext";
+import { useActive, useActiveMap, useDB } from "../../db/DataContext";
 import type { Tag } from "../../definitions/Common";
 
 function NoteView() {
 	const { _id } = useParams<{ _id: string }>();
 
-	const { update, add } = useDB();
+	const { update, add, isActiveLoaded } = useDB();
+	const map = useActiveMap<MapInf>();
+	const navigate = useNavigate();
+	const { hash, search } = useLocation();
 	const notes = useActive<TLNote>("notes");
 	const tags = useActive<Tag>("tags");
 	const note = useMemo(() => notes.find((r) => r._id === _id), [notes, _id]);
+	useEffect(() => {
+		if (!_id || note || !isActiveLoaded("notes")) return;
+		const receipt = map?.entityNoteReceipts?.find((entry) => entry.noteIds.includes(_id));
+		if (!receipt) return;
+		let anchor = hash;
+		if (hash) {
+			try {
+				const old = decodeURIComponent(hash.slice(1));
+				anchor = `#${encodeURIComponent(receipt.contentIdMap[old] ?? old)}`;
+			} catch { /* Preserve malformed legacy fragments without crashing navigation. */ }
+		}
+		navigate(`/view_${receipt.owner.type}/${encodeURIComponent(receipt.owner.entityId)}${search}${anchor}`, { replace: true });
+	}, [_id, note, map, isActiveLoaded, hash, search, navigate]);
 	const category = note ? getNoteCategory(note) : undefined;
 	const isTravelNote = category?.id === "journey" ||
 		category?.id === "route" || category?.id.startsWith("route:");

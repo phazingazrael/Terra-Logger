@@ -39,6 +39,13 @@ export const detailsRowResolvers: Record<string, DetailsRowResolver> = {
 
   "country.currentRulers": relatedLeaderNames,
 
+  "country.primaryReligion": (context) => {
+    const entity = context.entity as TLCountry;
+    const knownReligionIds = new Set((context.related?.religions ?? []).map((religion) => religion._id));
+
+    return entity.religions?.find((religionId) => knownReligionIds.has(religionId)) ?? "";
+  },
+
   "city.currentRulers": relatedLeaderNames,
 
   "country.cityCount": (context) => {

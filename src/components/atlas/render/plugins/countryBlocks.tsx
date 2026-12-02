@@ -5,12 +5,6 @@ import {
 	Paper,
 	Popover,
 	Stack,
-	Table,
-	TableBody,
-	TableCell,
-	TableContainer,
-	TableHead,
-	TableRow,
 	Typography,
 	useTheme,
 } from "@mui/material";
@@ -23,7 +17,7 @@ import type {
 } from "../../../../definitions/TerraLogger";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { MapIcon } from "../../../icons/MapIcon";
+import { CountryMilitary } from "./militaryBlocks";
 import { SvgImage } from "../../../Util/svgImage";
 import { getPoliticalDescriptor } from "../../../Util/countryUtils";
 
@@ -40,126 +34,10 @@ export const countryBlockPlugins: Record<string, AtlasBlockPlugin> = {
 	countryMilitary: {
 		type: "countryMilitary",
 		label: "Country Military",
-		shouldRender: ({ context }) => {
-			const country = context.entity as TLCountry;
-			return Boolean(country.political?.military?.length);
-		},
-		Render: ({ context }) => {
-			const country = context.entity as TLCountry;
-			const ID = context.entity._id;
-			const [activeTab, setActiveTab] = useState<string>("regiments");
-
-			const military = Array.isArray(country.political?.military)
-				? country.political.military
-				: [];
-
-			const regiments =
-				country.political?.military?.filter(
-					(unit) => unit.n === 0,
-				) ?? [];
-
-			const fleets =
-				country.political?.military?.filter(
-					(unit) => unit.n === 1,
-				) ?? [];
-
-			if (military.length === 0) return <p>No military data listed.</p>;
-			return (
-				<div>
-					<div key={`military-${ID}`}>
-						<div className="tabs">
-							<button
-								key={`military-regiments-btn-${ID}`}
-								type="button"
-								className={activeTab === "regiments" ? "active" : ""}
-								onClick={() => setActiveTab("regiments")}
-							>
-								Regiments ({regiments?.length})
-							</button>
-							<button
-								key={`military-fleets-btn-${ID}`}
-								type="button"
-								className={activeTab === "fleets" ? "active" : ""}
-								onClick={() => setActiveTab("fleets")}
-							>
-								Fleets ({fleets?.length})
-							</button>
-						</div>
-
-						<div key={`military-content-${ID}`} className="military-content">
-							{activeTab === "regiments" && (
-								<div
-									key={`military-regiments-${ID}`}
-									className="military-units"
-								>
-									<TableContainer>
-										<Table className="military-table">
-											<TableHead>
-												<TableRow>
-													<TableCell>Name</TableCell>
-													<TableCell>Strength</TableCell>
-													<TableCell>Composition</TableCell>
-												</TableRow>
-											</TableHead>
-											<TableBody>
-												{regiments?.slice(0, 10).map((regiment) => (
-													<TableRow key={regiment._id}>
-														<TableCell>
-															<span className="unit-icon"><MapIcon icon={regiment.icon} label={regiment.name} /></span>
-															{regiment.name}
-														</TableCell>
-														<TableCell>{regiment.a}</TableCell>
-														<TableCell>
-															{Object.entries(regiment.u).filter(([, count]) => count > 0).map(([name, count]) => (
-														<span className="unit-comp" key={name}>{name}: {count}</span>
-													))}
-													</TableCell>
-													</TableRow>
-												))}
-											</TableBody>
-										</Table>
-									</TableContainer>
-									{regiments && regiments.length > 10 && (
-										<p className="more-units">
-											+ {regiments.length - 10} more regiments
-										</p>
-									)}
-								</div>
-							)}
-
-							{activeTab === "fleets" && (
-								<div key={`military-fleets-${ID}`} className="military-units">
-									<Table className="military-table">
-										<TableHead>
-											<TableRow>
-												<TableCell>Name</TableCell>
-												<TableCell>Strength</TableCell>
-											</TableRow>
-										</TableHead>
-										<TableBody>
-											{fleets?.slice(0, 10).map((fleet) => (
-												<TableRow key={fleet._id}>
-													<TableCell>
-														<span className="unit-icon"><MapIcon icon={fleet.icon} label={fleet.name} /></span>
-														{fleet.name}
-													</TableCell>
-													<TableCell>{fleet.a}</TableCell>
-												</TableRow>
-											))}
-										</TableBody>
-									</Table>
-									{fleets && fleets.length > 10 && (
-										<p className="more-units">
-											+ {fleets.length - 10} more fleets
-										</p>
-									)}
-								</div>
-							)}
-						</div>
-					</div>
-				</div>
-			);
-		},
+		shouldRender: ({ context }) => context.sourceType === "country",
+		Render: ({ context }) => context.sourceType === "country"
+			? <CountryMilitary country={context.entity as TLCountry} records={context.related?.military} />
+			: null,
 	},
 	countryDiplomacy: {
 		type: "countryDiplomacy",

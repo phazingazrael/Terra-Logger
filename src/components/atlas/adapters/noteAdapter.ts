@@ -11,6 +11,10 @@ const routeNoteCategories: Record<string, { label: string; color: string }> = {
   searoutes: { label: "Sea route", color: "#1565c0" },
 };
 
+const sourceNoteCategories: Record<string, { label: string; color: string }> = {
+  zone: { label: "Zone", color: "#00838f" },
+};
+
 export function getNoteCategory(note: Pick<TLNote, "id" | "type">): {
   id: string;
   label: string;
@@ -40,7 +44,8 @@ export function getNoteCategory(note: Pick<TLNote, "id" | "type">): {
   if (root === "journey") return { id: root, label: "Journey", color: "#6a1b9a" };
   const label = root === "burg" ? "City"
     : root === "state" || root === "stateLabel" ? "Country" : format(root);
-  return { id: root, label };
+  const category = sourceNoteCategories[root];
+  return category ? { id: root, ...category } : { id: root, label };
 }
 
 function createNoteContent(entity: TLNote): AtlasContent {

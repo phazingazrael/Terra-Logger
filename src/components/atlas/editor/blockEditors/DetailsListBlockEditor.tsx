@@ -147,7 +147,18 @@ function DetailsRowValueEditor({
 	if (mode === "entity") {
 		const entityPath = row.value ?? "";
 		const schema = getEntityFieldSchema(context.sourceType, entityPath);
-		const resolvedValue = getValueAtPath(context.entity, entityPath);
+		const resolvedValue = getValueAtPath(context.entity, schema?.path ?? entityPath);
+
+		if (!schema && context.sourceType === "npc" && entityPath === "groups") {
+			return <ResolvedDetailsValueEditor
+				label={row.label || "Organizations"}
+				value={Array.isArray(resolvedValue) ? resolvedValue.map((item) =>
+					item && typeof item === "object" && "name" in item ? String(item.name) : String(item),
+				) : resolvedValue}
+				disabled
+				emptyText="Edit Groups & Organizations below."
+			/>;
+		}
 
 		if (!schema) {
 			return (

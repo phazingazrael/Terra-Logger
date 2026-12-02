@@ -11,6 +11,7 @@ import type {
 	TLCity,
 	TLCulture,
 	TLNote,
+	TLMilitaryEntity,
 } from "../../definitions/TerraLogger";
 
 import "./viewStyles.css";
@@ -31,9 +32,11 @@ import { ensureContextualNPCSections } from "../../components/atlas/legacy/conte
 function CountryView() {
 	const map = useActiveMap<MapInf>();
 	const countryId = useParams();
-	const { update, add } = useDB();
+	const { update, add, isActiveLoaded, preload } = useDB();
 	const countries = useActive<TLCountry>("countries");
 	const notes = useActive<TLNote>("notes");
+	const military = useActive<TLMilitaryEntity>("military");
+	const militaryLoaded = isActiveLoaded("military");
 	const cities = useActive<TLCity>("cities");
 	const tags = useActive<Tag>("tags");
 	const npcs = useActive<TLNPC>("npcs");
@@ -92,6 +95,7 @@ function CountryView() {
 			related: {
 				cities,
 				countries,
+				military: militaryLoaded ? military : undefined,
 				cultures,
 				notes,
 				tags,
@@ -99,12 +103,27 @@ function CountryView() {
 			},
 			relatedLookups,
 		};
-	}, [country, notes, cities, countries, cultures, tags, npcs, relatedLookups, map?.economy, map?.biomes, map?.geography]);
+	}, [country, notes, cities, countries, cultures, tags, npcs, military, militaryLoaded, relatedLookups, map?.economy, map?.biomes, map?.geography]);
 
 	useEffect(() => {
 		const el = document.querySelector(".Content");
 		if (el) el.scrollTo({ top: 0, behavior: "auto" });
 	}, []);
+
+	useEffect(() => {
+		if (!country) return;
+		let active = true;
+		function refreshMilitary() {
+			void preload(["military"]).catch((cause: unknown) => {
+				if (active) setAtlasSaveError(cause instanceof Error ? cause.message : "Could not refresh Military formations.");
+			});
+		}
+		window.addEventListener("focus", refreshMilitary);
+		return () => {
+			active = false;
+			window.removeEventListener("focus", refreshMilitary);
+		};
+	}, [country, preload]);
 
 	function handleSaveCountryAtlasContent(
 		payload: AtlasPageEditorSavePayload<"country">,

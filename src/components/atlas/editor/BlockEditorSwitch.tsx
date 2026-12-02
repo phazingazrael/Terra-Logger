@@ -1,4 +1,4 @@
-import { EraEventsBlockEditor } from "./blockEditors/EraEventsBlockEditor";
+import { EraEventsBlockEditor, HistoricalEventBlockEditor, HistoricalEventHeaderBlockEditor, HistoricalEventParticipantsBlockEditor } from "./blockEditors/EraEventsBlockEditor";
 import { DevelopmentalEraBlockEditor, EraChronologyBlockEditor } from "./blockEditors/EraChronologyBlockEditor";
 import { GeographyBlockEditor } from "./blockEditors/GeographyBlockEditor";
 import { EconomyBlockEditor } from "./blockEditors/EconomyBlockEditor";
@@ -6,7 +6,8 @@ import type {
 	AtlasBlock,
 	AtlasEditorContext,
 } from "../../../definitions/Atlas";
-import { ChipListBlockEditor } from "./blockEditors/ChipListBlockEditor";
+import { ChipListBlockEditor, NPCGroupsBlockEditor } from "./blockEditors/ChipListBlockEditor";
+import { NPCCurrentLocationBlockEditor, NPCHistoryBlockEditor } from "./blockEditors/NPCStructuredBlockEditors";
 import { CountryCitiesMembershipEditor } from "./blockEditors/CountryCitiesMembershipEditor";
 import { DescriptionBlockEditor } from "./blockEditors/DescriptionBlockEditor";
 import { DetailsListBlockEditor } from "./blockEditors/DetailsListBlockEditor";
@@ -33,6 +34,14 @@ export function BlockEditorSwitch({
 
 	if (block.type === "eraTimeline") return <EraEventsBlockEditor context={context} />;
 
+	if (block.type === "historicalEventChronology") return <HistoricalEventBlockEditor block={block} context={context} />;
+
+	if (block.type === "historicalEventHeader") return <HistoricalEventHeaderBlockEditor context={context} />;
+
+	if (block.type === "historicalEventReferences") return <HistoricalEventParticipantsBlockEditor context={context} />;
+
+	if (block.type === "historicalEventSource") return null;
+
 	if (block.type === "eraChronology") return <EraChronologyBlockEditor context={context} />;
 
 	if (block.type === "geographySummary") return <GeographyBlockEditor context={context} />;
@@ -41,6 +50,18 @@ export function BlockEditorSwitch({
 
 	if (block.type === "relationship-list" || block.editor.editorType === "relationship-list") {
 		return <RelationshipListBlockEditor block={block} context={context} />;
+	}
+
+	if (context.sourceType === "npc" && block.type === "current-location") {
+		return <NPCCurrentLocationBlockEditor context={context} />;
+	}
+
+	if (context.sourceType === "npc" && block.type === "history-timeline") {
+		return <NPCHistoryBlockEditor block={block} context={context} />;
+	}
+
+	if (context.sourceType === "npc" && block.type === "entityChipList" && block.binding?.entityPath === "groups") {
+		return <NPCGroupsBlockEditor context={context} />;
 	}
 
 	if (isCountryCitiesMembershipBlock(block, context)) {
@@ -110,8 +131,10 @@ export function BlockEditorSwitch({
 function isCountryMilitaryBlock(block: AtlasBlock): boolean {
 	return (
 		block.type === "countryMilitary" ||
-		block.binding?.resolver ===
-			"country.military"
+		block.binding?.resolver === "country.military" ||
+		block.binding?.resolver === "country.political.military" ||
+		block.binding?.entityPath === "political.military" ||
+		block.binding?.entityPath === "country.political.military"
 	);
 }
 

@@ -1,5 +1,7 @@
 import { Button } from "@mui/material";
-import type { AtlasBlock } from "../../../../definitions/Atlas";
+import type { AtlasBlock, AtlasEditorContext } from "../../../../definitions/Atlas";
+import type { NPCDisplayReference, TLNPC } from "../../../../definitions/TerraLogger";
+import { createLocalId } from "../entityFields/entityFieldAccess";
 import { v4 as uuidv4 } from "uuid";
 
 type ChipItem = {
@@ -101,4 +103,36 @@ function normalizeChipItems(value: unknown): ChipItem[] {
 			value: String(item),
 		};
 	});
+}
+
+
+export function NPCGroupsBlockEditor({ context }: { context: AtlasEditorContext }) {
+	if (context.sourceType !== "npc") return null;
+	const groups = (context.entity as TLNPC).groups ?? [];
+
+	function setGroups(nextGroups: NPCDisplayReference[]) {
+		context.onEntityFieldChange({ path: "groups", value: nextGroups });
+	}
+
+	return (
+		<div className="atlas-field-stack">
+			{groups.map((group, index) => (
+				<div key={group.id} className="atlas-row-editor">
+					<input
+						aria-label={`Organization ${index + 1}`}
+						value={group.name}
+						onChange={(event) => setGroups(groups.map((item) =>
+							item.id === group.id ? { ...item, name: event.target.value } : item,
+						))}
+					/>
+					<Button variant="outlined" type="button" onClick={() =>
+						setGroups(groups.filter((item) => item.id !== group.id))
+					}>Remove</Button>
+				</div>
+			))}
+			<Button variant="outlined" type="button" onClick={() =>
+				setGroups([...groups, { id: createLocalId("npc-group"), name: "New organization" }])
+			}>Add organization</Button>
+		</div>
+	);
 }

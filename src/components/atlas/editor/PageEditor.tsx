@@ -35,6 +35,13 @@ export type AtlasInlineEditorSection = Readonly<{
 	render: ReactNode;
 }>;
 
+export type AtlasEditorSectionGroup = Readonly<{
+	id: string;
+	title: string;
+	sectionClassNames: readonly string[];
+	afterSectionClassName?: string;
+}>;
+
 const EMPTY_INLINE_SECTIONS: readonly AtlasInlineEditorSection[] = [];
 
 
@@ -99,6 +106,7 @@ type PageEditorProps<TSource extends AtlasSourceType> = Readonly<{
 	onSave: (payload: AtlasPageEditorSavePayload<TSource>) => void;
 	onClose?: () => void;
 	inlineSections?: readonly AtlasInlineEditorSection[];
+	sectionGroups?: readonly AtlasEditorSectionGroup[];
 	renderToolbarActions?: (
 		context: AtlasEditorToolbarContext<TSource>,
 	) => ReactNode;
@@ -111,6 +119,7 @@ function usePageEditorModel<TSource extends AtlasSourceType>({
 	onSave,
 	onClose,
 	inlineSections: providedInlineSections = EMPTY_INLINE_SECTIONS,
+	sectionGroups = [],
 	renderToolbarActions,
 }: Readonly<PageEditorProps<TSource>>) {
 	const activePanelBodyRef = useRef<HTMLDivElement | null>(null);
@@ -134,7 +143,14 @@ function usePageEditorModel<TSource extends AtlasSourceType>({
 	const blockPresets = adapter.blockPresets;
 
 	const sections = contentDraft.sections ?? EMPTY_SECTIONS;
-
+	const groupedSections = sectionGroups.map((group) => ({
+		...group,
+		sections: sections.filter((section) => section.wrapper.className
+			?.split(/\s+/).some((className) => group.sectionClassNames.includes(className))),
+	})).filter((group) => group.sections.length > 0);
+	const groupedSectionIds = new Set(groupedSections.flatMap((group) => group.sections.map((section) => section.id)));
+	const visibleSections = sections.filter((section) => !groupedSectionIds.has(section.id));
+	const activeGroup = groupedSections.find((group) => group.id === activeSectionId) ?? null;
 
 	const activeSection =
 		sections.find((section) => section.id === activeSectionId) ?? null;
@@ -153,8 +169,23 @@ function usePageEditorModel<TSource extends AtlasSourceType>({
 			entity: entityDraft,
 			economy: relatedUpdates.flatMap((update) => update.store === "maps" && update.field !== "geography" ? [update.value] : [])[0] ?? context.economy,
 			mapGeography: relatedUpdates.flatMap((update) => update.store === "maps" && update.field === "geography" ? [update.value.after] : [])[0] ?? context.mapGeography,
-			related: {
+				related: {
 				...context.related,
+					chronicleEvents: [...(context.related?.chronicleEvents ?? []), ...relatedUpdates.flatMap((update) =>
+						update.action === "create" && update.store === "chronicleEvents" ? [update.value] : [])].map((event) => {
+						const update = relatedUpdates.find((item): item is Extract<AtlasRelatedUpdate, { action: "update"; store: "chronicleEvents" }> =>
+							item.action === "update" && item.store === "chronicleEvents" && item.key === event._id);
+					if (update?.store !== "chronicleEvents") return event;
+					const { after, removed } = update.value;
+					// Invalid date drafts remain save-blocking edits without crashing preview.
+					if (!Number.isSafeInteger(after.start.year) ||
+						(after.end && (!Number.isSafeInteger(after.end.year) ||
+							after.end.year < after.start.year))) return event;
+					return {
+						...event, ...after, deleted: removed,
+						source: event.source ? { ...event.source, deleted: removed } : undefined,
+					};
+					}),
 				cities: context.related?.cities?.map((city) => {
 					if (context.sourceType === "city" && city._id === entityDraft._id) return entityDraft as typeof city;
 					const update = relatedUpdates.find((update) => update.store === "cities" && update.key === city._id);
@@ -168,6 +199,8 @@ function usePageEditorModel<TSource extends AtlasSourceType>({
 	const editorContext: AtlasEditorContext<TSource> = useMemo(
 		() => ({
 			...previewContext,
+			chronicleEdits: relatedUpdates.flatMap((update) =>
+				update.action === "update" && update.store === "chronicleEvents" ? [update.value] : []),
 			onEntityFieldChange: ({ path, value }) => {
 				dispatch({ type: "set-entity", value: (current) => setValueAtPath(current, path, value) });
 			},
@@ -175,7 +208,7 @@ function usePageEditorModel<TSource extends AtlasSourceType>({
 				dispatch({ type: "set-related-updates", value: (current) => upsertRelatedUpdate(current, update) });
 			},
 		}),
-		[previewContext],
+		[previewContext, relatedUpdates],
 	);
 
 	const economySection = context.sourceType === "country" ? contentDraft.sections.find((section) =>
@@ -200,14 +233,14 @@ function usePageEditorModel<TSource extends AtlasSourceType>({
 		const validInline = inlineSections.some(
 			(section) => section.id === activeSectionId,
 		);
-		const validAtlas = sections.some(
+		const validAtlas = visibleSections.some(
 			(section) => section.id === activeSectionId,
-		);
+		) || groupedSections.some((group) => group.id === activeSectionId);
 
 		if (!activeSectionId || (!validInline && !validAtlas)) {
 			dispatch({ type: "set-active-section", value: inlineSections[0]?.id ?? sections[0]?.id ?? null });
 		}
-	}, [sections, inlineSections, activeSectionId]);
+	}, [visibleSections, groupedSections, inlineSections, activeSectionId, sections[0]?.id]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: resets scroll on section change
 	useEffect(() => {
@@ -340,7 +373,7 @@ function usePageEditorModel<TSource extends AtlasSourceType>({
 		setContentDraft(nextContent);
 		setActiveSectionId(nextSection?.id ?? inlineSections[0]?.id ?? null);
 	}
-	return { context, onSave, inlineSections, renderToolbarActions, activePanelBodyRef, contentDraft, setContentDraft, entityDraft, relatedUpdates, activeSectionId, setActiveSectionId, selectedSectionPresetIndex, setSelectedSectionPresetIndex, sectionPresets, blockPresets, sections, activeInlineSection, activeSection, activeSectionIndex, canRemoveActiveSection, editorContext, dirty, handleDiscard, handleClose, handleAddSection, handleMoveActiveSection, toolbarContext, handleRemoveActiveSection };
+	return { context, onSave, inlineSections, renderToolbarActions, activePanelBodyRef, contentDraft, setContentDraft, entityDraft, relatedUpdates, activeSectionId, setActiveSectionId, selectedSectionPresetIndex, setSelectedSectionPresetIndex, sectionPresets, blockPresets, sections, visibleSections, groupedSections, activeInlineSection, activeGroup, activeSection, activeSectionIndex, canRemoveActiveSection, editorContext, dirty, handleDiscard, handleClose, handleAddSection, handleMoveActiveSection, toolbarContext, handleRemoveActiveSection };
 }
 
 type PageEditorModel<TSource extends AtlasSourceType> = ReturnType<
@@ -350,7 +383,7 @@ type PageEditorModel<TSource extends AtlasSourceType> = ReturnType<
 function PageEditorView<TSource extends AtlasSourceType>(
 	model: PageEditorModel<TSource>,
 ) {
-	const { context, onSave, inlineSections, renderToolbarActions, activePanelBodyRef, contentDraft, setContentDraft, entityDraft, relatedUpdates, activeSectionId, setActiveSectionId, selectedSectionPresetIndex, setSelectedSectionPresetIndex, sectionPresets, blockPresets, sections, activeInlineSection, activeSection, activeSectionIndex, canRemoveActiveSection, editorContext, dirty, handleDiscard, handleClose, handleAddSection, handleMoveActiveSection, toolbarContext, handleRemoveActiveSection } = model;
+	const { context, onSave, inlineSections, renderToolbarActions, activePanelBodyRef, contentDraft, setContentDraft, entityDraft, relatedUpdates, activeSectionId, setActiveSectionId, selectedSectionPresetIndex, setSelectedSectionPresetIndex, sectionPresets, blockPresets, sections, visibleSections, groupedSections, activeInlineSection, activeGroup, activeSection, activeSectionIndex, canRemoveActiveSection, editorContext, dirty, handleDiscard, handleClose, handleAddSection, handleMoveActiveSection, toolbarContext, handleRemoveActiveSection } = model;
 	return (
 		<div className="atlas-embedded-editor">
 			<div className="atlas-embedded-editor-workspace">
@@ -446,24 +479,34 @@ function PageEditorView<TSource extends AtlasSourceType>(
 								);
 							})}
 
-							{sections.map((section) => {
+							{visibleSections.flatMap((section) => {
 								const isActive = section.id === activeSection?.id;
-
-								return (
-									<button
-										key={section.id}
-										type="button"
-										className={
-											isActive
-												? "atlas-embedded-editor-section-tab atlas-embedded-editor-section-tab--active"
-												: "atlas-embedded-editor-section-tab"
-										}
-										onClick={() => setActiveSectionId(section.id)}
-									>
-										<span>{getSectionTitle(section)}</span>
-									</button>
-								);
+								const sectionTab = <button
+									key={section.id}
+									type="button"
+									className={isActive
+										? "atlas-embedded-editor-section-tab atlas-embedded-editor-section-tab--active"
+										: "atlas-embedded-editor-section-tab"}
+									onClick={() => setActiveSectionId(section.id)}
+								>
+									<span>{getSectionTitle(section)}</span>
+								</button>;
+								const sectionClasses = section.wrapper.className?.split(/\s+/) ?? [];
+								const followingGroups = groupedSections.filter((group) =>
+									group.afterSectionClassName && sectionClasses.includes(group.afterSectionClassName),
+								).map((group) => <button key={group.id} type="button" className={
+									group.id === activeSectionId
+										? "atlas-embedded-editor-section-tab atlas-embedded-editor-section-tab--active"
+										: "atlas-embedded-editor-section-tab"
+								} onClick={() => setActiveSectionId(group.id)}><span>{group.title}</span></button>);
+								return [sectionTab, ...followingGroups];
 							})}
+
+							{groupedSections.filter((group) => !group.afterSectionClassName).map((group) => (
+								<button key={group.id} type="button" className={group.id === activeSectionId
+									? "atlas-embedded-editor-section-tab atlas-embedded-editor-section-tab--active"
+									: "atlas-embedded-editor-section-tab"} onClick={() => setActiveSectionId(group.id)}><span>{group.title}</span></button>
+							))}
 						</div>
 					</aside>
 
@@ -479,6 +522,19 @@ function PageEditorView<TSource extends AtlasSourceType>(
 									ref={activePanelBodyRef}
 								>
 									{activeInlineSection.render}
+								</div>
+							</>
+						) : activeGroup ? (
+							<>
+								<header className="atlas-embedded-editor-panel__header"><strong>{activeGroup.title}</strong></header>
+								<div className="atlas-embedded-editor-panel__body" ref={activePanelBodyRef}>
+									{activeGroup.sections.map((section) => <SectionEditor
+										key={section.id}
+										section={section}
+										blockPresets={blockPresets as AtlasBlockPreset[]}
+										context={editorContext}
+										onChange={(nextSection) => setContentDraft((current) => replaceSection(current, nextSection))}
+									/>)}
 								</div>
 							</>
 						) : activeSection ? (
@@ -560,9 +616,10 @@ export function PageEditor<TSource extends AtlasSourceType>({
 	onSave,
 	onClose,
 	inlineSections = EMPTY_INLINE_SECTIONS,
+	sectionGroups = [],
 	renderToolbarActions,
 }: Readonly<PageEditorProps<TSource>>) {
-	const model = usePageEditorModel({ content, adapter, context, onSave, onClose, inlineSections, renderToolbarActions });
+	const model = usePageEditorModel({ content, adapter, context, onSave, onClose, inlineSections, sectionGroups, renderToolbarActions });
 	return <PageEditorView<TSource> {...model} />;
 }
 
@@ -598,6 +655,14 @@ function upsertRelatedUpdate(
 	current: AtlasRelatedUpdate[],
 	next: AtlasRelatedUpdate,
 ): AtlasRelatedUpdate[] {
+	if (next.action === "create") {
+		const existingIndex = current.findIndex(
+			(update) => update.action === "create" && update.store === next.store &&
+				update.value._id === next.value._id,
+		);
+		if (existingIndex === -1) return [...current, next];
+		return current.map((update, index) => index === existingIndex ? next : update);
+	}
 	if (next.action === "add") {
 		const existingIndex = current.findIndex(
 			(update) =>
@@ -630,6 +695,10 @@ function upsertRelatedUpdate(
 
 	const previous = current[existingIndex];
 	let replacement = next;
+	if (next.action === "update" && next.store === "chronicleEvents" &&
+		previous.action === "update" && previous.store === "chronicleEvents") {
+		replacement = { ...next, value: { ...next.value, before: previous.value.before } };
+	}
 	if (next.store === "maps" && next.field === "geography" &&
 		previous.store === "maps" && previous.field === "geography") {
 		replacement = { ...next, value: { ...next.value, before: previous.value.before } };

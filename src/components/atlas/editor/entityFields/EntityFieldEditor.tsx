@@ -20,10 +20,29 @@ import {
 	updateArrayItem,
 } from "./entityFieldAccess";
 import type {
+	AtlasEntityFieldCatalogId,
 	AtlasEntityFieldEditorProps,
 	AtlasEntityFieldOption,
 	AtlasEntityFieldSchema,
 } from "./entityFieldTypes";
+import {
+	getActiveAncestryDefinition,
+	listActiveAncestryDefinitions,
+} from "../../../NPC/generator/ancestries";
+import {
+	getActiveGenderDefinition,
+	listActiveGenderDefinitions,
+} from "../../../NPC/generator/genders";
+import { listActiveNamePoolDefinitions } from "../../../NPC/generator/namePools";
+import {
+	listActiveAncestryAppearanceRecords,
+	listActiveAppearanceTableRecords,
+} from "../../../NPC/generator/appearance";
+import {
+	listActiveNPCAgeRanges,
+	listActiveNPCProfileValues,
+} from "../../../NPC/generator/profile";
+import { listActiveNPCProfessions } from "../../../NPC/generator/professions";
 import {
 	getCurrentReferenceValue,
 	getReferenceOptionLabel,
@@ -102,10 +121,14 @@ function renderFieldEditor<TSource extends AtlasSourceType>(
 					value={String(value ?? "")}
 					placeholder={schema.placeholder}
 					onChange={(event) =>
-						onChange(coerceValueForField(event.target.value, schema, value))
+						onChange(event.target.value === "" && (props.sourceType === "poi" || props.sourceType === "military")
+						? undefined : coerceValueForField(event.target.value, schema, value))
 					}
 				/>
 			);
+
+		case "numberRecord":
+			return <NumberRecordEditor value={value} onChange={onChange} />;
 
 		case "boolean":
 			return (
@@ -122,6 +145,9 @@ function renderFieldEditor<TSource extends AtlasSourceType>(
 			);
 		case "select":
 			return <SelectFieldEditor {...props} />;
+
+		case "catalogSelect":
+			return <CatalogSelectEditor {...props} />;
 
 		case "stringList":
 			return (
@@ -160,6 +186,327 @@ function renderFieldEditor<TSource extends AtlasSourceType>(
 				/>
 			);
 	}
+}
+
+type CatalogOption = {
+	id: string;
+	name: string;
+	description?: string;
+};
+
+function CatalogSelectEditor<TSource extends AtlasSourceType>({
+	entity,
+	related,
+	schema,
+	value,
+	onChange,
+}: AtlasEntityFieldEditorProps<TSource>) {
+	const options = getCatalogOptions(schema.catalog, schema.catalogField, entity, related);
+	const isMapReference = schema.catalog === "npcReligion" || schema.catalog === "npcResidence";
+	const current = schema.catalog === "npcReligion" && Array.isArray(value) && isRecord(value[0]) && typeof value[0].name === "string"
+		? { id: typeof value[0].id === "string" ? value[0].id : "", name: value[0].name }
+		: isRecord(value) && typeof value.name === "string"
+			? { id: typeof value.id === "string" ? value.id : "", name: value.name, description: typeof value.description === "string" ? value.description : undefined }
+		: Array.isArray(value) && value.every((entry) => typeof entry === "string")
+			? { id: value.join("/"), name: value.join("/") }
+		: typeof value === "string" || typeof value === "number"
+			? { id: String(value), name: String(value) }
+			: undefined;
+	const selected = current ? options.find((option) => option.id === current.id || option.name === current.name) ?? current : null;
+
+	return (
+		<Autocomplete
+			freeSolo={!isMapReference}
+			options={options}
+			value={selected}
+			getOptionLabel={(option) => typeof option === "string" ? option : option.name}
+			isOptionEqualToValue={(option, selectedValue) => option.id === selectedValue.id}
+			onChange={(_, nextValue) => {
+				if (typeof nextValue === "string") {
+					const name = nextValue.trim();
+					onChange(name ? customCatalogValue(schema.catalog, name) : undefined);
+					return;
+				}
+				onChange(nextValue ? catalogValue(schema.catalog, nextValue) : schema.catalog === "npcReligion" ? [] : undefined);
+			}}
+			renderOption={(props, option) => (
+				<li
+					{...props}
+					key={option.id}
+					style={{
+						...props.style,
+						display: "grid",
+						gap: option.description ? "0.2rem" : undefined,
+						alignItems: "start",
+						whiteSpace: "normal",
+					}}
+				>
+					<span style={{ fontWeight: 600, lineHeight: 1.3 }}>{option.name}</span>
+					{option.description ? (
+						<span style={{ color: "var(--text-secondary-color, currentColor)", fontSize: "0.825rem", lineHeight: 1.35 }}>
+							{option.description}
+						</span>
+					) : null}
+				</li>
+			)}
+			renderInput={(params) => (
+				<TextField
+					{...params}
+					label={schema.label}
+					placeholder={isMapReference ? `Select ${schema.label.toLocaleLowerCase()}` : `Select or enter ${schema.label.toLocaleLowerCase()}`}
+					helperText={isMapReference ? "Choose an associated map record." : "Choose an enabled generator entry or enter a custom value."}
+				/>
+			)}
+		/>
+	);
+}
+
+function getCatalogOptions(
+	catalog: AtlasEntityFieldCatalogId | undefined,
+	catalogField: string | undefined,
+	entity: unknown,
+	related: AtlasEntityFieldEditorProps["related"],
+): CatalogOption[] {
+	switch (catalog) {
+		case "npcAncestry":
+			return listActiveAncestryDefinitions().map((entry) => ({
+				id: entry.id,
+				name: entry.name,
+				description: entry.description,
+			}));
+		case "npcGender": {
+			const ancestryId = getValueAtPath(entity, "ancestry.id");
+			const ancestry = typeof ancestryId === "string"
+				? getActiveAncestryDefinition(ancestryId)
+				: undefined;
+			const allowedGenderIds = new Set(ancestry?.allowedGenderIds ?? []);
+			const fantasyGenderIds = new Set(ancestry?.fantasyGenderIds ?? []);
+			return listActiveGenderDefinitions().filter((entry) => {
+				if (allowedGenderIds.size) return allowedGenderIds.has(entry.id);
+				return entry.catalog !== "fantasy" || fantasyGenderIds.has(entry.id);
+			}).map((entry) => ({ id: entry.id, name: entry.name, description: entry.description }));
+		}
+		case "npcProfession":
+			return listActiveNPCProfessions().map((entry) => ({
+				id: entry.id,
+				name: entry.name,
+				description: entry.description,
+			}));
+		case "npcName":
+			return nameOptions(entity);
+		case "npcNickname":
+			return uniqueCatalogOptions([
+				...namePoolOptions(entity, "nicknames"),
+				...profileOptions("nickname", entity),
+			]);
+		case "npcAge":
+			return ageOptions(entity);
+		case "npcPronouns":
+			return pronounOptions();
+		case "npcPronunciation": {
+			const name = String(getValueAtPath(entity, "fullName") ?? getValueAtPath(entity, "name") ?? "").trim();
+			return name ? [{ id: `pronunciation:${name}`, name: name.split(/\s+/).join(" · ") }] : [];
+		}
+		case "npcProfile":
+			return catalogField ? profileOptions(catalogField, entity) : [];
+		case "npcAppearance":
+			return catalogField ? appearanceOptions(catalogField, entity) : [];
+		case "npcReligion":
+			return (related?.religions ?? []).map((religion) => ({ id: religion._id, name: religion.name }));
+		case "npcResidence":
+			return (related?.cities ?? []).map((city) => ({ id: city._id, name: city.name }));
+		default:
+			return [];
+	}
+}
+
+function catalogValue(
+	catalog: AtlasEntityFieldCatalogId | undefined,
+	option: CatalogOption,
+): unknown {
+	if (catalog === "npcAge") return Number(option.name);
+	if (catalog === "npcPronouns") return option.name.split("/").map((value) => value.trim()).filter(Boolean);
+	if (catalog === "npcReligion") return [{ id: option.id, name: option.name }];
+	if (catalog === "npcResidence") return { id: option.id, name: option.name };
+	return catalog === "npcProfession"
+		? { id: option.id, name: option.name, description: option.description }
+		: catalog === "npcAncestry" || catalog === "npcGender"
+			? { id: option.id, name: option.name }
+			: option.name;
+}
+
+function customCatalogValue(
+	catalog: AtlasEntityFieldCatalogId | undefined,
+	name: string,
+): unknown {
+	if (catalog === "npcAge") {
+		const age = Number(name);
+		return Number.isFinite(age) && age >= 0 ? age : undefined;
+	}
+	if (catalog === "npcPronouns") return name.split(/[/,]/).map((value) => value.trim()).filter(Boolean);
+	const value = { id: createLocalId(`custom-${catalog ?? "catalog"}`), name };
+	if (catalog === "npcProfession") return { ...value, description: "" };
+	return catalog === "npcAncestry" || catalog === "npcGender" ? value : name;
+}
+
+function ancestryId(entity: unknown): string | undefined {
+	const value = getValueAtPath(entity, "ancestry.id");
+	return typeof value === "string" ? value : undefined;
+}
+
+function genderId(entity: unknown): string | undefined {
+	const value = getValueAtPath(entity, "gender.id");
+	return typeof value === "string" ? value : undefined;
+}
+
+function uniqueCatalogOptions(options: CatalogOption[]): CatalogOption[] {
+	const unique = new Map<string, CatalogOption>();
+	for (const option of options) {
+		const key = option.name.trim().toLocaleLowerCase();
+		if (key && !unique.has(key)) unique.set(key, option);
+	}
+	return [...unique.values()].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+function applicableNamePools(entity: unknown) {
+	const ancestry = getActiveAncestryDefinition(ancestryId(entity));
+	const gender = getActiveGenderDefinition(genderId(entity));
+	const poolIds = gender?.namePoolStrategy === "custom"
+		? gender.customNamePoolIds
+		: ancestry?.namePoolIds;
+	const byId = new Set(poolIds ?? []);
+	return listActiveNamePoolDefinitions().filter((pool) => byId.has(pool.id));
+}
+
+function namePoolOptions(
+	entity: unknown,
+	field: "masculineGivenNames" | "feminineGivenNames" | "neutralGivenNames" | "familyNames" | "nicknames",
+): CatalogOption[] {
+	return uniqueCatalogOptions(applicableNamePools(entity).flatMap((pool) =>
+		pool[field].map((name) => ({ id: `${pool.id}:${field}:${name}`, name, description: pool.name })),
+	));
+}
+
+function nameOptions(entity: unknown): CatalogOption[] {
+	const gender = getActiveGenderDefinition(genderId(entity));
+	const pools = applicableNamePools(entity);
+	const given = pools.flatMap((pool) => {
+		switch (gender?.namePoolStrategy) {
+			case "masculine": return [...pool.masculineGivenNames, ...pool.neutralGivenNames];
+			case "feminine": return [...pool.feminineGivenNames, ...pool.neutralGivenNames];
+			case "neutral": return pool.neutralGivenNames.length ? pool.neutralGivenNames : [...pool.masculineGivenNames, ...pool.feminineGivenNames];
+			default: return [...pool.masculineGivenNames, ...pool.feminineGivenNames, ...pool.neutralGivenNames];
+		}
+	});
+	const families = pools.flatMap((pool) => pool.familyNames);
+	const options = given.flatMap((first) => families.length
+		? families.map((last) => `${first} ${last}`)
+		: [first],
+	).slice(0, 500).map((name) => ({ id: `name:${name}`, name }));
+	return uniqueCatalogOptions(options);
+}
+
+function ageOptions(entity: unknown): CatalogOption[] {
+	const id = ancestryId(entity);
+	if (!id) return [];
+	const ages = new Set<number>();
+	for (const range of listActiveNPCAgeRanges(id)) {
+		for (let age = range.minimumAge; age <= range.maximumAge; age += 1) ages.add(age);
+	}
+	return [...ages].sort((left, right) => left - right).map((age) => ({ id: `age:${age}`, name: String(age) }));
+}
+
+function pronounOptions(): CatalogOption[] {
+	return uniqueCatalogOptions(listActiveGenderDefinitions().flatMap((gender) => {
+		const pronouns = gender.defaultPronouns ?? [];
+		return pronouns.length ? [{ id: `${gender.id}:pronouns`, name: pronouns.join("/"), description: gender.name }] : [];
+	}));
+}
+
+function profileOptions(field: string, entity: unknown): CatalogOption[] {
+	const id = ancestryId(entity);
+	return uniqueCatalogOptions(listActiveNPCProfileValues(field as Parameters<typeof listActiveNPCProfileValues>[0], id).map((entry) => ({
+		id: entry.id,
+		name: renderProfileTemplate(entry.value, entity),
+	})));
+}
+
+function renderProfileTemplate(template: string, entity: unknown): string {
+	const values: Record<string, string> = {
+		name: String(getValueAtPath(entity, "fullName") ?? getValueAtPath(entity, "name") ?? ""),
+		race: String(getValueAtPath(entity, "ancestry.name") ?? ""),
+		heritage: String(getValueAtPath(entity, "heritage") ?? ""),
+		profession: String(getValueAtPath(entity, "profession.name") ?? ""),
+		professionPlural: String(getValueAtPath(entity, "profession.name") ?? ""),
+		demeanor: String(getValueAtPath(entity, "personality.demeanor") ?? ""),
+		demeanorLower: String(getValueAtPath(entity, "personality.demeanor") ?? "").toLocaleLowerCase(),
+		activity: String(getValueAtPath(entity, "personality.activities") ?? ""),
+	};
+	return template.replace(/\{([a-zA-Z]+)\}/g, (_match, key: string) => values[key] ?? "");
+}
+
+function appearanceOptions(table: string, entity: unknown): CatalogOption[] {
+	const general = listActiveAppearanceTableRecords(table).map((entry) => ({ id: entry.id, name: entry.value }));
+	if (table === "npc.appearance.builds") {
+		const heights = listActiveAppearanceTableRecords("npc.appearance.heights").map((entry) => entry.value);
+		return uniqueCatalogOptions(heights.flatMap((height) => general.map((build) => ({
+			id: `${height}:${build.id}`,
+			name: `${height} and ${build.name}`,
+		}))).slice(0, 500));
+	}
+	if (table !== "npc.appearance.skin-tones") return uniqueCatalogOptions(general);
+	const id = ancestryId(entity);
+	const ancestrySpecific = id
+		? listActiveAncestryAppearanceRecords(id).flatMap((entry) => entry.values.map((value) => ({ id: `${entry.id}:${value}`, name: value })))
+		: [];
+	return uniqueCatalogOptions([...general, ...ancestrySpecific]);
+}
+
+function NumberRecordEditor({
+  value, onChange,
+}: {
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const [newName, setNewName] = useState("");
+  const items = value === undefined ? {} : value;
+  if (!isRecord(items) || Object.values(items).some((count) => typeof count !== "number" || !Number.isFinite(count))) {
+    return <p role="alert">This field requires unit names and finite numeric counts.</p>;
+  }
+  const name = newName.trim();
+  const duplicate = Object.keys(items).includes(name);
+  return (
+    <div className="atlas-entity-list-editor">
+      {Object.entries(items).map(([unit, count]) => (
+        <div key={unit} className="atlas-row-editor">
+          <TextField
+            label={unit}
+            type="number"
+            value={String(count)}
+            slotProps={{ htmlInput: { min: 0, step: "any" } }}
+            onChange={(event) => {
+              const number = Number(event.target.value);
+              if (Number.isFinite(number)) onChange({ ...items, [unit]: number });
+            }}
+          />
+          <Button
+            type="button"
+            variant="outlined"
+            aria-label={`Remove ${unit}`}
+            onClick={() => onChange(Object.fromEntries(Object.entries(items).filter(([key]) => key !== unit)))}
+          >Remove</Button>
+        </div>
+      ))}
+      <div className="atlas-row-editor">
+        <TextField label="Unit type" value={newName} onChange={(event) => setNewName(event.target.value)}
+          error={Boolean(name && duplicate)} helperText={name && duplicate ? "This unit type already exists." : undefined} />
+        <Button type="button" variant="outlined" disabled={!name || duplicate} onClick={() => {
+          onChange(Object.fromEntries([...Object.entries(items), [name, 0]]));
+          setNewName("");
+        }}>Add unit type</Button>
+      </div>
+    </div>
+  );
 }
 
 function TradeListEditor<TSource extends AtlasSourceType>({

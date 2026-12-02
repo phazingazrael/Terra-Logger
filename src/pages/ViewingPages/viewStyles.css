@@ -102,14 +102,68 @@
       grid-template-columns: 1fr 1fr;
       gap: 20px;
       margin-top: 15px;
+      margin-bottom: 15px;
     }
   }
 }
 
 /* note cards styling */
-.ViewPage.Notes .atlas-description--text {
+.ViewPage .atlas-description--text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Shared entity page sections */
+
+.ViewPage .atlas-split-list-group--collapsible {
+  min-width: 0;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+  padding: 0.75rem;
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+/* Section Widths */
+.ViewPage.City .atlas-section.header,
+.ViewPage.City .atlas-section.tags,
+.ViewPage.Country .atlas-section.header,
+.ViewPage.Country .atlas-section.tags,
+.ViewPage.Country .atlas-editor-preview .atlas-section.header .header.content-grid .population .ViewPage.Culture .atlas-section.header,
+.ViewPage.Culture .atlas-section.population,
+.ViewPage.Culture .atlas-section.tags,
+.ViewPage.Military .atlas-section.header,
+.ViewPage.Military .atlas-section.tags,
+.ViewPage.POI .atlas-section.header,
+.ViewPage.POI .atlas-section.tags,
+.ViewPage.Religion .atlas-section.header,
+.ViewPage.Religion .atlas-section.membership,
+.ViewPage.Religion .atlas-section.tags,
+.ViewPage .wiki .atlas-view:not(.content-grid)>.atlas-section,
+.ViewPage .wiki .atlas-view>.atlas-section[data-grid-span="full"] {
+  grid-column: 1 / -1;
+}
+
+/* Hide Headers */
+.ViewPage.City .atlas-section.header .atlas-section__header,
+.ViewPage.Country .atlas-section.header .atlas-section__header,
+.ViewPage.Culture .atlas-section.header .atlas-section__header,
+.ViewPage.Culture .atlas-section.population .atlas-section__header,
+.ViewPage.Culture .atlas-section.tags .atlas-section__header,
+.ViewPage.HistoricalEvent .atlas-section.header .atlas-section__header,
+.ViewPage.Military .atlas-section.header .atlas-section__header,
+.ViewPage.Military .atlas-section.tags .atlas-section__header,
+/* .ViewPage.Notes .atlas-section.note-legend .atlas-section__header, */
+.ViewPage.Notes .atlas-section.header .atlas-section__header,
+.ViewPage.Notes .atlas-section.tags .atlas-section__header,
+.ViewPage.POI .atlas-section.header .atlas-section__header,
+.ViewPage.POI .atlas-section.tags .atlas-section__header,
+.ViewPage.Religion .atlas-section.header .atlas-section__header,
+.ViewPage.Religion .atlas-section.membership .atlas-section__header,
+.ViewPage.Religion .atlas-section.tags .atlas-section__header {
+  display: none;
 }
 
 .ViewPage.Notes {
@@ -383,15 +437,7 @@
   width: 100%;
 }
 
-.ViewPage.City .atlas-section.header,
-.ViewPage.City .atlas-section.tags {
-  grid-column: 1 / -1;
-}
 
-/* Hide Headers */
-.ViewPage.City .atlas-section.header .atlas-section__header {
-  display: none;
-}
 
 /* Country Page */
 
@@ -400,29 +446,17 @@
   width: 100%;
 }
 
-.ViewPage.Country .atlas-section.header,
-.ViewPage.Country .atlas-section.tags {
-  grid-column: 1 / -1;
-}
+
 
 .ViewPage.Country .atlas-section.header .header.content-grid {
   gap: 10px;
   grid-template-columns: 200px 0.4fr 1fr;
 }
 
-/* Hide Headers */
-.ViewPage.Country .atlas-section.header .atlas-section__header {
-  display: none;
-}
+
 
 /* Culture Page */
 
-/* Section Widths */
-.ViewPage.Culture .atlas-section.header,
-.ViewPage.Culture .atlas-section.population,
-.ViewPage.Culture .atlas-section.tags {
-  grid-column: 1 / -1;
-}
 
 /* header content */
 .ViewPage.Culture .atlas-section.header {
@@ -443,12 +477,7 @@
   margin-bottom: 15px;
 }
 
-/* Hide Headers */
-.ViewPage.Culture .atlas-section.header .atlas-section__header,
-.ViewPage.Culture .atlas-section.population .atlas-section__header,
-.ViewPage.Culture .atlas-section.tags .atlas-section__header {
-  display: none;
-}
+
 
 /* Religion Page */
 
@@ -457,18 +486,7 @@
   width: 100%;
 }
 
-.ViewPage.Religion .atlas-section.header,
-.ViewPage.Religion .atlas-section.membership,
-.ViewPage.Religion .atlas-section.tags {
-  grid-column: 1 / -1;
-}
 
-/* Hide Headers */
-.ViewPage.Religion .atlas-section.header .atlas-section__header,
-.ViewPage.Religion .atlas-section.membership .atlas-section__header,
-.ViewPage.Religion .atlas-section.tags .atlas-section__header {
-  display: none;
-}
 
 .tags-grid {
   align-items: stretch;
@@ -488,13 +506,6 @@
 
 .ViewPage.Notes.travel-note .atlas-section.note-legend {
   margin-bottom: 0.75rem;
-}
-
-/* Hide Headers */
-/* .ViewPage.Notes .atlas-section.note-legend .atlas-section__header, */
-.ViewPage.Notes .atlas-section.header .atlas-section__header,
-.ViewPage.Notes .atlas-section.tags .atlas-section__header {
-  display: none;
 }
 
 /* Editor Notes */
@@ -530,10 +541,6 @@
 
 .ViewPage.Country .atlas-editor-preview .atlas-section.header .header.content-grid .info {
   grid-column: 2 / -1;
-}
-
-.ViewPage.Country .atlas-editor-preview .atlas-section.header .header.content-grid .population {
-  grid-column: 1 / -1;
 }
 
 .atlas-entity-block-editor__fields {
@@ -582,11 +589,6 @@
 .ViewPage .wiki .atlas-view>.atlas-section {
   min-width: 0;
   position: relative;
-}
-
-.ViewPage .wiki .atlas-view:not(.content-grid)>.atlas-section,
-.ViewPage .wiki .atlas-view>.atlas-section[data-grid-span="full"] {
-  grid-column: 1 / -1;
 }
 
 .ViewPage .wiki .atlas-view>.atlas-section[data-grid-span="single"] {

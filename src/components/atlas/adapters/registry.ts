@@ -3,9 +3,12 @@ import { cityAdapter } from "./cityAdapter";
 import { countryAdapter } from "./countryAdapter";
 import { cultureAdapter } from "./cultureAdapter";
 import { noteAdapter } from "./noteAdapter";
+import { poiAdapter } from "./poiAdapter";
+import { militaryAdapter } from "./militaryAdapter";
 import { religionAdapter } from "./religionAdapter";
 import { npcAdapter } from "./npcAdapter";
 import { developmentalEraAdapter, eraAdapter } from "./eraAdapter";
+import { historicalEventAdapter } from "./historicalEventAdapter";
 
 export const atlasAdapters = {
   city: cityAdapter,
@@ -13,9 +16,12 @@ export const atlasAdapters = {
   culture: cultureAdapter,
   religion: religionAdapter,
   note: noteAdapter,
+  poi: poiAdapter,
+  military: militaryAdapter,
   npc: npcAdapter,
   era: eraAdapter,
   developmentalEra: developmentalEraAdapter,
+	historicalEvent: historicalEventAdapter,
 } satisfies { [K in AtlasSourceType]: AtlasAdapter<K> };
 
 export function getAtlasAdapter<TSource extends AtlasSourceType>(sourceType: TSource): AtlasAdapter<TSource> {

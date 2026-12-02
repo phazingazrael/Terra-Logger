@@ -128,6 +128,181 @@
         "Description": "A building dedicated to the worship of deities or a place of religious practices.",
         "Name": "Temple",
         "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c8-73c2-a337-ffcdab3f89e6",
+        "Default": true,
+        "Description": "Points of interest classified as volcanoes in the source map.",
+        "Name": "Volcanoes",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-8e2ac7b11d6f",
+        "Default": true,
+        "Description": "Points of interest classified as hot springs in the source map.",
+        "Name": "Hot Springs",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-92f94a60093d",
+        "Default": true,
+        "Description": "Points of interest classified as water sources in the source map.",
+        "Name": "Water Sources",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-98fac9ae9acb",
+        "Default": true,
+        "Description": "Points of interest classified as mines in the source map.",
+        "Name": "Mines",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-9d829778bcc3",
+        "Default": true,
+        "Description": "Points of interest classified as bridges in the source map.",
+        "Name": "Bridges",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-a59d8b57b05f",
+        "Default": true,
+        "Description": "Points of interest classified as inns in the source map.",
+        "Name": "Inns",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-a95af78b3d2b",
+        "Default": true,
+        "Description": "Points of interest classified as lighthouses in the source map.",
+        "Name": "Lighthouses",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-af0549f84d9d",
+        "Default": true,
+        "Description": "Points of interest classified as waterfalls in the source map.",
+        "Name": "Waterfalls",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-b27886556808",
+        "Default": true,
+        "Description": "Points of interest classified as battlefields in the source map.",
+        "Name": "Battlefields",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-b75704b1ab76",
+        "Default": true,
+        "Description": "Points of interest classified as dungeons in the source map.",
+        "Name": "Dungeons",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-c728aaf048a4",
+        "Default": true,
+        "Description": "Points of interest classified as sacred mountains in the source map.",
+        "Name": "Sacred Mountains",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-37d62ce3a7ed",
+        "Default": true,
+        "Description": "Points of interest classified as sacred forests in the source map.",
+        "Name": "Sacred Forests",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-3bd18604fb72",
+        "Default": true,
+        "Description": "Points of interest classified as sacred pineries in the source map.",
+        "Name": "Sacred Pineries",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-3f43a1078da2",
+        "Default": true,
+        "Description": "Points of interest classified as sacred palm groves in the source map.",
+        "Name": "Sacred Palm Groves",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-4bf0adf85f86",
+        "Default": true,
+        "Description": "Points of interest classified as statues in the source map.",
+        "Name": "Statues",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-4f3a5e378cbb",
+        "Default": true,
+        "Description": "Points of interest classified as ruins in the source map.",
+        "Name": "Ruins",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-5dd6945100c2",
+        "Default": true,
+        "Description": "Points of interest classified as customs houses in the source map.",
+        "Name": "Customs Houses",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-61bc4b258c88",
+        "Default": true,
+        "Description": "Points of interest classified as canoes in the source map.",
+        "Name": "Canoes",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-6d936ad8edb3",
+        "Default": true,
+        "Description": "Points of interest classified as mirage in the source map.",
+        "Name": "Mirage",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-7104e0c57eae",
+        "Default": true,
+        "Description": "Points of interest classified as caves in the source map.",
+        "Name": "Caves",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-74823911905d",
+        "Default": true,
+        "Description": "Points of interest classified as portals in the source map.",
+        "Name": "Portals",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-78afe0859243",
+        "Default": true,
+        "Description": "Points of interest classified as rifts in the source map.",
+        "Name": "Rifts",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-7d7e013f37e3",
+        "Default": true,
+        "Description": "Points of interest classified as disturbed burials in the source map.",
+        "Name": "Disturbed Burials",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-812b43c07f97",
+        "Default": true,
+        "Description": "Points of interest classified as necropolises in the source map.",
+        "Name": "Necropolises",
+        "Type": "Maps"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-87091d36b656",
+        "Default": true,
+        "Description": "Points of interest classified as encounters in the source map.",
+        "Name": "Encounters",
+        "Type": "Maps"
       }
     ],
     "Type": "Maps"
@@ -169,6 +344,41 @@
         "Default": true,
         "Description": "Organized groups or factions within the world, each with its own goals and ideologies.",
         "Name": "Factions",
+        "Type": "Characters"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-960409eb6150",
+        "Default": true,
+        "Description": "Points of interest classified as guild halls in the source map.",
+        "Name": "Guild Halls",
+        "Type": "Characters"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-a1462d8b5c65",
+        "Default": true,
+        "Description": "Points of interest classified as merchant houses in the source map.",
+        "Name": "Merchant Houses",
+        "Type": "Characters"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-43fabf1225c5",
+        "Default": true,
+        "Description": "Points of interest classified as brigands in the source map.",
+        "Name": "Brigands",
+        "Type": "Characters"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-4789daa7e490",
+        "Default": true,
+        "Description": "Points of interest classified as pirates in the source map.",
+        "Name": "Pirates",
+        "Type": "Characters"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-88a3b19c8bb7",
+        "Default": true,
+        "Description": "Points of interest classified as party in the source map.",
+        "Name": "Adventuring Party",
         "Type": "Characters"
       }
     ],
@@ -485,6 +695,27 @@
         "Description": "The rules and regulations governing behavior and conduct within the world.",
         "Name": "Laws",
         "Type": "Politics"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-92c077dd8136",
+        "Default": true,
+        "Description": "An organized armed force or military formation.",
+        "Name": "Military",
+        "Type": "Politics"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-9520d9b806dd",
+        "Default": true,
+        "Description": "An organized land-based military formation.",
+        "Name": "Regiment",
+        "Type": "Politics"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-9874b84dc98c",
+        "Default": true,
+        "Description": "An organized naval military formation.",
+        "Name": "Fleet",
+        "Type": "Politics"
       }
     ],
     "Type": "Politics"
@@ -554,6 +785,34 @@
         "Default": true,
         "Description": "Dangerous or mythical creatures within the world, often with supernatural attributes.",
         "Name": "Monsters",
+        "Type": "CreaturesAndFlora"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-bbd8d1f52826",
+        "Default": true,
+        "Description": "Points of interest classified as lake monsters in the source map.",
+        "Name": "Lake Monsters",
+        "Type": "CreaturesAndFlora"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-bc2c376d5c20",
+        "Default": true,
+        "Description": "Points of interest classified as sea monsters in the source map.",
+        "Name": "Sea Monsters",
+        "Type": "CreaturesAndFlora"
+      },
+      {
+        "_id": "01a228e7-c5c9-76b2-abac-c14b1078c679",
+        "Default": true,
+        "Description": "Points of interest classified as hill monsters in the source map.",
+        "Name": "Hill Monsters",
+        "Type": "CreaturesAndFlora"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-67567545ed24",
+        "Default": true,
+        "Description": "Points of interest classified as migration in the source map.",
+        "Name": "Migration",
         "Type": "CreaturesAndFlora"
       }
     ],
@@ -645,6 +904,13 @@
         "Default": true,
         "Description": "The physical features and scenery of the land within the world, encompassing diverse terrains.",
         "Name": "Landscapes",
+        "Type": "Locations"
+      },
+      {
+        "_id": "01a228e7-c5c4-70de-9099-0caef8cc2c53",
+        "Default": true,
+        "Description": "A notable site, encounter, or landmark within the world.",
+        "Name": "Point of Interest",
         "Type": "Locations"
       }
     ],
@@ -750,6 +1016,41 @@
         "Default": true,
         "Description": "Armed conflicts and battles with significant impact on the world's history.",
         "Name": "Wars",
+        "Type": "EventsAndHistory"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-5229c2e6c8ba",
+        "Default": true,
+        "Description": "Points of interest classified as circuses in the source map.",
+        "Name": "Circuses",
+        "Type": "EventsAndHistory"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-56b462086d6b",
+        "Default": true,
+        "Description": "Points of interest classified as jousts in the source map.",
+        "Name": "Jousts",
+        "Type": "EventsAndHistory"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-5b104ab1e929",
+        "Default": true,
+        "Description": "Points of interest classified as fairs in the source map.",
+        "Name": "Fairs",
+        "Type": "EventsAndHistory"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-6bad4a99e227",
+        "Default": true,
+        "Description": "Points of interest classified as dances in the source map.",
+        "Name": "Dances",
+        "Type": "EventsAndHistory"
+      },
+      {
+        "_id": "01a228e7-c5ca-72e8-8b21-8f5cdbe0508e",
+        "Default": true,
+        "Description": "Points of interest classified as war in the source map.",
+        "Name": "War",
         "Type": "EventsAndHistory"
       }
     ],

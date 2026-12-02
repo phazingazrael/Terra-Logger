@@ -3,6 +3,8 @@ import type { AtlasBlockPlugin } from "../../../../definitions/Atlas";
 import type { TLCity } from "../../../../definitions/TerraLogger";
 import { CapitalBadge } from "../../../../styles";
 import { SvgImage } from "../../../Util/svgImage";
+import { Link } from "react-router-dom";
+import { getAtlasEntityReference } from "../pluginUtils";
 
 export const cityBlockPlugins: Record<string, AtlasBlockPlugin> = {
   cityMapLink: {
@@ -43,6 +45,7 @@ export const cityBlockPlugins: Record<string, AtlasBlockPlugin> = {
     label: "City Header",
     Render: ({ context }) => {
       const city = context.entity as TLCity;
+      const countryReference = getAtlasEntityReference(context, city.country, "country");
       return (
         <div className="header content-grid">
           <div className="image">
@@ -61,7 +64,7 @@ export const cityBlockPlugins: Record<string, AtlasBlockPlugin> = {
                 <Typography color="text.secondary" component="h3">
                   {city.country?.id === 0
                     ? "A neutral city"
-                    : `Country: ${city.country?.name ?? ""}`}
+                    : <>Country: {countryReference ? <Link to={countryReference.href}>{city.country?.name || countryReference.label}</Link> : city.country?.name}</>}
                 </Typography>
                 {city.country?.id === 0 && city.government ? (
                   <Typography color="text.secondary" component="h3">

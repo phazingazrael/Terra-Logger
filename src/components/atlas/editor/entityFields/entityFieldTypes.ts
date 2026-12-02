@@ -10,8 +10,10 @@ export type AtlasEntityFieldEditorType =
   | "text"
   | "textarea"
   | "number"
+  | "numberRecord"
   | "boolean"
   | "select"
+  | "catalogSelect"
   | "stringList"
   | "tradeList"
   | "tagList"
@@ -43,7 +45,22 @@ export type AtlasReferenceSerializerId =
   | "cityCultureRef"
   | "countryCultureRef"
   | "religionCultureRef"
-  | "religionCenterRef";
+	| "religionCenterRef"
+	| "npcDisplayReference";
+
+export type AtlasEntityFieldCatalogId =
+  | "npcAncestry"
+  | "npcGender"
+  | "npcProfession"
+  | "npcName"
+  | "npcNickname"
+  | "npcAge"
+  | "npcPronouns"
+  | "npcPronunciation"
+  | "npcProfile"
+  | "npcAppearance"
+  | "npcReligion"
+  | "npcResidence";
 
 export type AtlasEntityFieldSchema = {
   path: string;
@@ -52,6 +69,8 @@ export type AtlasEntityFieldSchema = {
   description?: string;
   placeholder?: string;
   options?: AtlasEntityFieldOption[];
+  catalog?: AtlasEntityFieldCatalogId;
+  catalogField?: string;
 
   referenceCollection?: AtlasReferenceCollection;
   referenceLabelPath?: string;

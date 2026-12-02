@@ -103,6 +103,12 @@ export function serializeReferenceValue(
         _id: selectedEntity._id,
         name: selectedEntity.name ?? "",
       };
+
+	case "npcDisplayReference":
+		return {
+			id: String(selectedEntity._id ?? selectedEntity.id ?? ""),
+			name: String(selectedEntity.name ?? selectedEntity.nameFull ?? ""),
+		};
     default:
       return structuredClone(selectedEntity);
   }

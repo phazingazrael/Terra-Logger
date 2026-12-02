@@ -4,6 +4,8 @@ import type { TLReligion } from "../../../../definitions/TerraLogger";
 import { getFormColor, getTypeColor } from "../../../Util/religionUtils";
 import PersonIcon from "@mui/icons-material/Person";
 import PlaceIcon from "@mui/icons-material/Place";
+import { Link } from "react-router-dom";
+import { getAtlasEntityReference } from "../pluginUtils";
 
 export const religionBlockPlugins: Record<string, AtlasBlockPlugin> = {
 	religionMembership: {
@@ -150,7 +152,9 @@ export const religionBlockPlugins: Record<string, AtlasBlockPlugin> = {
 												color: theme.palette.primary.main,
 											}}
 										>
-											{religion?.center.name ?? "None"}
+											{getAtlasEntityReference(context, religion.center, "center")
+												? <Link to={`/view_city/${encodeURIComponent(religion.center._id)}`}>{religion.center.name}</Link>
+												: religion.center?.name || "None"}
 										</Typography>
 									</section>
 								</Box>

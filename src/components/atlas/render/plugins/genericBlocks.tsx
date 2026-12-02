@@ -1,4 +1,6 @@
-import { GoodLabel } from "../../../icons/MapIcon";
+import { MilitaryComposition } from "./militaryBlocks";
+import { GoodLabel, MapIcon } from "../../../icons/MapIcon";
+import { Link } from "react-router-dom";
 import { GeographySummary } from "../GeographySummary";
 import { EconomySummary } from "../EconomySummary";
 import type {
@@ -11,7 +13,7 @@ import {
 	readPlainTextFromRichTextValue,
 	richTextJsonToHtml,
 } from "../../core/richText";
-import { formatValue, getEntityValue } from "../pluginUtils";
+import { formatValue, getEntityValue, getAtlasEntityReference } from "../pluginUtils";
 import {
 	formatTradeEntry,
 	isEconomyTradePath,
@@ -43,6 +45,38 @@ import type {
 	TLCulture,
 } from "../../../../definitions/TerraLogger";
 import { isValidElement, memo, useMemo } from "react";
+
+function EntityValue({ value, path, context }: {
+	value: unknown; path?: string; context: AtlasRenderContext;
+}) {
+	if (Array.isArray(value)) return value.map((item, index) => (
+		// biome-ignore lint/suspicious/noArrayIndexKey: separators are positional; references retain their own identities
+		<span key={index}>{index > 0 ? ", " : ""}<EntityValue value={item} path={path} context={context} /></span>
+	));
+	const reference = getAtlasEntityReference(context, value, path);
+	return reference ? <Link to={reference.href}>{reference.label}</Link> : formatValue(value);
+}
+
+function ComputedReferenceValue({ resolver, value, context }: {
+	resolver: unknown; value: unknown; context: AtlasRenderContext;
+}) {
+	if (resolver === "country.capitalCityName" && context.sourceType === "country") {
+		const city = (context.entity as TLCountry).cities?.find((entry) => entry.capital);
+		return city ? <EntityValue value={city} path="cities" context={context} /> : formatValue(value);
+	}
+	if (resolver === "country.primaryReligion") {
+		return <EntityValue value={value} path="religions" context={context} />;
+	}
+	if (resolver !== "country.currentRulers" && resolver !== "city.currentRulers") return formatValue(value);
+	const leaders = (context.related?.npcs ?? []).flatMap((npc) => {
+		const relationship = npc.relationships.find((entry) => entry.relatedEntityType === context.sourceType &&
+			entry.relatedEntityId === context.entity._id && ["rules", "ruler", "leads", "leader"].includes(entry.relationshipType.toLocaleLowerCase()));
+		return relationship ? [{ npc, role: relationship.roleTitle }] : [];
+	}).sort((a, b) => (a.npc.fullName || a.npc.name).localeCompare(b.npc.fullName || b.npc.name));
+	return leaders.length ? leaders.map(({ npc, role }) => <span key={npc._id} style={{ display: "block" }}>
+		<Link to={`/view_npc/${encodeURIComponent(npc._id)}`}>{npc.fullName || npc.name}</Link>{role ? ` — ${role}` : ""}
+	</span>) : formatValue(value);
+}
 
 type RichTextRendererProps = {
 	value: unknown;
@@ -484,7 +518,12 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 									className="detail-value"
 									style={{ whiteSpace: "pre-line" }}
 								>
-									{context.sourceType === "country" &&
+									{(context.sourceType === "military" || context.sourceType === "poi") &&
+										detail.valueMode === "entity" && detail.value === "icon" && typeof rawValue === "string"
+										? <MapIcon icon={rawValue} label={String(context.entity.name)} size={32} />
+										: context.sourceType === "military" && detail.value === "u"
+										? <MilitaryComposition value={rawValue} />
+										: context.sourceType === "country" &&
 									detail.value === undefined &&
 									(detail.fallbackResolver === "geography.climate" ||
 										detail.fallbackResolver === "geography.terrain")
@@ -505,7 +544,11 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 														</span>
 													);
 												})
-										: renderedValue}
+										: detail.valueMode === "entity"
+											? <EntityValue value={rawValue} path={String(detail.value)} context={context} />
+											: detail.valueMode === "computed"
+												? <ComputedReferenceValue resolver={detail.resolver} value={renderedValue} context={context} />
+												: renderedValue}
 								</span>
 							</div>
 						);
@@ -544,7 +587,7 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 					<strong>
 						{(block.props.label ?? block.label ?? "Field") as string}:
 					</strong>{" "}
-					{formatValue(value)}
+					<EntityValue value={value} path={block.binding?.entityPath} context={context} />
 				</p>
 			);
 		},
@@ -615,7 +658,7 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 								}
 							>
 								{item.capital ? `🏛️ ` : ""}
-								{formatValue(item.name)}
+								<EntityValue value={item} path="cities" context={context} />
 							</span>
 						))}
 					</div>
@@ -637,7 +680,7 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 							>
 								{block.binding?.entityPath === "tags" && `🏷️ `}
 								{isCapital ? `🏛️ ` : ""}
-								{formatValue(item)}
+								<EntityValue value={item} path={block.binding?.entityPath} context={context} />
 							</span>
 						);
 					})}
@@ -654,6 +697,20 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 			),
 		Render: ({ block, context }) => {
 			const groups = resolveSplitListGroups(block, context);
+			const isCountryTradeList =
+				context.sourceType === "country" &&
+				block.dataMode === "entity" &&
+				Array.isArray(block.props.groups) &&
+				block.props.groups.some(
+					(group) =>
+						group &&
+						typeof group === "object" &&
+						((group as EntitySplitListGroupBinding).entityPath ===
+							"economy.imports" ||
+							(group as EntitySplitListGroupBinding).entityPath ===
+								"economy.exports"),
+				);
+			const GroupContainer = isCountryTradeList ? "details" : "section";
 
 			if (groups.length === 0) {
 				return (
@@ -666,12 +723,12 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 			return (
 				<div className="atlas-split-list sub-lists">
 					{groups.map((group, groupIndex) => (
-						<section
+						<GroupContainer
 							// biome-ignore lint/suspicious/noArrayIndexKey: index is computed as PART of key, not as full key
 							key={`split-group-${groupIndex}-${stableRenderKey(group.name, "group")}`}
-							className="atlas-split-list-group sub-list"
+							className={`atlas-split-list-group sub-list${isCountryTradeList ? " atlas-split-list-group--collapsible" : ""}`}
 						>
-							<Typography component="span" className="detail-label">
+							<Typography component={isCountryTradeList ? "summary" : "span"} className="detail-label">
 								{group.name}
 							</Typography>
 
@@ -691,7 +748,7 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 									{group.emptyText ?? "No items listed."}
 								</p>
 							)}
-						</section>
+						</GroupContainer>
 					))}
 				</div>
 			);
@@ -717,7 +774,7 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 						Tags
 					</Typography>
 					<Grid className="tags-grid" container spacing={2}>
-						{Tags?.map((tag) => (
+						{Tags?.filter((tag): tag is Exclude<typeof tag, string> => typeof tag !== "string").map((tag) => (
 							<Grid
 								className="tags-grid-item"
 								size={gridSize}
@@ -992,9 +1049,9 @@ export const genericBlockPlugins: Record<string, AtlasBlockPlugin> = {
 							<Chip
 								key={npc._id}
 								label={`${npc.fullName || npc.name}${relationship?.roleTitle ? ` — ${relationship.roleTitle}` : ""}`}
-								component="a"
+								component={Link}
 								clickable
-								href={`#/view_npc/${npc._id}`}
+								to={`/view_npc/${npc._id}`}
 							/>
 						);
 					})}

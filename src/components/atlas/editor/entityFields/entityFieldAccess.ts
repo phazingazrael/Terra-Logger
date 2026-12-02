@@ -84,12 +84,16 @@ export function createDefaultValueForField(
     case "objectList":
       return [];
 
+    case "numberRecord":
+      return {};
+
     case "object":
       return createDefaultObjectFromFields(schema.itemFields ?? []);
 
     case "textarea":
     case "text":
     case "select":
+    case "catalogSelect":
     case "reference":
     case "readonly":
       return "";

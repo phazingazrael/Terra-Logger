@@ -21,6 +21,7 @@ function createCountryContent(entity: TLCountry): AtlasContent {
       sectionPreset("Government & Power Structure", "section political-info", [
         detailsListBlock([
           { label: "Government Type", value: "political.formName", valueMode: "entity", emptyText: "No government type listed.", hideWhenEmpty: true },
+          { label: "Primary Religion", valueMode: "computed", resolver: "country.primaryReligion", emptyText: "No primary religion listed.", hideWhenEmpty: true },
           { label: "Capital", valueMode: "computed", resolver: "country.capitalCityName", emptyText: "No government capital listed.", hideWhenEmpty: true },
           { label: "Current Rulers", valueMode: "computed", resolver: "country.currentRulers", emptyText: "No current rulers recorded.", hideWhenEmpty: true },
           { label: "Noble Houses & Factions", value: "[Major power groups, noble families, rival factions.]" },

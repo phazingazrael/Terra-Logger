@@ -5,7 +5,7 @@ import { richTextJsonToHtml } from "../core/richText";
 export type ResolvedDescription = {
   value: string;
   format: "text" | "html";
-  source: "entity" | "note" | "fallback";
+  source: "entity" | "fallback";
 };
 
 type DescribableEntity = {
@@ -17,29 +17,13 @@ type DescribableEntity = {
   type?: string;
 };
 
-type RelatedNote = {
-  name?: string;
-  type?: string;
-  legend?: unknown;
-  description?: unknown;
-  Description?: unknown;
-};
-
 export function resolveGenericDescription(
   context: AtlasRenderContext,
 ): ResolvedDescription {
   const entity = context.entity as DescribableEntity;
   const sourceType = context.sourceType;
 
-  const noteDescription = getMatchingNoteDescription(context);
-
-  if (noteDescription.value) {
-    return {
-      ...noteDescription,
-      source: "note",
-    };
-  }
-
+  // Source Notes transfer through the importer; retained conflicts cannot override entity text.
   const directDescription = getDirectEntityDescription(entity);
 
   if (directDescription.value) {
@@ -52,7 +36,9 @@ export function resolveGenericDescription(
   const entityName = entity.nameFull || entity.name || "This entry";
 
   return {
-    value: `${entityName} is a ${sourceType === "developmentalEra" ? "Developmental Era" : sourceType}.`,
+    value: `${entityName} is a ${sourceType === "developmentalEra" ? "Developmental Era"
+      : sourceType === "poi" ? "Point of Interest"
+      : sourceType === "military" ? "Military formation" : sourceType}.`,
     format: "text",
     source: "fallback",
   };
@@ -77,58 +63,6 @@ function getDirectEntityDescription(
     value: "",
     format: "text",
   };
-}
-
-function getMatchingNoteDescription(
-  context: AtlasRenderContext,
-): Omit<ResolvedDescription, "source"> {
-  const entity = context.entity as DescribableEntity;
-  const sourceType = context.sourceType;
-
-  const notes = Array.isArray(context.related?.notes)
-    ? (context.related.notes as RelatedNote[])
-    : [];
-
-  const entityNames = getEntityNameCandidates(entity);
-
-  if (entityNames.size === 0) {
-    return {
-      value: "",
-      format: "text",
-    };
-  }
-
-  const matchingNote = notes.find((note) => {
-    const noteName = normalizeName(note.name);
-    const noteType = normalizeType(note.type);
-    const wantedType = normalizeType(sourceType);
-
-    const nameMatches = entityNames.has(noteName);
-
-    const typeMatches =
-      noteType === wantedType ||
-      noteType === `${wantedType}s`;
-
-    return nameMatches && typeMatches;
-  });
-
-  if (!matchingNote) {
-    return {
-      value: "",
-      format: "text",
-    };
-  }
-
-  for (const candidate of [
-    matchingNote.legend,
-    matchingNote.description,
-    matchingNote.Description,
-  ]) {
-    const description = normalizeDescriptionValue(candidate);
-    if (description.value) return description;
-  }
-
-  return { value: "", format: "text" };
 }
 
 function normalizeDescriptionValue(
@@ -175,35 +109,6 @@ function normalizeDescriptionValue(
     value: trimmed,
     format: "text",
   };
-}
-
-function getEntityNameCandidates(entity: DescribableEntity): Set<string> {
-  return new Set(
-    [entity.name, entity.nameFull].flatMap((value) => {
-      const name = normalizeName(value);
-      return name ? [name] : [];
-    }),
-  );
-}
-
-function normalizeName(value: unknown): string {
-  if (typeof value !== "string") return "";
-
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-function normalizeType(value: unknown): string {
-  if (typeof value !== "string") return "";
-
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "");
 }
 
 function looksLikeHtml(value: string): boolean {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { TLDevelopmentalEra, TLMapEra } from "./History";
+import type { TLChronicleEdit, TLChronicleEvent, TLDevelopmentalEra, TLMapEra } from "./History";
 import type {
   TLMapEconomy,
   MapInf,
@@ -9,6 +9,8 @@ import type {
   TLNote,
   TLReligion,
   TLNPC,
+  TLPointOfInterest,
+  TLMilitaryEntity,
 } from "./TerraLogger";
 
 import type { Tag } from "./Common";
@@ -24,9 +26,12 @@ export type AtlasSourceType =
 	| "note"
 	| "npc"
 	| "era"
-	| "developmentalEra";
+	| "developmentalEra"
+	| "poi"
+	| "military"
+	| "historicalEvent";
 
-export type AtlasEntity = TLCity | TLCountry | TLCulture | TLReligion | TLNote | TLNPC | TLMapEra | TLDevelopmentalEra;
+export type AtlasEntity = TLCity | TLCountry | TLCulture | TLReligion | TLNote | TLNPC | TLMapEra | TLDevelopmentalEra | TLPointOfInterest | TLMilitaryEntity | TLChronicleEvent;
 
 export type AtlasEntityBySource = {
 	city: TLCity;
@@ -37,6 +42,9 @@ export type AtlasEntityBySource = {
 	npc: TLNPC;
 	era: TLMapEra;
 	developmentalEra: TLDevelopmentalEra;
+	poi: TLPointOfInterest;
+	military: TLMilitaryEntity;
+	historicalEvent: TLChronicleEvent;
 };
 
 export type AtlasRelatedEntities = Partial<{
@@ -48,6 +56,9 @@ export type AtlasRelatedEntities = Partial<{
 	npcs: TLNPC[];
 	eras: TLMapEra[];
 	developmentalEras: TLDevelopmentalEra[];
+	chronicleEvents: TLChronicleEvent[];
+	pointsOfInterest: TLPointOfInterest[];
+	military: TLMilitaryEntity[];
 	tags: Tag[];
 }>;
 
@@ -165,9 +176,12 @@ export type AtlasMapSave = {
 	shared?: TLMapEconomy;
 	geography?: AtlasGeographySave;
 	cities?: TLCity[];
+	chronicle?: TLChronicleEdit[];
 };
 
 export type AtlasRelatedUpdate =
+	| { action: "create"; store: "chronicleEvents"; value: TLChronicleEvent }
+	| { action: "update"; store: "chronicleEvents"; key: string; value: TLChronicleEdit }
 	| { action: "update"; store: "maps"; field?: "economy"; key: string; value: TLMapEconomy }
 	| { action: "update"; store: "maps"; field: "geography"; key: string; value: AtlasGeographySave }
 	| {
@@ -203,6 +217,7 @@ export type AtlasRelatedUpdateHandler = (update: AtlasRelatedUpdate) => void;
 export type AtlasEditorContext<
 	TSource extends AtlasSourceType = AtlasSourceType,
 > = AtlasRenderContext<TSource> & {
+	chronicleEdits?: readonly TLChronicleEdit[];
 	onEntityFieldChange: (change: AtlasEntityFieldChange) => void;
 	onRelatedUpdate: AtlasRelatedUpdateHandler;
 };
