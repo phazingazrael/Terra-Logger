@@ -1,7 +1,12 @@
+import { synchronizeAtlasEntities, transferEntityNotes, preparePOIOrMilitarySave } from "./atlasEntities";
+import { getImportedNoteKey } from "../components/UploadMap/utils/mergeMapEntities";
+import { importChronicleEvents } from "./chronicle";
 import { refreshDevelopmentSummaries, createMapEraRecords, getMapEras, mapWithEraRecords, mapWithoutEraRecords, refreshNPCEraReferences, validateMapEras } from "../components/HistoryGenerator/eras/mapEras";
 import type { TLDevelopmentalEra, TLMapEra } from "../definitions/History";
 import { applyGeographyChanges } from "../components/atlas/core/geography";
-import type { AtlasMapSave } from "../definitions/Atlas";
+import type { IDBPTransaction } from "idb";
+import { isPersistentNPC } from "../components/NPC/persistence/normalize";
+import type { AtlasRelatedEntities, AtlasMapSave } from "../definitions/Atlas";
 import { aggregateEconomyTrade, normalizeTradeEntries } from "../components/Util/economy";
 import { cityEconomyField, countryEconomyField, sharedEconomyField, validateEconomyValue } from "../components/atlas/core/economyFields";
 import {
@@ -12,13 +17,157 @@ import {
 	mapScopedStores,
 } from "./connections/mapsDatabase";
 import { clearMapCache } from "./mapCache";
-import type { MapInf, TLCity, TLCountry, TLNPC } from "../definitions/TerraLogger";
+import type { MapInf, TLMapInfo, TLCity, TLCountry, TLNPC, TLNote, TLPointOfInterest, TLMilitaryEntity } from "../definitions/TerraLogger";
 import { refreshCountryEconomies } from "../components/Util/economy";
 
 // biome-ignore lint/suspicious/noExplicitAny: Store determines the record shape.
 export async function addDataToStore(storeName: MapDatabaseStore, data: any) {
 	const db = await initMapsDatabase();
 	await db.add(storeName, data);
+}
+
+export type NPCPopulationSnapshot = {
+  mapId: string;
+  records: Required<AtlasRelatedEntities> & {
+    maps: MapInf[];
+    nameBases: TLMapInfo["nameBases"];
+  };
+};
+
+type NPCPopulationTransaction = IDBPTransaction<unknown, string[], "readonly">
+  | IDBPTransaction<unknown, string[], "readwrite">;
+
+async function readNPCPopulationSnapshot(
+  tx: NPCPopulationTransaction,
+  mapId: string,
+): Promise<NPCPopulationSnapshot> {
+  const records = {} as NPCPopulationSnapshot["records"];
+  for (const name of mapDatabaseStores) {
+    const rows = await tx.objectStore(name).index("mapIdIndex").getAll(mapId);
+    Reflect.set(records, name, rows);
+  }
+  if (records.maps.length !== 1 || records.maps[0].mapId !== mapId) {
+    throw new Error("NPC generation requires a unique, fully imported map.");
+  }
+  return { mapId, records };
+}
+
+export async function getNPCPopulationSnapshot(mapId: string): Promise<NPCPopulationSnapshot> {
+  if (!mapId) throw new Error("NPC generation requires a map identity.");
+  const db = await initMapsDatabase();
+  const tx = db.transaction(mapDatabaseStores, "readonly");
+  const done = tx.done;
+  void done.catch(() => {});
+  try {
+    const snapshot = await readNPCPopulationSnapshot(tx, mapId);
+    await done;
+    return snapshot;
+  } catch (error) {
+    try { tx.abort(); } catch { /* The read transaction may already have completed. */ }
+    await done.catch(() => {});
+    throw error;
+  }
+}
+
+function populationRowsEqual(left: readonly unknown[], right: readonly unknown[]): boolean {
+  function identity(value: unknown): string {
+    if (!value || typeof value !== "object") return "";
+    return String(Reflect.get(value, "_id") ?? Reflect.get(value, "id") ?? "");
+  }
+  const ordered = (rows: readonly unknown[]) => [...rows].sort((a, b) => identity(a).localeCompare(identity(b)));
+  return JSON.stringify(ordered(left)) === JSON.stringify(ordered(right));
+}
+
+/** Generation runs outside IndexedDB; only validation and writes run in this transaction. */
+export async function saveNPCPopulation(
+  snapshot: NPCPopulationSnapshot,
+  population: readonly TLNPC[],
+): Promise<number> {
+  const db = await initMapsDatabase();
+  const tx = db.transaction(mapDatabaseStores, "readwrite");
+  const done = tx.done;
+  void done.catch(() => {});
+  try {
+    const current = await readNPCPopulationSnapshot(tx, snapshot.mapId);
+    for (const name of mapDatabaseStores) {
+      if (!populationRowsEqual(current.records[name], snapshot.records[name])) {
+        throw new Error(`Map data changed during NPC generation (${name}). The map is saved, but this NPC batch was not saved. Run generation again from the updated map.`);
+      }
+    }
+    const before = new Map(snapshot.records.npcs.map((npc) => [npc._id, npc]));
+    const ids = new Set<string>();
+    for (const npc of population) {
+      if (!isPersistentNPC(npc) || !npc._id || npc.mapId !== snapshot.mapId || ids.has(npc._id)) {
+        throw new Error("Generated NPCs require unique identities and must belong to this map.");
+      }
+      ids.add(npc._id);
+    }
+    if ([...before.keys()].some((id) => !ids.has(id))) {
+      throw new Error("NPC generation cannot remove existing NPCs.");
+    }
+    const targets = new Map<string, Set<string>>([
+      ["country", new Set(snapshot.records.countries.map((row) => row._id))],
+      ["city", new Set(snapshot.records.cities.map((row) => row._id))],
+      ["culture", new Set(snapshot.records.cultures.map((row) => row._id))],
+      ["religion", new Set(snapshot.records.religions.map((row) => row._id))],
+      ["military", new Set(snapshot.records.military.map((row) => row._id))],
+      ["poi", new Set(snapshot.records.pointsOfInterest.map((row) => row._id))],
+      ["npc", ids],
+    ]);
+    const refreshed = refreshNPCEraReferences([...population], snapshot.records.eras);
+    let written = 0;
+    for (const npc of refreshed) {
+      const previous = before.get(npc._id);
+      if (previous && populationRowsEqual([previous], [npc])) continue;
+      const oldRelationships = new Map((previous?.relationships ?? []).map((item) => [item.id, item]));
+      for (const item of npc.relationships) {
+        if (JSON.stringify(oldRelationships.get(item.id)) === JSON.stringify(item)) continue;
+        if (!targets.get(item.relatedEntityType)?.has(item.relatedEntityId)) {
+          throw new Error(`NPC ${npc._id} references an unavailable ${item.relatedEntityType}: ${item.relatedEntityId}.`);
+        }
+      }
+      // add rejects collisions with NPCs belonging to another map.
+      if (previous) await tx.objectStore("npcs").put(npc);
+      else await tx.objectStore("npcs").add(npc);
+      written += 1;
+    }
+    await done;
+    clearMapCache(snapshot.mapId);
+    return written;
+  } catch (error) {
+    try { tx.abort(); } catch { /* A failed request may already have aborted the transaction. */ }
+    await done.catch(() => {});
+    throw Object.assign(new Error("NPC population was not saved. The completed base map remains available."), { cause: error });
+  }
+}
+
+export async function savePOIOrMilitary(
+  store: "pointsOfInterest" | "military",
+  key: string,
+  input: TLPointOfInterest | TLMilitaryEntity,
+  create = false,
+): Promise<TLPointOfInterest | TLMilitaryEntity> {
+  const db = await initMapsDatabase();
+  const tx = db.transaction([store, "maps", "countries"], "readwrite");
+  const done = tx.done;
+  void done.catch(() => {});
+  try {
+    const previous = await tx.objectStore(store).get(key) as TLPointOfInterest | TLMilitaryEntity | undefined;
+    if (create ? previous !== undefined : previous === undefined) {
+      throw new Error(create ? "This entity identity is already in use." : "This entity no longer exists. Reload the page.");
+    }
+    const maps = await tx.objectStore("maps").index("mapIdIndex").getAll(input.mapId) as MapInf[];
+    if (maps.length !== 1) throw new Error("Saving this entity requires a unique map record.");
+    const countries = await tx.objectStore("countries").index("mapIdIndex").getAll(input.mapId) as TLCountry[];
+    const next = preparePOIOrMilitarySave(store, key, input, previous, maps[0], countries);
+    await tx.objectStore(store).put(next);
+    await done;
+    return next;
+  } catch (error) {
+    try { tx.abort(); } catch { /* The request may already have aborted the transaction. */ }
+    await done.catch(() => {});
+    throw error;
+  }
 }
 
 export async function getFullStore<T = unknown>(
@@ -45,6 +194,56 @@ export async function updateDataInStore(
 	}
 
 	await tx.done;
+}
+
+export async function deletePOIOrMilitary(
+  store: "pointsOfInterest" | "military",
+  key: string,
+  mapId: string,
+): Promise<void> {
+  const db = await initMapsDatabase();
+  const tx = db.transaction(["maps", "npcs", store], "readwrite");
+  const done = tx.done;
+  void done.catch(() => {});
+  try {
+    const entity = await tx.objectStore(store).get(key) as TLPointOfInterest | TLMilitaryEntity | undefined;
+    if (!entity || entity.mapId !== mapId) throw new Error("This entity is unavailable in the active map.");
+    const maps = await tx.objectStore("maps").index("mapIdIndex").getAll(mapId) as MapInf[];
+    if (maps.length !== 1) throw new Error("Entity deletion requires a unique saved map.");
+    const map = maps[0];
+    const type = store === "pointsOfInterest" ? "poi" : "military";
+    const receipts = (map.entityNoteReceipts ?? []).filter((receipt) =>
+      receipt.mapId === mapId && receipt.owner.type === type && receipt.owner.entityId === key);
+    const point = store === "pointsOfInterest" ? entity as TLPointOfInterest : undefined;
+    const formation = store === "military" ? entity as TLMilitaryEntity : undefined;
+    const noteSourceIds = [...new Set([
+      ...(point?.source?.markerId === undefined ? [] : [`marker${point.source.markerId}`]),
+      ...(point?.source?.labelId === undefined ? [] : [`addedLabel${point.source.labelId}`]),
+      ...(formation?.source?.stateId === undefined || formation.source.formationId === undefined
+        ? [] : [`regiment${formation.source.stateId}-${formation.source.formationId}`]),
+      ...(entity.source?.notes ?? []).map((note) => getImportedNoteKey(note.id)),
+      ...receipts.map((receipt) => receipt.sourceId),
+    ])];
+    const deletion = { type, entityId: key, name: entity.name, sourceKey: entity.source?.key,
+      noteSourceIds, deletedAt: new Date().toISOString() } as const;
+    await tx.objectStore("maps").put({ ...map, entityDeletions: [
+      ...(map.entityDeletions ?? []).filter((entry) => entry.type !== type || entry.entityId !== key), deletion,
+    ] });
+    const npcs = await tx.objectStore("npcs").index("mapIdIndex").getAll(mapId) as TLNPC[];
+    for (const npc of npcs) {
+      const relationships = npc.relationships.filter((relationship) =>
+        relationship.relatedEntityType !== type || relationship.relatedEntityId !== key);
+      if (relationships.length !== npc.relationships.length) await tx.objectStore("npcs").put({ ...npc, relationships });
+    }
+    // History, Chronicle references and import snapshots retain their historical identities.
+    await tx.objectStore(store).delete(key);
+    await done;
+  } catch (error) {
+    try { tx.abort(); } catch { /* A failed request may already have aborted the transaction. */ }
+    await done.catch(() => {});
+    throw error;
+  }
+  clearMapCache(mapId);
 }
 
 export async function deleteDataFromStore(
@@ -101,15 +300,15 @@ export async function saveImportedMapRecords(
   replace: boolean,
   records: readonly { storeName: MapDatabaseStore; value: unknown }[],
   onWritten: (index: number) => void,
-): Promise<{ erasCreated: number; erasPreserved: number }> {
+): Promise<{ erasCreated: number; erasPreserved: number; chronicleEvents: number; chronicleSourceEvents: number; chronicleIssues: string[]; pointsOfInterest: number; military: number; entityIssues: string[]; entityNotesRetired: number; remainingNotes: number }> {
   for (const record of records) {
     const value = record.value;
     if (!value || typeof value !== "object" ||
       !("mapId" in value) || value.mapId !== mapId) {
       throw new Error("Imported records must belong to the selected map.");
     }
-    if (record.storeName === "tags" || record.storeName === "eras" || record.storeName === "developmentalEras") {
-      throw new Error("Map import does not directly replace authored tags or eras.");
+    if (record.storeName === "pointsOfInterest" || record.storeName === "military" || record.storeName === "chronicleEvents" || record.storeName === "tags" || record.storeName === "eras" || record.storeName === "developmentalEras") {
+      throw new Error("Map import does not directly replace tags, eras, Chronicle events, POI records or Military records.");
     }
   }
 
@@ -120,13 +319,26 @@ export async function saveImportedMapRecords(
   const done = tx.done;
   void done.catch(() => {});
 
+  let entities = { pointsOfInterest: 0, military: 0, issues: [] as string[] };
+  let entityNotesRetired = 0;
+  let remainingNotes = 0;
+  let chronicleEvents = 0;
+  let chronicleSourceEvents = 0;
+  let chronicleIssues: string[] = [];
   let erasCreated = 0;
   let erasPreserved = 0;
   let context = "Replacing existing map records";
   try {
+    const previousMaps = await tx.objectStore("maps").index("mapIdIndex").getAll(mapId) as MapInf[];
+    if (previousMaps.length > 1) throw new Error("Entity Note transfers require a unique saved map.");
+    const receipts = previousMaps[0]?.entityNoteReceipts ?? [];
+    const deletions = previousMaps[0]?.entityDeletions ?? [];
+    const deletedNoteSources = new Set(deletions.flatMap((entry) => entry.noteSourceIds));
+    const previousNotes = await tx.objectStore("notes").index("mapIdIndex").getAll(mapId) as TLNote[];
+    const retainedNoteSources = new Set(previousNotes.map((note) => getImportedNoteKey(note.id)));
     if (replace) {
       for (const storeName of mapScopedStores) {
-        if (storeName === "tags" || storeName === "eras" || storeName === "developmentalEras") continue;
+        if (storeName === "pointsOfInterest" || storeName === "military" || storeName === "chronicleEvents" || storeName === "tags" || storeName === "eras" || storeName === "developmentalEras") continue;
         await deleteIndexedMapRecords(tx, storeName, mapId);
       }
 
@@ -139,9 +351,18 @@ export async function saveImportedMapRecords(
 
     for (let index = 0; index < records.length; index += 1) {
       const record = records[index];
+      // Existing conflict Notes remain recoverable; fresh source copies of deleted entities stay retired.
+      if (record.storeName === "notes") {
+        const sourceId = getImportedNoteKey((record.value as TLNote).id);
+        if (deletedNoteSources.has(sourceId) && !retainedNoteSources.has(sourceId)) {
+          onWritten(index);
+          continue;
+        }
+      }
       // add rejects ID collisions instead of overwriting another map's record.
       context = `Writing ${record.storeName} record ${index + 1} of ${records.length}`;
-      await tx.objectStore(record.storeName).add(record.value);
+      await tx.objectStore(record.storeName).add(record.storeName === "maps"
+        ? { ...record.value as MapInf, entityNoteReceipts: structuredClone(receipts), entityDeletions: structuredClone(deletions) } : record.value);
       onWritten(index);
     }
 
@@ -159,6 +380,20 @@ export async function saveImportedMapRecords(
     await tx.objectStore("maps").put(mapWithoutEraRecords(projected));
     const npcs = await tx.objectStore("npcs").index("mapIdIndex").getAll(mapId) as TLNPC[];
     for (const npc of refreshNPCEraReferences(npcs, eras)) await tx.objectStore("npcs").put(npc);
+    context = "Synchronizing POI and Military entities";
+    entities = await synchronizeAtlasEntities(tx, maps[0]);
+    context = "Synchronizing Era Chronicle records";
+    const chronicle = await importChronicleEvents(tx, maps[0], eras);
+    chronicleEvents = chronicle.events.length;
+    chronicleSourceEvents = chronicle.events.filter((event) => event.source?.present && !event.source.deleted).length;
+    chronicleIssues = chronicle.issues;
+    context = "Transferring entity-backed Notes and references";
+    const savedMap = await tx.objectStore("maps").get(maps[0].id) as MapInf | undefined;
+    if (!savedMap) throw new Error("Entity Note transfer requires the current map record.");
+    const transferred = await transferEntityNotes(tx, savedMap);
+    entities.issues.push(...transferred.issues);
+    entityNotesRetired = transferred.transferred;
+    remainingNotes = await tx.objectStore("notes").index("mapIdIndex").count(mapId);
     context = "Committing map transaction";
     await done;
   } catch (error) {
@@ -172,7 +407,8 @@ export async function saveImportedMapRecords(
   }
 
   clearMapCache(mapId);
-  return { erasCreated, erasPreserved };
+  return { erasCreated, erasPreserved, chronicleEvents, chronicleSourceEvents, chronicleIssues,
+    pointsOfInterest: entities.pointsOfInterest, military: entities.military, entityIssues: entities.issues, entityNotesRetired, remainingNotes };
 }
 
 export async function updateEntityAndEconomies(
@@ -195,6 +431,10 @@ export async function updateEntityAndEconomies(
     const previous = await store.get(key);
     if (previous && previous.mapId !== mapId) {
       throw new Error("The saved entity belongs to another map.");
+    }
+    if (storeName === "countries" && previous &&
+      JSON.stringify((updated as TLCountry).political.military) !== JSON.stringify((previous as TLCountry).political.military)) {
+      throw new Error("Edit Military formations on their own Atlas pages. The embedded Country snapshot is retained for import compatibility only.");
     }
     if (updated.economy) {
       validateEconomyValue(updated.economy, storeName === "cities" ? cityEconomyField : countryEconomyField, "Economy");

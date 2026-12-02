@@ -1,4 +1,5 @@
-import { type IDBPDatabase, openDB } from "idb";
+import type { IDBPDatabase } from "idb";
+import { openDatabaseWithUpgrades } from "./upgradeDatabase";
 import {
 	generatorCatalogStores,
 	generatorCommonIndexes,
@@ -31,11 +32,11 @@ function ensureCommonIndexes(store: any): void {
 }
 
 export function initGeneratorsDatabase() {
-	generatorsDatabasePromise ??= openDB<TerraLoggerGeneratorsSchema>(
+	generatorsDatabasePromise ??= openDatabaseWithUpgrades<TerraLoggerGeneratorsSchema>(
 		TERRA_LOGGER_GENERATORS_DB_NAME,
 		TERRA_LOGGER_GENERATORS_DB_VERSION,
 		{
-			upgrade(db, _oldVersion, _newVersion, tx) {
+			steps: (db, tx) => [{ version: 1, name: "Generator catalog stores and indexes", run: () => {
 				const metadataStore = db.objectStoreNames.contains("catalogMetadata")
 					? tx.objectStore("catalogMetadata")
 					: db.createObjectStore("catalogMetadata", { keyPath: "id" });
@@ -77,7 +78,8 @@ export function initGeneratorsDatabase() {
 						: db.createObjectStore(storeName, { keyPath: "id" });
 					ensureCommonIndexes(store);
 				}
-			},
+				return { stores: Array.from(db.objectStoreNames) };
+			} }],
 		},
 	);
 

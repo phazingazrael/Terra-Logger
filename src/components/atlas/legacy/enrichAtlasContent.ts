@@ -85,8 +85,11 @@ const ENRICHMENT_SECTION_TITLES: Record<AtlasSourceType, string[]> = {
     "Notes",
   ],
   note: [],
+  poi: [],
+  military: [],
   era: [],
   developmentalEra: [],
+	 historicalEvent: [],
   npc: ["Current Location", "Relationship Graph", "History"],
 };
 

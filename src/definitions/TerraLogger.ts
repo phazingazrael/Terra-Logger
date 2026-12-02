@@ -5,7 +5,7 @@ import type { TLDevelopmentSummary, TLMapHistoryConfiguration } from "./History"
 
 // TL_Map Interfaces
 import type { Tag } from "./Common";
-import type { AtlasContent } from "./Atlas";
+import type { AtlasContent, AtlasSection } from "./Atlas";
 import type { TLHistoryEraReference } from "./History";
 
 export type TLOrdinary = {
@@ -129,15 +129,35 @@ export type TLNeighbor = {
 
 export type TLMilitaryType = {
   goods?: number[];
+  biomes?: number[];
+  states?: number[];
+  cultures?: number[];
+  religions?: number[];
   icon: string;
   name: string;
   rural: number;
   urban: number;
   crew: number;
-  power: number;
   type: string;
   separate: number;
-};
+} & (
+  | {
+      power: number;
+      attack?: number;
+      defense?: number;
+      speed?: number;
+      range?: number;
+      morale?: number;
+    }
+  | {
+      power?: number;
+      attack: number;
+      defense: number;
+      speed: number;
+      range: number;
+      morale: number;
+    }
+);
 
 export type TLMilitary = {
   _id: string;
@@ -169,6 +189,79 @@ export type TLNote = {
   name: string;
   tags: Tag[];
   type: string;
+};
+
+export type TLEntityNoteReceipt = {
+  mapId: string;
+  sourceId: string;
+  noteIds: string[];
+  owner: {
+    type: "city" | "country" | "culture" | "religion" | "poi" | "military";
+    entityId: string;
+  };
+  baseDescription: string;
+  writtenDescription: string;
+  baseTags: Tag[];
+  writtenTags: Tag[];
+  baseline: { name: string; legend: string; tags: Tag[] };
+  contentIdMap: Record<string, string>;
+  contentSnapshots?: Record<string, { source: AtlasSection; written: AtlasSection }>;
+};
+
+export type TLEntityDeletion = {
+  type: "poi" | "military";
+  entityId: string;
+  name: string;
+  sourceKey?: string;
+  noteSourceIds: string[];
+  deletedAt: string;
+};
+
+export type TLEntityImportMatch = "exact" | "source-only" | "note-only";
+
+export type TLEntityImportSource = {
+  key: string;
+  notes: Array<{ _id: string; id: string }>;
+  match: TLEntityImportMatch;
+  present: boolean;
+  baseline?: Record<string, unknown>;
+};
+
+export type TLPointOfInterest = {
+  _id: string;
+  mapId: string;
+  id?: number | string;
+  name: string;
+  aliases: string[];
+  description: string;
+  tags: Tag[];
+  content?: AtlasContent;
+  icon?: string;
+  location?: { cell?: number; x?: number; y?: number };
+  marker?: {
+    type?: string; pin?: string; size?: number;
+    dx?: number; dy?: number; px?: number;
+    fill?: string; stroke?: string; lock?: boolean; pinned?: boolean;
+  };
+  source?: TLEntityImportSource & { markerId?: number; labelId?: number };
+  createdAt: string;
+  updatedAt: string;
+};
+
+// Keep the embedded type during migration. Note-only entities have no invented statistics.
+export type TLMilitaryEntity = Partial<Omit<TLMilitary, "_id" | "name">> & {
+  _id: string;
+  mapId: string;
+  name: string;
+  aliases: string[];
+  description: string;
+  tags: Tag[];
+  content?: AtlasContent;
+  countryId?: string;
+  kind?: "land" | "naval";
+  source?: TLEntityImportSource & { stateId?: number; formationId?: number };
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type TLReligion = {
@@ -324,7 +417,7 @@ export type NPCDisplayReference = {
   name: string;
 };
 
-export type NPCEntityType = "country" | "city" | "culture" | "religion" | "npc";
+export type NPCEntityType = "country" | "city" | "culture" | "religion" | "military" | "poi" | "npc";
 
 export type NPCRelationship = {
   id: string;
@@ -365,6 +458,7 @@ export type NPCGenerationTrace = {
   generatedAt: string;
   mode: "manual" | "contextual" | "map-population" | "migration";
   constraints?: Record<string, string>;
+  militaryCommand?: { entityType: "country" | "city" | "military"; entityId: string; role: string; slot: number };
   catalogs: {
     ancestry?: NPCCatalogRecordSnapshot;
     gender?: NPCCatalogRecordSnapshot;
@@ -472,7 +566,38 @@ export type TLMapEmblem = {
   fy?: number;
 };
 
+// Retained import snapshot, separate from the editable Chronicle records added later.
+export type TLChronicleSourceEvent = {
+  i: number;
+  type: "custom" | "war" | "battle" | "alliance" | "vassalage";
+  name: string;
+  start: string;
+  end?: string;
+  parent?: number;
+  note?: string;
+  tags?: string[];
+  auto?: true;
+  attackers?: number[];
+  defenders?: number[];
+  states?: number[];
+  suzerain?: number;
+  vassal?: number;
+  cell?: number;
+  x?: number;
+  y?: number;
+  winner?: "attackers" | "defenders" | null;
+  status?: [string, string];
+  // Retain the replay as JSON source data; Terra-Logger does not execute it.
+  replay?: Record<string, unknown>;
+  fought?: Record<number, number>;
+  regiments?: Array<{ state: number; i: number }>;
+  act?: string;
+};
+
 export interface TLMapInfo {
+  entityNoteReceipts?: TLEntityNoteReceipt[];
+  entityDeletions?: TLEntityDeletion[];
+  chronicleSource?: TLChronicleSourceEvent[];
   renderingSource?: TLMapRenderingSource;
   biomes?: TLBiome[];
   geography?: TLMapGeography;
@@ -534,6 +659,9 @@ export interface TLMapInfo {
 }
 
 export interface MapInf {
+  entityNoteReceipts?: TLEntityNoteReceipt[];
+  entityDeletions?: TLEntityDeletion[];
+  chronicleSource?: TLChronicleSourceEvent[];
   renderingSource?: TLMapRenderingSource;
   biomes?: TLBiome[];
   geography?: TLMapGeography;
@@ -656,6 +784,7 @@ export type TLGood = {
   carriage?: number;
   deposits?: [number, number];
   depositYield?: number;
+  clustering?: number;
   development?: number;
   chance?: number;
   distribution?: string;

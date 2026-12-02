@@ -16,7 +16,7 @@ type AFMGDemandCategory = "food" | "utilities" | "construction" | "military" | "
 
 type AFMGCultureType = "Generic" | "Hunting" | "Highland" | "River" | "Lake" | "Naval" | "Nomadic";
 
-// https://github.com/Azgaar/Fantasy-Map-Generator/blob/18795e9b8884b86787190993e6a41b55487b97af/src/types/economy.ts
+// https://github.com/Azgaar/Fantasy-Map-Generator/blob/27f484f36a7570ca3698c0758f9a751acc0db92d/src/types/economy.ts
 type AFMGGood = {
   i: number;
   name: string;
@@ -29,6 +29,7 @@ type AFMGGood = {
   carriage?: number;
   deposits?: [number, number];
   depositYield?: number;
+  clustering?: number;
   development?: number;
   chance?: number;
   distribution?: string;
@@ -240,15 +241,35 @@ type Culture = {
 // https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Military-Forces#military-units-editor
 type MilitaryType = {
   goods?: number[];
+  biomes?: number[];
+  states?: number[];
+  cultures?: number[];
+  religions?: number[];
   icon: string;
   name: string;
   rural: number;
   urban: number;
   crew: number;
-  power: number;
   type: string;
   separate: number;
-};
+} & (
+  | {
+      power: number;
+      attack?: number;
+      defense?: number;
+      speed?: number;
+      range?: number;
+      morale?: number;
+    }
+  | {
+      power?: number;
+      attack: number;
+      defense: number;
+      speed: number;
+      range: number;
+      morale: number;
+    }
+);
 
 //https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Data-model/d6437512a723ab571e6637cfb0fac99ccf9847e5#markers
 type Note = {
@@ -522,7 +543,36 @@ declare interface AFMGLegacySettingsOptions {
   military: MilitaryType[];
 }
 
+// https://github.com/Azgaar/Fantasy-Map-Generator/blob/27f484f36a7570ca3698c0758f9a751acc0db92d/src/model/story/events.ts
+type AFMGChronicleEvent = {
+  i: number;
+  type: "custom" | "war" | "battle" | "alliance" | "vassalage";
+  name: string;
+  start: string;
+  end?: string;
+  parent?: number;
+  note?: string;
+  tags?: string[];
+  auto?: true;
+  attackers?: number[];
+  defenders?: number[];
+  states?: number[];
+  suzerain?: number;
+  vassal?: number;
+  cell?: number;
+  x?: number;
+  y?: number;
+  winner?: "attackers" | "defenders" | null;
+  status?: [string, string];
+  // Retain the replay as JSON source data; Terra-Logger does not execute it.
+  replay?: Record<string, unknown>;
+  fought?: Record<number, number>;
+  regiments?: Array<{ state: number; i: number }>;
+  act?: string;
+};
+
 declare interface MapInfo {
+  chronicle?: AFMGChronicleEvent[];
   attachedNotes?: Note[];
   renderingSource?: AFMGRenderingSource;
   biomes: AFMGBiome[];

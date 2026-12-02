@@ -37,7 +37,7 @@ type AtlasMigrationResult = {
 export async function migrateAtlasContentToV3(
   db: IDBPDatabase<unknown>,
   tx: IDBPTransaction<unknown, string[], "versionchange">,
-): Promise<void> {
+): Promise<Record<string, AtlasMigrationResult>> {
   const totals: Record<string, AtlasMigrationResult> = {};
 
   for (const config of ATLAS_MIGRATION_STORES) {
@@ -46,13 +46,13 @@ export async function migrateAtlasContentToV3(
     totals[config.storeName] = await migrateStore(config, tx);
   }
 
-  console.log("Atlas IndexedDB migration v3 complete:", totals);
+  return totals;
 }
 
 export async function migrateAtlasContentToV4(
   db: IDBPDatabase<unknown>,
   tx: IDBPTransaction<unknown, string[], "versionchange">,
-): Promise<void> {
+): Promise<Record<string, AtlasMigrationResult>> {
   const totals: Record<string, AtlasMigrationResult> = {};
 
   for (const config of ATLAS_MIGRATION_STORES) {
@@ -61,7 +61,7 @@ export async function migrateAtlasContentToV4(
     totals[config.storeName] = await enrichStore(config, tx);
   }
 
-  console.log("Atlas IndexedDB migration v4 complete:", totals);
+  return totals;
 }
 
 async function enrichStore(

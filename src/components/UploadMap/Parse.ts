@@ -299,6 +299,9 @@ export const parseLoadedData = async (data: string[]) => {
     }
     Pack.cells[key] = values;
   }
+  const chronicleIssues: string[] = [];
+  const chronicle = readChronicleEvents(data[56],
+    sourceVersion[0] > 1 || (sourceVersion[0] === 1 && sourceVersion[1] >= 159), chronicleIssues);
   const renderingSource = parseRenderingSource(data);
   const renderingIssues: string[] = [];
 
@@ -378,6 +381,7 @@ export const parseLoadedData = async (data: string[]) => {
       },
       nameBases: nameBases,
       notes: Notes,
+      chronicle,
       attachedNotes: data[1]?.trimStart().startsWith("{") ? readAttachedNotes(data) : [],
       npcs: [],
       params: params,
@@ -390,7 +394,7 @@ export const parseLoadedData = async (data: string[]) => {
 
   const parsedMap: MapInfo = createParsedMap();
 
-  return { parsedMap, Pack, renderingIssues };
+  return { parsedMap, Pack, renderingIssues, chronicleIssues };
 };
 
 
@@ -468,4 +472,99 @@ function readAttachedNotes(sections: readonly string[]): Note[] {
     ids.add(note.id);
   }
   return notes;
+}
+
+// https://github.com/Azgaar/Fantasy-Map-Generator/blob/27f484f36a7570ca3698c0758f9a751acc0db92d/src/model/story/events.ts
+// https://github.com/Azgaar/Fantasy-Map-Generator/blob/27f484f36a7570ca3698c0758f9a751acc0db92d/src/model/story/dates.ts
+function readChronicleEvents(
+  section: string | undefined, required: boolean, issues: string[],
+): AFMGChronicleEvent[] | undefined {
+  const fail = (detail: string): never => {
+    throw new Error(`Invalid AFMG Chronicle section (56): ${detail}`);
+  };
+  if (!section?.trim()) {
+    if (required) fail("missing event list.");
+    return undefined;
+  }
+  let parsed: unknown;
+  try { parsed = JSON.parse(section); } catch { fail("malformed JSON."); }
+  if (!Array.isArray(parsed)) return fail("expected an event list.");
+  const record = (value: unknown): value is Record<string, unknown> =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+  const id = (value: unknown): value is number =>
+    typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+  const ids = (value: unknown) => Array.isArray(value) && value.every(id);
+  const finite = (value: unknown) => typeof value === "number" && Number.isFinite(value);
+  const date = (value: unknown, label: string): number[] => {
+    const match = typeof value === "string"
+      ? /^(-?\d+)(?:-(\d{2})(?:-(\d{2})(?:T(\d{2}):(\d{2}))?)?)?$/.exec(value) : null;
+    if (!match) return fail(`${label} has an invalid date.`);
+    const parts = match.slice(1).filter((part) => part !== undefined).map(Number);
+    const [year, month, day, hour, minute] = parts;
+    const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (!Number.isSafeInteger(year) ||
+      (month !== undefined && (month < 1 || month > 12)) ||
+      (day !== undefined && (day < 1 || day > days[month - 1])) ||
+      (hour !== undefined && (hour > 23 || minute > 59))) {
+      fail(`${label} has an invalid date.`);
+    }
+    return parts;
+  };
+  const checkNumbers = (value: unknown): void => {
+    if (typeof value === "number" && !Number.isFinite(value)) fail("contains a non-finite number.");
+    if (value && typeof value === "object") Object.values(value).forEach(checkNumbers);
+  };
+  checkNumbers(parsed);
+  const byId = new Map<number, Record<string, unknown>>();
+  const types = ["custom", "war", "battle", "alliance", "vassalage"];
+  for (const [index, event] of parsed.entries()) {
+    const label = `event at index ${index}`;
+    if (!record(event) || !id(event.i) || byId.has(event.i)) fail(`${label} needs a unique non-negative ID.`);
+    if (!record(event)) continue;
+    byId.set(event.i as number, event);
+    if (typeof event.name !== "string" || !event.name.trim() ||
+      typeof event.type !== "string" || !types.includes(event.type)) fail(`${label} needs a name and supported type.`);
+    const start = date(event.start, label);
+    if (event.end !== undefined) {
+      const end = date(event.end, label);
+      const difference = end.slice(0, Math.min(start.length, end.length))
+        .map((value, part) => value - start[part]).find((value) => value !== 0);
+      if (difference !== undefined && difference < 0) fail(`${label} ends before it starts.`);
+    }
+    if (event.parent !== undefined && (!id(event.parent) || event.parent === event.i)) fail(`${label} has an invalid parent.`);
+    if (event.note !== undefined && typeof event.note !== "string") fail(`${label} note must be text.`);
+    if (event.tags !== undefined && (!Array.isArray(event.tags) || !event.tags.every((tag) => typeof tag === "string"))) fail(`${label} tags must be text lists.`);
+    if (event.auto !== undefined && event.auto !== true) fail(`${label} auto must be true when present.`);
+    if (event.type === "war" || event.type === "battle") {
+      if (!ids(event.attackers) || !ids(event.defenders)) fail(`${label} needs attacker and defender ID lists.`);
+    }
+    if (event.type === "alliance" && (!ids(event.states) || (event.states as unknown[]).length !== 2)) fail(`${label} needs two allied state IDs.`);
+    if (event.type === "vassalage" && (!id(event.suzerain) || !id(event.vassal))) fail(`${label} needs suzerain and vassal IDs.`);
+    if (event.type === "custom" && event.states !== undefined && !ids(event.states)) fail(`${label} states must be an ID list.`);
+    if (event.act !== undefined && typeof event.act !== "string") fail(`${label} act must be text.`);
+    if (event.type === "battle") {
+      if (!id(event.cell) || !finite(event.x) || !finite(event.y)) fail(`${label} needs a valid cell and coordinates.`);
+      if (event.winner !== null && event.winner !== "attackers" && event.winner !== "defenders") fail(`${label} has an invalid winner.`);
+      if (!Array.isArray(event.status) || event.status.length !== 2 || !event.status.every((value) => typeof value === "string")) fail(`${label} needs two status strings.`);
+      if (event.replay !== undefined && !record(event.replay)) fail(`${label} replay must be an object.`);
+      if (event.fought !== undefined && (!record(event.fought) ||
+        !Object.entries(event.fought).every(([key, value]) => /^\d+$/.test(key) && id(Number(key)) && id(value)))) fail(`${label} fought mappings must use state IDs.`);
+      if (event.regiments !== undefined && (!Array.isArray(event.regiments) ||
+        !event.regiments.every((ref) => record(ref) && id(ref.state) && id(ref.i)))) fail(`${label} has invalid regiment references.`);
+    }
+  }
+  for (const [eventId, event] of byId) {
+    if (event.parent !== undefined && !byId.has(event.parent as number)) {
+      issues.push(`Chronicle event ${eventId} refers to missing parent ${event.parent}; the source reference was retained.`);
+    }
+    const seen = new Set<number>([eventId]);
+    let parent = event.parent;
+    while (typeof parent === "number" && byId.has(parent)) {
+      if (seen.has(parent)) fail(`event ${eventId} has a cyclic parent chain.`);
+      seen.add(parent);
+      parent = byId.get(parent)?.parent;
+    }
+  }
+  // Keep the complete JSON records, including replay data and unrecognized source fields.
+  return parsed as AFMGChronicleEvent[];
 }

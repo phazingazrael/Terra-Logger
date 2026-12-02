@@ -91,6 +91,11 @@ function normalizeGood(value: unknown): TLGood {
   if (source.depositYield !== undefined) {
     good.depositYield = readAmount(source.depositYield, "Good deposit yield");
   }
+  // https://github.com/Azgaar/Fantasy-Map-Generator/blob/27f484f36a7570ca3698c0758f9a751acc0db92d/src/model/economy/goods-generator.ts
+  if (source.clustering !== undefined) {
+    good.clustering = readAmount(source.clustering, "Good deposit clustering");
+    if (good.clustering > 1) throw new Error("Good deposit clustering cannot exceed 1.");
+  }
   if (source.development !== undefined) {
     good.development = readAmount(source.development, "Good development");
     if (good.development > 100) throw new Error("Good development cannot exceed 100.");

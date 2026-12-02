@@ -31,6 +31,7 @@ export type MapUploadDiagnostics = {
 	status: "running" | "success" | "warning" | "partial" | "failed";
 	options: MapUploadGenerationOptions;
 	committed?: boolean;
+	npcCommitted?: boolean;
 	fileSize?: number;
 	version?: string;
 	context?: string;
@@ -107,6 +108,7 @@ function diagnosticsMarkdown(diagnostics: MapUploadDiagnostics): string {
 		`- Source version: ${diagnostics.version ?? "Unknown"}`,
 		`- File size: ${diagnostics.fileSize ?? "Unknown"} bytes`,
 		`- Main transaction committed: ${diagnostics.committed ? "Yes" : "No"}`,
+		...(diagnostics.npcCommitted === undefined ? [] : [`- NPC population transaction committed: ${diagnostics.npcCommitted ? "Yes" : "No"}`]),
 		`- Map ID: ${diagnostics.mapId ?? "Unknown"}`,
 		`- Generate NPCs: ${diagnostics.options.generateNPCs ? "Yes" : "No"}`,
 		`- Supporting NPCs per category: ${diagnostics.options.supportingNPCsPerCategory}`,
@@ -118,7 +120,7 @@ function diagnosticsMarkdown(diagnostics: MapUploadDiagnostics): string {
 		"",
 		"## Counts",
 		"",
-		"Entity counts describe prepared records; they are saved only if the main transaction committed. Era totals are read after history generation.",
+		"Base entity counts describe prepared records saved by the main transaction. NPC candidates are saved separately; the NPC population commit flag reports that outcome. Era totals are read after history generation.",
 		"",
 		...Object.entries(diagnostics.counts).map(([key, value]) => `- ${key}: ${value}`),
 		"",

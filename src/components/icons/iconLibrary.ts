@@ -179,7 +179,7 @@ export function mapIconImage(reference: string, customIcons: readonly TLCustomIc
   }
   let image = cache.get(id);
   if (!image) {
-    image = getMapIconArtwork(reference, customIcons).then((artwork) => {
+    image = getMapIconArtwork(reference, customIcons).then(async (artwork) => {
       if (artwork.image) return artwork.image;
       // UI icons use isolated image documents. Styles cannot escape into the application.
       // Inline map restoration must additionally scope these styles and their IDs.
@@ -193,6 +193,24 @@ export function mapIconImage(reference: string, customIcons: readonly TLCustomIc
       svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
       svg.setAttribute("width", "100");
       svg.setAttribute("height", "100");
+      if (artwork.id.startsWith("glyph-")) {
+        await document.fonts.ready;
+        const measurement = document.importNode(svg, true);
+        if (!(measurement instanceof SVGSVGElement)) throw new Error(`Invalid glyph SVG: ${id}`);
+        measurement.style.cssText = "position:fixed;left:-10000px;top:0;visibility:hidden;pointer-events:none";
+        document.body.append(measurement);
+        try {
+          const bounds = measurement.getBBox();
+          if ([bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite) &&
+            bounds.width > 0 && bounds.height > 0) {
+            const margin = Math.max(bounds.width, bounds.height) * 0.1;
+            svg.setAttribute("viewBox", [bounds.x - margin, bounds.y - margin,
+              bounds.width + margin * 2, bounds.height + margin * 2].join(" "));
+          }
+        } finally {
+          measurement.remove();
+        }
+      }
       if (artwork.id.startsWith("charges-")) {
         svg.setAttribute("viewBox", "60 60 80 80");
         svg.style.setProperty("--tincture", "#d7374a");

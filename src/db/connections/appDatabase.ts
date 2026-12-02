@@ -1,4 +1,5 @@
-import { type IDBPDatabase, openDB } from "idb";
+import type { IDBPDatabase } from "idb";
+import { openDatabaseWithUpgrades } from "./upgradeDatabase";
 import { TERRA_LOGGER_APP_DB_NAME } from "./databaseNames";
 
 const TERRA_LOGGER_APP_DB_VERSION = 1;
@@ -15,11 +16,11 @@ export type AppDatabaseStore =
 let appDatabasePromise: Promise<IDBPDatabase<any>> | null = null;
 
 export function initAppDatabase() {
-	appDatabasePromise ??= openDB(
+	appDatabasePromise ??= openDatabaseWithUpgrades(
 		TERRA_LOGGER_APP_DB_NAME,
 		TERRA_LOGGER_APP_DB_VERSION,
 		{
-			upgrade(db) {
+			steps: (db) => [{ version: 1, name: "App settings and migration metadata", run: () => {
 				if (!db.objectStoreNames.contains(appDatabaseStores.appSettings)) {
 					db.createObjectStore(appDatabaseStores.appSettings, {
 						keyPath: "id",
@@ -33,7 +34,8 @@ export function initAppDatabase() {
 						keyPath: "id",
 					});
 				}
-			},
+				return { stores: Array.from(db.objectStoreNames) };
+			} }],
 		},
 	);
 

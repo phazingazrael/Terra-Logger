@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: We're modifying DB, any could be accepted. */
-import { saveDevelopmentalEra, removeDevelopmentalEra, saveMapEra } from "./eras";
-import type { TLDevelopmentalEra, TLMapEra } from "../definitions/History";
+import { saveChronicleEvent, saveDevelopmentalEra, removeDevelopmentalEra, saveMapEra } from "./eras";
+import type { TLChronicleEvent, TLDevelopmentalEra, TLMapEra } from "../definitions/History";
 import type { AtlasMapSave } from "../definitions/Atlas";
 // src/db/client.ts
 import { ensurePersistentNPCFields } from "../components/NPC/persistence/normalize";
@@ -18,6 +18,8 @@ import {
 	queryDataFromStore,
 	updateDataInStore,
 	updateEntityAndEconomies,
+	savePOIOrMilitary,
+	deletePOIOrMilitary,
 } from "./interactions";
 import {
 	addCachedRecord,
@@ -131,6 +133,12 @@ export async function addAndCache(
 		await saveMapEra(prepared.mapId, prepared as TLMapEra, null);
 		return;
 	}
+	if (store === "pointsOfInterest" || store === "military") {
+		if (!activeMapId || prepared.mapId !== activeMapId) throw new Error("Select the entity’s map before creating it.");
+		const saved = await savePOIOrMilitary(store, String(prepared._id), prepared, true);
+		addCachedRecord(activeMapId, store, saved);
+		return;
+	}
 	await addDataToStore(store, prepared);
 	if (activeMapId && prepared.mapId === activeMapId) {
 		addCachedRecord(activeMapId, store, prepared);
@@ -152,7 +160,17 @@ export async function updateAndCache(
 	}
 	if (store === "eras") {
 		if (prepared._id !== key) throw new Error("Era identity does not match the saved record.");
-		await saveMapEra(prepared.mapId, prepared as TLMapEra);
+		await saveMapEra(prepared.mapId, prepared as TLMapEra, undefined, economy?.chronicle);
+		return;
+	}
+	if (store === "chronicleEvents") {
+		if (!activeMapId || prepared.mapId !== activeMapId || prepared._id !== key) {
+			throw new Error("Select the Historical Event's map before editing it.");
+		}
+		const db = await initMapsDatabase();
+		const current = await db.get("chronicleEvents", key) as TLChronicleEvent | undefined;
+		if (!current) throw new Error("The Historical Event no longer exists.");
+		await saveChronicleEvent(activeMapId, prepared as TLChronicleEvent, current);
 		return;
 	}
 	if ((store === "cities" || store === "countries") &&
@@ -163,6 +181,12 @@ export async function updateAndCache(
 			setCachedStore(activeMapId, "countries", refreshed.countries);
 			setCachedMap(activeMapId, refreshed.map);
 		}
+		return;
+	}
+	if (store === "pointsOfInterest" || store === "military") {
+		if (!activeMapId || prepared.mapId !== activeMapId) throw new Error("Select the entity’s map before editing it.");
+		const saved = await savePOIOrMilitary(store, key, prepared);
+		updateCachedRecord(activeMapId, store, saved);
 		return;
 	}
 	await updateDataInStore(store, key, prepared);
@@ -176,6 +200,11 @@ export async function deleteAndCache(
 	key: string,
 	activeMapId: string | null,
 ): Promise<void> {
+	if (store === "pointsOfInterest" || store === "military") {
+		if (!activeMapId) throw new Error("Select the entity’s map before deleting it.");
+		await deletePOIOrMilitary(store, key, activeMapId);
+		return;
+	}
 	if (store === "developmentalEras") {
 		const db = await initMapsDatabase();
 		const era = await db.get(store, key) as TLDevelopmentalEra | undefined;

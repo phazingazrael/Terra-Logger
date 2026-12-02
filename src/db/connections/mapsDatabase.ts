@@ -1,8 +1,13 @@
-import { type IDBPDatabase, openDB } from "idb";
+import type { IDBPDatabase } from "idb";
+import { openDatabaseWithUpgrades } from "./upgradeDatabase";
+import type { MapInf } from "../../definitions/TerraLogger";
+import { synchronizeAtlasEntities, transferEntityNotes } from "../atlasEntities";
+import type { TLMapEra } from "../../definitions/History";
+import { synchronizeLegacyChronicleEvents } from "../chronicle";
 import { migrateNPCsToPersistentEntity } from "../migrations/persistentNPC";
 import { migrateNPCIdentityAndPortrait } from "../migrations/npcIdentityAndPortrait";
 import { migrateNPCAgeAndHistory } from "../migrations/npcAgeAndHistory";
-import { migrateDevelopmentalEras, migrateEras } from "../migrations/eras";
+import { migrateChronicleEvents, migrateDevelopmentalEras, migrateEras } from "../migrations/eras";
 import { migrateEconomy } from "../migrations/economy";
 import {
 	migrateAtlasContentToV3,
@@ -10,9 +15,12 @@ import {
 } from "../migrations/atlasContent";
 import { TERRA_LOGGER_MAPS_DB_NAME } from "./databaseNames";
 
-const TERRA_LOGGER_MAPS_DB_VERSION = 8;
+const TERRA_LOGGER_MAPS_DB_VERSION = 9;
 
 export const mapScopedStores = [
+	"pointsOfInterest",
+	"military",
+	"chronicleEvents",
 	"eras",
 	"developmentalEras",
 	"cities",
@@ -39,14 +47,11 @@ let mapsDatabasePromise: Promise<IDBPDatabase<any>> | null = null;
  */
 export function initMapsDatabase() {
 	mapsDatabasePromise ??= (async () => {
-		const db = await openDB(
+		const db = await openDatabaseWithUpgrades(
 			TERRA_LOGGER_MAPS_DB_NAME,
 			TERRA_LOGGER_MAPS_DB_VERSION,
 			{
-				// Do not open new transactions inside upgrade. Use the provided one.
-				async upgrade(db, oldVersion, newVersion, tx) {
-					console.log("Upgrading DB", oldVersion, "to", newVersion);
-
+				prepare(db, tx) {
 					if (!db.objectStoreNames.contains("maps")) {
 						const mapStore = db.createObjectStore("maps", { keyPath: "id" });
 						mapStore.createIndex("mapIdIndex", "mapId");
@@ -70,39 +75,67 @@ export function initMapsDatabase() {
 							if (!hasMapIdIndex) store.createIndex("mapIdIndex", "mapId");
 						}
 					}
-
-					if (oldVersion < 3) {
-						await migrateAtlasContentToV3(db, tx);
-					}
-
-					if (oldVersion < 4) {
-						await migrateAtlasContentToV4(db, tx);
-					}
-
-					// Database v5 is the first public NPC persistence migration.
-					// All NPC schema work completed during development is intentionally
-					// consolidated here so public v4 databases upgrade directly to v5.
-					if (oldVersion < 5) {
+					return { stores: Array.from(db.objectStoreNames), mapIdIndexesEnsured: true };
+				},
+				steps: (db, tx) => [
+					{ version: 1, name: "Map schema initialization", run: () => ({ schemaPrepared: true }) },
+					{ version: 2, name: "Existing map schema", run: () => ({ separateDataMigration: false }) },
+					{ version: 3, name: "Atlas content conversion", run: () => migrateAtlasContentToV3(db, tx) },
+					{ version: 4, name: "Atlas content enrichment", run: () => migrateAtlasContentToV4(db, tx) },
+					{ version: 5, name: "Persistent NPCs, identity, portraits, age and history", run: async () => {
+						// All unreleased NPC changes belong to the original public v5 upgrade.
 						await migrateNPCsToPersistentEntity(db, tx);
 						await migrateNPCIdentityAndPortrait(db, tx);
 						await migrateNPCAgeAndHistory(db, tx);
-					}
-
-					if (oldVersion < 6) {
-						await migrateEconomy(db, tx);
-					}
-
-					if (oldVersion < 7) {
-						await migrateEras(db, tx);
-					}
-
-					if (oldVersion < 8) {
-						await migrateDevelopmentalEras(db, tx);
-					}
-				},
+					} },
+					{ version: 6, name: "Structured economy", run: () => migrateEconomy(db, tx) },
+					{ version: 7, name: "Historical Era entities", run: () => migrateEras(db, tx) },
+					{ version: 8, name: "Developmental Era entities", run: () => migrateDevelopmentalEras(db, tx) },
+					{ version: 9, name: "Chronicle, POI and Military entities", run: async () => {
+						// Chronicle and POI/Military share the unreleased v9 schema.
+						const maps = await tx.objectStore("maps").getAll() as MapInf[];
+						const entities = [];
+						for (const map of maps) {
+							const result = await synchronizeAtlasEntities(tx, map);
+							entities.push({ mapId: map.mapId, ...result });
+						}
+						const chronicle = await migrateChronicleEvents(db, tx);
+						return { chronicle, entities };
+					} },
+				],
 			},
 		);
 
+		const missingStores = mapDatabaseStores.filter((name) => !db.objectStoreNames.contains(name));
+		if (missingStores.length) {
+			db.close();
+			throw new Error(`This development v9 database predates the complete schema (missing: ${missingStores.join(", ")}). Back up its local data before recreating the development database. No data has been deleted.`);
+		}
+
+		// Finish development-era recoveries before any map cache loads. Note
+		// destinations, references, receipts and source removal commit together.
+		const cleanup = db.transaction(mapDatabaseStores, "readwrite");
+		const cleanupDone = cleanup.done;
+		void cleanupDone.catch(() => {});
+		try {
+			const eras = await cleanup.objectStore("eras").getAll() as TLMapEra[];
+			const mapIds = new Set(eras.filter((era) => "events" in era).map((era) => era.mapId));
+			for (const mapId of mapIds) {
+				await synchronizeLegacyChronicleEvents(cleanup, mapId,
+					eras.filter((era) => era.mapId === mapId));
+			}
+			const maps = await cleanup.objectStore("maps").getAll() as MapInf[];
+			for (const map of maps) {
+				const result = await transferEntityNotes(cleanup, map);
+				if (result.issues.length) console.warn("Entity Note recovery", map.mapId, result.issues);
+			}
+			await cleanupDone;
+		} catch (error) {
+			try { cleanup.abort(); } catch { /* The transaction may already have aborted. */ }
+			await cleanupDone.catch(() => {});
+			db.close();
+			throw Object.assign(new Error("Map entity recovery failed."), { cause: error });
+		}
 		return db;
 	})();
 

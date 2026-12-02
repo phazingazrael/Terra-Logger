@@ -14,14 +14,12 @@ import type { Tag } from "../../definitions/Common";
 import { getImportedNoteKey } from "./utils/mergeMapEntities";
 import type { TLMapInfo } from "../../definitions/TerraLogger";
 import { assignNeutralCityGovernments } from "../NPC/generator/engine/government";
-import { generateNPCPopulation } from "../NPC/population/generatePopulation"
 import {
   addUploadIssue,
   applyImportedEconomy,
   applyImportedGeography,
   restoreSvgEmblems,
   type MapUploadDiagnostics,
-  type MapUploadGenerationOptions,
 } from "./utils";
 
 export type MutateProgress = {
@@ -36,6 +34,10 @@ export type MutateProgress = {
 export type MutateProgressHandler = (progress: MutateProgress) => void;
 
 const assignMapInfo = (tempMap: TLMapInfo, data: MapInfo) => {
+	tempMap.chronicleSource = data.chronicle?.map((event) => {
+		const { i, type, name, start, ...details } = event;
+		return { i, type, name, start, ...structuredClone(details) };
+	});
 	// add map info that doesn't need mutating.
 	tempMap.renderingSource = data.renderingSource
 		? {
@@ -70,7 +72,6 @@ const assignMapInfo = (tempMap: TLMapInfo, data: MapInfo) => {
 };
 
 export type MutateDataOptions = {
-	generation: MapUploadGenerationOptions;
 	diagnostics: MapUploadDiagnostics;
 	prepareEntities?: (map: TLMapInfo) => void;
 };
@@ -98,7 +99,6 @@ const mutateData = async (
 		"SVG",
 		"Geography",
 		"Economy",
-		...(options.generation.generateNPCs ? ["NPC Population"] : []),
 	];
 
 	let completedMutationSteps = 0;
@@ -341,22 +341,8 @@ const mutateData = async (
 		(note) => ensureAtlasContentForEntity("note", note).entity,
 	);
 
-	if (options.generation.generateNPCs) {
-		reportMutationProgress("NPC Population");
-		tempMap.npcs = await generateNPCPopulation(tempMap, {
-			supportingCategoryIds: options.generation.supportingCategoryIds,
-			supportingNPCsPerCategory: options.generation.supportingNPCsPerCategory,
-			onIssue: (issue) => addUploadIssue(options.diagnostics, issue),
-			onCount: (name, amount) => { options.diagnostics.counts[name] = (options.diagnostics.counts[name] ?? 0) + amount; },
-			onProgress: (progress) => {
-				const phaseProgress = progress.total > 0 ? progress.completed / progress.total : 1;
-				onProgress?.({ section: "NPC Population", item: progress.message, completed: progress.completed, total: progress.total, percent: Math.min(70, 58 + Math.round(phaseProgress * 12)), message: progress.message });
-			},
-		});
-	} else {
-		tempMap.npcs = [];
-		options.diagnostics.notes.push("NPC generation was disabled by the user.");
-	}
+	// NPC generation starts only after all base-map transactions have completed.
+	tempMap.npcs = [];
 
 	return tempMap;
 };

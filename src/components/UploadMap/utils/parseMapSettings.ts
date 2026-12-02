@@ -92,13 +92,22 @@ export function parseMapSettings(section: string | undefined): MapInfo["settings
     (wind) => typeof wind === "number" && Number.isFinite(wind) && wind >= 0 && wind <= 360,
   )) throw new Error("Invalid AFMG settings section (1): climate.winds must contain six directions.");
   const military = read("military.units");
+  // https://github.com/Azgaar/Fantasy-Map-Generator/blob/27f484f36a7570ca3698c0758f9a751acc0db92d/src/model/options/options-schema.ts
+  // Retain legacy power or complete modern traits without deriving replacement values.
   if (!Array.isArray(military) || !military.every((value) => {
     const unit = record(value, "military.units entry");
+    const nonNegative = (key: string) =>
+      typeof unit[key] === "number" && Number.isFinite(unit[key]) && unit[key] >= 0;
+    const traits = ["attack", "defense", "speed", "range", "morale"];
+    const hasTraits = traits.some((key) => key in unit);
     return ["icon", "name", "type"].every((key) => typeof unit[key] === "string") &&
-      ["rural", "urban", "crew", "power", "separate"].every((key) =>
-        typeof unit[key] === "number" && Number.isFinite(unit[key]) && unit[key] >= 0) &&
+      ["rural", "urban", "crew", "separate"].every(nonNegative) &&
+      (unit.power === undefined || nonNegative("power")) &&
+      (hasTraits ? traits.every(nonNegative) : nonNegative("power")) &&
       Number(unit.crew) > 0 && Number.isInteger(unit.separate) &&
-      (unit.goods === undefined || (Array.isArray(unit.goods) && unit.goods.every((id) => Number.isInteger(id) && id >= 0)));
+      ["goods", "biomes", "states", "cultures", "religions"].every((key) =>
+        unit[key] === undefined || (Array.isArray(unit[key]) &&
+          unit[key].every((id) => Number.isInteger(id) && id >= 0)));
   })) throw new Error("Invalid AFMG settings section (1): military.units contains invalid units.");
   const year = number("lore.calendar.year");
   if (!Number.isSafeInteger(year)) throw new Error("Invalid AFMG settings section (1): calendar year must be an integer.");
