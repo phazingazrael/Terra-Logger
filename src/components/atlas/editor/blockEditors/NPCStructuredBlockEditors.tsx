@@ -30,7 +30,12 @@ export function NPCCurrentLocationBlockEditor({ context }: { context: AtlasEdito
 	/>;
 }
 
-function chronicleAfter(event: TLChronicleEvent): TLChronicleEdit["after"] {
+type NPCHistoryEditorProps = {
+	block: AtlasBlock;
+	context: AtlasEditorContext;
+};
+
+function chronicleEditAfter(event: TLChronicleEvent): TLChronicleEdit["after"] {
 	return {
 		name: event.name, description: event.description, start: event.start, end: event.end,
 		dateText: event.dateText, tags: event.tags, order: event.order,
@@ -41,7 +46,7 @@ function chronicleAfter(event: TLChronicleEvent): TLChronicleEdit["after"] {
 	};
 }
 
-function formatChronicleDate(event: TLChronicleEvent): string {
+function formatChronicleEventDate(event: TLChronicleEvent): string {
 	const format = (date: typeof event.start) => {
 		const pad = (value: number) => String(value).padStart(2, "0");
 		return `${date.year}${date.month === undefined ? "" : `-${pad(date.month)}`}${date.day === undefined ? "" : `-${pad(date.day)}`}`;
@@ -49,17 +54,84 @@ function formatChronicleDate(event: TLChronicleEvent): string {
 	return `${format(event.start)}${event.end ? ` to ${format(event.end)}` : ""}`;
 }
 
-export function NPCHistoryBlockEditor({ block: _block, context }: { block: AtlasBlock; context: AtlasEditorContext }) {
+function historyCategories(
+	history: readonly NPCHistoryEntry[],
+	events: readonly TLChronicleEvent[],
+): string[] {
+	return Array.from(new Set([
+		...history.flatMap((entry) => entry.category ? [entry.category] : []),
+		...events.flatMap((event) => [event.type, ...event.tags]),
+	])).sort((left, right) => left.localeCompare(right));
+}
+
+function linkedHistoryEvents(
+	events: readonly TLChronicleEvent[],
+	npcId: string,
+	entryId: string,
+): TLChronicleEvent[] {
+	return events.filter((event) => event.npcHistory?.some((link) =>
+		link.npcId === npcId && link.entryId === entryId));
+}
+
+function promotedHistoryEvent(
+	events: readonly TLChronicleEvent[],
+	npcId: string,
+	entryId: string,
+): TLChronicleEvent | undefined {
+	return events.find((event) => event.origin?.kind === "npc-history"
+		&& event.origin.npcId === npcId && event.origin.entryId === entryId);
+}
+
+function createPromotedHistoryEvent(
+	npc: TLNPC,
+	entry: NPCHistoryEntry,
+	events: readonly TLChronicleEvent[],
+): TLChronicleEvent | undefined {
+	const year = entry.year ?? Number.NaN;
+	if (!Number.isSafeInteger(year)) return undefined;
+
+	const now = new Date().toISOString();
+	const id = uuidv7();
+	return {
+		id,
+		_id: id,
+		mapId: npc.mapId,
+		type: "custom",
+		name: entry.title.trim() || "NPC history event",
+		start: { year },
+		description: entry.description,
+		tags: entry.category ? [entry.category] : [],
+		order: Math.max(0, ...events.map((event) => event.order + 1)),
+		references: [{ type: "npc", role: "participant", target: { entityId: npc._id } }],
+		npcHistory: [{ npcId: npc._id, entryId: entry.id }],
+		origin: { kind: "npc-history", npcId: npc._id, entryId: entry.id },
+		createdAt: now,
+		updatedAt: now,
+	};
+}
+
+function returnEventToNPCOnly(event: TLChronicleEvent, npc: TLNPC) {
+	const after = chronicleEditAfter(event);
+	return {
+		before: structuredClone(event),
+		after: {
+			...after,
+			npcHistory: (after.npcHistory ?? []).filter((link) =>
+				link.npcId !== npc._id || link.entryId !== event.origin?.entryId),
+			origin: undefined,
+		},
+		removed: true,
+	};
+}
+
+export function NPCHistoryBlockEditor({ block: _block, context }: NPCHistoryEditorProps) {
 	if (context.sourceType !== "npc") return null;
 	const npc = context.entity as TLNPC;
 	const history = npc.history ?? [];
 	const allEvents = (context.related?.chronicleEvents ?? []).filter((event) =>
 		event.mapId === npc.mapId);
 	const events = allEvents.filter((event) => !event.deleted && !event.source?.deleted);
-	const categories = Array.from(new Set([
-		...history.flatMap((entry) => entry.category ? [entry.category] : []),
-		...events.flatMap((event) => [event.type, ...event.tags]),
-	])).sort((left, right) => left.localeCompare(right));
+	const categories = historyCategories(history, events);
 
 	function setHistory(nextHistory: NPCHistoryEntry[]) {
 		context.onEntityFieldChange({ path: "history", value: nextHistory });
@@ -69,44 +141,18 @@ export function NPCHistoryBlockEditor({ block: _block, context }: { block: Atlas
 		setHistory(history.map((entry) => entry.id === id ? { ...entry, ...changes } : entry));
 	}
 
-	function linkedEvents(entryId: string): TLChronicleEvent[] {
-		return events.filter((event) => event.npcHistory?.some((link) =>
-			link.npcId === npc._id && link.entryId === entryId));
-	}
-
 	function promote(entry: NPCHistoryEntry) {
-		const year = entry.year ?? Number.NaN;
-		if (!Number.isSafeInteger(year)) return;
-		const now = new Date().toISOString();
-		const id = uuidv7();
-		const event: TLChronicleEvent = {
-			id, _id: id, mapId: npc.mapId, type: "custom",
-			name: entry.title.trim() || "NPC history event",
-			start: { year }, description: entry.description,
-			tags: entry.category ? [entry.category] : [],
-			order: Math.max(0, ...events.map((item) => item.order + 1)),
-			references: [{ type: "npc", role: "participant", target: { entityId: npc._id } }],
-			npcHistory: [{ npcId: npc._id, entryId: entry.id }],
-			origin: { kind: "npc-history", npcId: npc._id, entryId: entry.id },
-			createdAt: now, updatedAt: now,
-		};
+		const event = createPromotedHistoryEvent(npc, entry, events);
+		if (!event) return;
 		context.onRelatedUpdate({ action: "create", store: "chronicleEvents", value: event });
 	}
 
 	function returnToHistory(event: TLChronicleEvent) {
-		const after = chronicleAfter(event);
 		context.onRelatedUpdate({
-			action: "update", store: "chronicleEvents", key: event._id,
-			value: {
-				before: structuredClone(event),
-				after: {
-					...after,
-					npcHistory: (after.npcHistory ?? []).filter((link) =>
-						link.npcId !== npc._id || link.entryId !== event.origin?.entryId),
-					origin: undefined,
-				},
-				removed: true,
-			},
+			action: "update",
+			store: "chronicleEvents",
+			key: event._id,
+			value: returnEventToNPCOnly(event, npc),
 		});
 	}
 
@@ -116,9 +162,8 @@ export function NPCHistoryBlockEditor({ block: _block, context }: { block: Atlas
 			appear in the shared Historical Events timeline.
 		</Typography>
 		{history.map((entry, index) => {
-			const links = linkedEvents(entry.id);
-			const promoted = links.find((event) => event.origin?.kind === "npc-history" &&
-				event.origin.npcId === npc._id && event.origin.entryId === entry.id);
+			const links = linkedHistoryEvents(events, npc._id, entry.id);
+			const promoted = promotedHistoryEvent(links, npc._id, entry.id);
 			return <Box key={entry.id} className="atlas-entity-object-card" sx={{ display: "grid", gap: 2 }}>
 				<Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
 					<Typography variant="subtitle2" sx={{ flex: 1 }}>History entry {index + 1}</Typography>
@@ -158,7 +203,7 @@ export function NPCHistoryBlockEditor({ block: _block, context }: { block: Atlas
 			.filter((event) => !event.origin || event.origin.npcId !== npc._id)
 			.map((event) => <Box key={event._id} className="atlas-entity-object-card" sx={{ display: "grid", gap: 0.5 }}>
 				<Typography variant="subtitle2">Historical Event: {event.name}</Typography>
-				<Typography variant="body2">{formatChronicleDate(event)} · {event.type}</Typography>
+				<Typography variant="body2">{formatChronicleEventDate(event)} · {event.type}</Typography>
 				<Typography variant="body2" color="text.secondary">{event.description || "No details recorded."}</Typography>
 			</Box>)}
 	</Stack>;

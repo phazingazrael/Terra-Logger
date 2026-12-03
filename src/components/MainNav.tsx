@@ -40,6 +40,67 @@ type NavigationItem = {
 	activePrefixes?: string[];
 };
 
+const MAP_NAVIGATION_ITEMS: NavigationItem[] = [
+	{
+		label: "Countries",
+		to: "/countries",
+		icon: NotebookIcon,
+		activePrefixes: ["/view_country"],
+	},
+	{
+		label: "Cities",
+		to: "/cities",
+		icon: NotebookIcon,
+		activePrefixes: ["/view_city"],
+	},
+	{
+		label: "Religions",
+		to: "/religions",
+		icon: NotebookIcon,
+		activePrefixes: ["/view_religion"],
+	},
+	{
+		label: "Cultures",
+		to: "/cultures",
+		icon: NotebookIcon,
+		activePrefixes: ["/view_culture"],
+	},
+	{
+		label: "NPCs",
+		to: "/npcs",
+		icon: NotebookIcon,
+		activePrefixes: ["/view_npc"],
+	},
+	{
+		label: "Points of Interest",
+		to: "/pois",
+		icon: NotebookIcon,
+		activePrefixes: ["/view_poi"],
+	},
+	{
+		label: "Military",
+		to: "/military",
+		icon: NotebookIcon,
+		activePrefixes: ["/view_military"],
+	},
+	{
+		label: "Notes",
+		to: "/notes",
+		icon: NotebookIcon,
+		activePrefixes: ["/view_note"],
+	},
+	{
+		label: "History",
+		to: "/eras",
+		icon: NotebookIcon,
+		activePrefixes: [
+			"/view_era",
+			"/view_developmental_era",
+			"/view_historical_event",
+		],
+	},
+];
+
 const NavigationLink = ({ item }: { item: NavigationItem }) => {
 	const theme = useTheme();
 	const Icon = item.icon;
@@ -154,15 +215,9 @@ const MainNav = ({ mapsList }: { mapsList: MapInf[] }): JSX.Element => {
 			<NavigationLink item={{ label: "Home", to: "/", icon: HouseLineIcon }} />
 			{mapLoaded ? (
 				<div className="subMenu">
-					<NavigationLink item={{ label: "Countries", to: "/countries", icon: NotebookIcon, activePrefixes: ["/view_country"] }} />
-					<NavigationLink item={{ label: "Cities", to: "/cities", icon: NotebookIcon, activePrefixes: ["/view_city"] }} />
-					<NavigationLink item={{ label: "Religions", to: "/religions", icon: NotebookIcon, activePrefixes: ["/view_religion"] }} />
-					<NavigationLink item={{ label: "Cultures", to: "/cultures", icon: NotebookIcon, activePrefixes: ["/view_culture"] }} />
-					<NavigationLink item={{ label: "NPCs", to: "/npcs", icon: NotebookIcon, activePrefixes: ["/view_npc"] }} />
-					<NavigationLink item={{ label: "Points of Interest", to: "/pois", icon: NotebookIcon, activePrefixes: ["/view_poi"] }} />
-					<NavigationLink item={{ label: "Military", to: "/military", icon: NotebookIcon, activePrefixes: ["/view_military"] }} />
-					<NavigationLink item={{ label: "Notes", to: "/notes", icon: NotebookIcon, activePrefixes: ["/view_note"] }} />
-					<NavigationLink item={{ label: "History", to: "/eras", icon: NotebookIcon, activePrefixes: ["/view_era", "/view_developmental_era", "/view_historical_event"] }} />
+					{MAP_NAVIGATION_ITEMS.map((item) => (
+						<NavigationLink key={item.to} item={item} />
+					))}
 				</div>
 			) : null}
 			<NavigationLink item={{ label: "Settings", to: "/settings", icon: FadersIcon }} />

@@ -34,6 +34,12 @@ import BookLoader from "../../Util/bookLoader";
 const RANDOM_VALUE = "__random__";
 const UNSPECIFIED_VALUE = "__unspecified__";
 
+type GuidedCatalogs = {
+	ancestries: AncestryDefinition[];
+	genders: GenderDefinition[];
+	professions: NPCProfessionDefinition[];
+};
+
 export type GuidedNPCCreationContext = {
 	mode?: "manual" | "contextual";
 	title?: string;
@@ -95,6 +101,42 @@ function allowedGenders(
 	});
 }
 
+function errorMessage(cause: unknown, fallback: string): string {
+	return cause instanceof Error ? cause.message : fallback;
+}
+
+async function loadGuidedCatalogs(): Promise<GuidedCatalogs> {
+	const [ancestries, genders, professions] = await Promise.all([
+		listAncestryDefinitions(),
+		listGenderDefinitions(),
+		listNPCProfessions(),
+	]);
+
+	return { ancestries, genders, professions };
+}
+
+function selectedCatalogId(value: string): string | undefined {
+	return value === RANDOM_VALUE || value === UNSPECIFIED_VALUE
+		? undefined
+		: value;
+}
+
+function formatProfessionLabel(profession: NPCProfessionDefinition): string {
+	return profession.category === "government"
+		? `Government — ${profession.name}`
+		: profession.name;
+}
+
+function draftAppearanceSummary(draft: GeneratedNPCDraft): string {
+	return [
+		draft.build,
+		draft.skin.tone,
+		draft.eye.color && `${draft.eye.color} eyes`,
+		draft.hair.color && `${draft.hair.color} hair`,
+	]
+		.filter(Boolean)
+		.join(", ") || "Not specified";
+}
 
 type GuidedCreationState = {
 	ancestries: AncestryDefinition[];
@@ -157,19 +199,40 @@ function guidedCreationReducer(
 				error: null,
 			};
 		case "catalogs-loaded":
-			return { ...state, ancestries: action.ancestries, genders: action.genders, professions: action.professions, loadingCatalogs: false };
+			return {
+				...state,
+				ancestries: action.ancestries,
+				genders: action.genders,
+				professions: action.professions,
+				loadingCatalogs: false,
+			};
 		case "catalogs-failed":
 			return { ...state, loadingCatalogs: false, error: action.error };
-		case "set-ancestry": return { ...state, ancestryId: action.value };
-		case "set-gender": return { ...state, genderId: action.value };
-		case "set-profession": return { ...state, professionId: action.value };
-		case "generation-started": return { ...state, generating: true, error: null };
-		case "generation-succeeded": return { ...state, generating: false, draft: action.draft };
-		case "generation-failed": return { ...state, generating: false, draft: null, error: action.error };
-		case "save-started": return { ...state, saving: true, error: null };
-		case "save-finished": return { ...state, saving: false };
-		case "save-failed": return { ...state, saving: false, error: action.error };
-		case "closed": return { ...state, draft: null, error: null };
+		case "set-ancestry":
+			return { ...state, ancestryId: action.value };
+		case "set-gender":
+			return { ...state, genderId: action.value };
+		case "set-profession":
+			return { ...state, professionId: action.value };
+		case "generation-started":
+			return { ...state, generating: true, error: null };
+		case "generation-succeeded":
+			return { ...state, generating: false, draft: action.draft };
+		case "generation-failed":
+			return {
+				...state,
+				generating: false,
+				draft: null,
+				error: action.error,
+			};
+		case "save-started":
+			return { ...state, saving: true, error: null };
+		case "save-finished":
+			return { ...state, saving: false };
+		case "save-failed":
+			return { ...state, saving: false, error: action.error };
+		case "closed":
+			return { ...state, draft: null, error: null };
 	}
 }
 
@@ -181,34 +244,37 @@ export default function GuidedNPCCreationDialog({
 	onSaved,
 }: GuidedNPCCreationDialogProps) {
 	const [state, dispatch] = useReducer(guidedCreationReducer, INITIAL_GUIDED_STATE);
-	const { ancestries, genders, professions, ancestryId, genderId, professionId, draft, loadingCatalogs, generating, saving, error } = state;
+	const {
+		ancestries,
+		genders,
+		professions,
+		ancestryId,
+		genderId,
+		professionId,
+		draft,
+		loadingCatalogs,
+		generating,
+		saving,
+		error,
+	} = state;
 
 	useEffect(() => {
 		if (!open) return;
 		let cancelled = false;
 		dispatch({ type: "open", constraints: context?.initialConstraints });
-		Promise.all([
-			listAncestryDefinitions(),
-			listGenderDefinitions(),
-			listNPCProfessions(),
-		])
-			.then(([nextAncestries, nextGenders, nextProfessions]) => {
+		loadGuidedCatalogs()
+			.then((catalogs) => {
 				if (cancelled) return;
 				dispatch({
 					type: "catalogs-loaded",
-					ancestries: nextAncestries,
-					genders: nextGenders,
-					professions: nextProfessions,
+					...catalogs,
 				});
 			})
 			.catch((cause: unknown) => {
 				if (!cancelled) {
 					dispatch({
 						type: "catalogs-failed",
-						error:
-							cause instanceof Error
-								? cause.message
-								: "Generator catalogs could not be loaded.",
+						error: errorMessage(cause, "Generator catalogs could not be loaded."),
 					});
 				}
 			});
@@ -238,21 +304,24 @@ export default function GuidedNPCCreationDialog({
 	function buildConstraints(): NPCGenerationConstraints {
 		return {
 			...context?.initialConstraints,
-			ancestryId: ancestryId === RANDOM_VALUE ? undefined : ancestryId,
-			genderId: genderId === RANDOM_VALUE ? undefined : genderId,
-			professionId:
-				professionId === RANDOM_VALUE || professionId === UNSPECIFIED_VALUE
-					? undefined
-					: professionId,
+			ancestryId: selectedCatalogId(ancestryId),
+			genderId: selectedCatalogId(genderId),
+			professionId: selectedCatalogId(professionId),
 		};
 	}
 
 	async function generate(): Promise<void> {
 		dispatch({ type: "generation-started" });
 		try {
-			dispatch({ type: "generation-succeeded", draft: await generateNPCDraft({ constraints: buildConstraints() }) });
+			const nextDraft = await generateNPCDraft({
+				constraints: buildConstraints(),
+			});
+			dispatch({ type: "generation-succeeded", draft: nextDraft });
 		} catch (cause) {
-			dispatch({ type: "generation-failed", error: cause instanceof Error ? cause.message : "The NPC could not be generated." });
+			dispatch({
+				type: "generation-failed",
+				error: errorMessage(cause, "The NPC could not be generated."),
+			});
 		}
 	}
 
@@ -270,7 +339,10 @@ export default function GuidedNPCCreationDialog({
 			onSaved?.(npc);
 			onClose();
 		} catch (cause) {
-			dispatch({ type: "save-failed", error: cause instanceof Error ? cause.message : "The NPC could not be saved." });
+			dispatch({
+				type: "save-failed",
+				error: errorMessage(cause, "The NPC could not be saved."),
+			});
 		}
 	}
 
@@ -353,9 +425,7 @@ export default function GuidedNPCCreationDialog({
 									<MenuItem value={UNSPECIFIED_VALUE}>Unspecified</MenuItem>
 									{professions.map((profession) => (
 										<MenuItem key={profession.id} value={profession.id}>
-											{profession.category === "government"
-												? `Government — ${profession.name}`
-												: profession.name}
+											{formatProfessionLabel(profession)}
 										</MenuItem>
 									))}
 								</Select>
@@ -405,15 +475,7 @@ export default function GuidedNPCCreationDialog({
 									{draft.profession.description}
 								</Typography>
 								<Typography variant="body2" sx={{ mt: 1 }}>
-									Appearance:{" "}
-									{[
-										draft.build,
-										draft.skin.tone,
-										draft.eye.color && `${draft.eye.color} eyes`,
-										draft.hair.color && `${draft.hair.color} hair`,
-									]
-										.filter(Boolean)
-										.join(", ") || "Not specified"}
+									Appearance: {draftAppearanceSummary(draft)}
 								</Typography>
 								<Typography variant="body2">
 									Demeanor: {draft.demeanor || "Not specified"}

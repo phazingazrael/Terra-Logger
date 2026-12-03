@@ -21,19 +21,25 @@ const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
 	const [uploadMode, setUploadMode] = useState<MapImportMode>({
 		kind: "create",
 	});
-	const [open, setOpen] = useState(false);
-	const handleOpen = () => setOpen(true);
-	const handleClose = () => setOpen(false);
+	const [isUploadDialogOpen, setUploadDialogOpen] = useState(false);
+
+	function openUploadDialog(): void {
+		setUploadDialogOpen(true);
+	}
+
+	function closeUploadDialog(): void {
+		setUploadDialogOpen(false);
+	}
 
 	const handleImportSummary = async (summary: MapImportSummary) => {
 		setSelectedMaps([]);
-		handleClose();
+		closeUploadDialog();
 		await onImportSummary(summary);
 	};
 
 	const openCreateUpload = () => {
 		setUploadMode({ kind: "create" });
-		handleOpen();
+		openUploadDialog();
 	};
 
 	const openUpdateUpload = () => {
@@ -46,7 +52,7 @@ const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
 			expectedMapId: selectedMaps[0],
 		});
 
-		handleOpen();
+		openUploadDialog();
 	};
 
 	const handleMapSelect = (mapId: string, checked: boolean) => {
@@ -55,7 +61,7 @@ const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
 			: previous.filter((id) => id !== mapId));
 	};
 
-	const handleDeleteMaps = async (
+	const deleteSelectedMaps = async (
 		event: React.MouseEvent<HTMLButtonElement>,
 	) => {
 		event.preventDefault();
@@ -68,10 +74,10 @@ const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
 			await setActive(null);
 		}
 
-		const mapElement = document.getElementById("map");
+		const renderedMap = document.getElementById("map");
 
-		if (mapElement) {
-			mapElement.remove();
+		if (renderedMap) {
+			renderedMap.remove();
 		}
 
 		setSelectedMaps([]);
@@ -94,7 +100,7 @@ const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
 						<Button
 							variant="contained"
 							color="error"
-							onClick={handleDeleteMaps}
+							onClick={deleteSelectedMaps}
 							disabled={selectedMaps.length === 0}
 						>
 							Delete Selected Maps
@@ -115,8 +121,8 @@ const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
 				</Button>
 			</Stack>
 			<Dialog
-				open={open}
-				onClose={handleClose}
+				open={isUploadDialogOpen}
+				onClose={closeUploadDialog}
 				fullWidth
 				maxWidth="lg"
 				className="UploadMap-modal"
@@ -132,7 +138,7 @@ const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
 			>
 				<DialogContent sx={{ p: { xs: 1, sm: 2 }, overflowY: "auto" }}>
 					<Stack direction="row" justifyContent="flex-end" sx={{ mb: 1 }}>
-						<Button onClick={handleClose} disabled={false}>Close</Button>
+						<Button onClick={closeUploadDialog}>Close</Button>
 					</Stack>
 					<UploadMap
 						mode={uploadMode}

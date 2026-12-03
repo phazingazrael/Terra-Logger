@@ -6,10 +6,11 @@ import {
 	Divider,
 } from "@mui/material";
 import { useActive } from "../db/DataContext";
-import type { TLDevelopmentalEra, TLMapEra } from "../definitions/History";
-import type { TLChronicleEvent } from "../definitions/History";
-
-type LabelMap = Record<string, string>;
+import type {
+	TLChronicleEvent,
+	TLDevelopmentalEra,
+	TLMapEra,
+} from "../definitions/History";
 import type {
 	TLCity,
 	TLCountry,
@@ -20,6 +21,8 @@ import type {
 	TLPointOfInterest,
 	TLMilitaryEntity,
 } from "../definitions/TerraLogger";
+
+type LabelMap = Record<string, string>;
 
 /** Breadcrumbs based on the current pathname. */
 function BreadcrumbsNav({
@@ -36,17 +39,17 @@ function BreadcrumbsNav({
 	const { pathname } = useLocation();
 	const segments = pathname.split("/").filter(Boolean);
 
-	const religions = useActive<TLReligion>("religions");
-	const countries = useActive<TLCountry>("countries");
-	const cities = useActive<TLCity>("cities");
-	const notes = useActive<TLNote>("notes");
-	const cultures = useActive<TLCulture>("cultures");
-	const npcs = useActive<TLNPC>("npcs");
-	const pointsOfInterest = useActive<TLPointOfInterest>("pointsOfInterest");
-	const military = useActive<TLMilitaryEntity>("military");
-	const eras = useActive<TLMapEra>("eras");
-	const developmentalEras = useActive<TLDevelopmentalEra>("developmentalEras");
-	const historicalEvents = useActive<TLChronicleEvent>("chronicleEvents");
+	const activeReligions = useActive<TLReligion>("religions");
+	const activeCountries = useActive<TLCountry>("countries");
+	const activeCities = useActive<TLCity>("cities");
+	const activeNotes = useActive<TLNote>("notes");
+	const activeCultures = useActive<TLCulture>("cultures");
+	const activeNPCs = useActive<TLNPC>("npcs");
+	const activePointsOfInterest = useActive<TLPointOfInterest>("pointsOfInterest");
+	const activeMilitary = useActive<TLMilitaryEntity>("military");
+	const activeEras = useActive<TLMapEra>("eras");
+	const activeDevelopmentalEras = useActive<TLDevelopmentalEra>("developmentalEras");
+	const activeHistoricalEvents = useActive<TLChronicleEvent>("chronicleEvents");
 
 	const crumbs = [
 		{ to: rootTo, label: rootLabel },
@@ -66,45 +69,45 @@ function BreadcrumbsNav({
 			if (seg === "view_historical_event") return { to: "/eras?tab=events", label: "Historical Event" };
 			const prevSeg = segments[i - 1];
 			if (prevSeg === "view_developmental_era") {
-				const era = developmentalEras.find((item) => item._id === seg);
+				const era = activeDevelopmentalEras.find((item) => item._id === seg);
 				return { to, label: era?.name ?? "Developmental Era" };
 			}
 			if (prevSeg === "view_era") {
-				const era = eras.find((item) => item._id === seg);
+				const era = activeEras.find((item) => item._id === seg);
 				return { to, label: era?.name ?? "Era" };
 			}
 			if (prevSeg === "view_historical_event") {
-				const event = historicalEvents.find((item) => item._id === seg);
+				const event = activeHistoricalEvents.find((item) => item._id === seg);
 				return { to, label: event?.name ?? "Historical Event" };
 			}
 			if (prevSeg === "view_religion") {
-				const religion = religions.find((r) => r._id === seg);
+				const religion = activeReligions.find((r) => r._id === seg);
 				return { to, label: religion?.name ?? "" };
 			}
 			if (prevSeg === "view_country") {
-				const country = countries.find((c) => c._id === seg);
+				const country = activeCountries.find((c) => c._id === seg);
 				return { to, label: country?.name ?? "" };
 			}
 			if (prevSeg === "view_city") {
-				const city = cities.find((c) => c._id === seg);
+				const city = activeCities.find((c) => c._id === seg);
 				return { to, label: city?.name ?? "" };
 			}
 			if (prevSeg === "view_note") {
-				const note = notes.find((n) => n._id === seg);
+				const note = activeNotes.find((n) => n._id === seg);
 				return { to, label: note?.name ?? "" };
 			}
 			if (prevSeg === "view_culture") {
-				const culture = cultures.find((c) => c._id === seg);
+				const culture = activeCultures.find((c) => c._id === seg);
 				return { to, label: culture?.name ?? "" };
 			}
 			if (prevSeg === "view_poi") {
-				return { to, label: pointsOfInterest.find((entry) => entry._id === seg)?.name ?? "Point of Interest" };
+				return { to, label: activePointsOfInterest.find((entry) => entry._id === seg)?.name ?? "Point of Interest" };
 			}
 			if (prevSeg === "view_military") {
-				return { to, label: military.find((entry) => entry._id === seg)?.name ?? "Military formation" };
+				return { to, label: activeMilitary.find((entry) => entry._id === seg)?.name ?? "Military formation" };
 			}
 			if (prevSeg === "view_npc") {
-				const npc = npcs.find((n) => n._id === seg);
+				const npc = activeNPCs.find((n) => n._id === seg);
 				return { to, label: npc?.name ?? "" };
 			}
 			const label = labelMap?.[seg] ?? seg;
