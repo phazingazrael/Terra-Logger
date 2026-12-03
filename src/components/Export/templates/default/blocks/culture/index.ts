@@ -12,7 +12,6 @@ import { createDefaultDescriptionBlock } from "../universal/description";
 import { defaultFrontmatterBlock } from "../universal/frontmatter";
 import { createDefaultCustomAtlasSectionsBlock } from "../universal/customAtlasSections";
 
-
 export function getDefaultCultureBlocks(): MarkdownBlock[] {
   return [
     defaultFrontmatterBlock,

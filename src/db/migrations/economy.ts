@@ -8,7 +8,10 @@ function migrateEntityEconomy(value: unknown): Record<string, unknown> {
 
   const entity = value as Record<string, unknown>;
   const economy = entity.economy;
-  if (economy != null && (typeof economy !== "object" || Array.isArray(economy))) {
+  if (
+    economy != null &&
+    (typeof economy !== "object" || Array.isArray(economy))
+  ) {
     throw new Error("Expected an economy object.");
   }
 
@@ -51,9 +54,12 @@ export async function migrateEconomy(
         // The async upgrade callback must abort explicitly on validation errors.
         tx.abort();
         throw new Error(
-          "Economy migration failed in " + storeName + " for " +
-          String(cursor.primaryKey) + ": " +
-          (error instanceof Error ? error.message : String(error)),
+          "Economy migration failed in " +
+            storeName +
+            " for " +
+            String(cursor.primaryKey) +
+            ": " +
+            (error instanceof Error ? error.message : String(error)),
         );
       }
 

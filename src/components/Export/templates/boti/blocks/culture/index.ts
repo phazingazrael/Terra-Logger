@@ -4,9 +4,9 @@ import { botiCultureInfoboxBlock } from "./infobox";
 import { botiCultureMainContentBlock } from "./mainContent";
 
 export function getBotiCultureBlocks(): MarkdownBlock[] {
-	return [
-		botiCultureFrontmatterBlock,
-		botiCultureInfoboxBlock,
-		botiCultureMainContentBlock,
-	];
+  return [
+    botiCultureFrontmatterBlock,
+    botiCultureInfoboxBlock,
+    botiCultureMainContentBlock,
+  ];
 }

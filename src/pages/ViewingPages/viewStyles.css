@@ -131,7 +131,13 @@
 .ViewPage.City .atlas-section.tags,
 .ViewPage.Country .atlas-section.header,
 .ViewPage.Country .atlas-section.tags,
-.ViewPage.Country .atlas-editor-preview .atlas-section.header .header.content-grid .population .ViewPage.Culture .atlas-section.header,
+.ViewPage.Country
+  .atlas-editor-preview
+  .atlas-section.header
+  .header.content-grid
+  .population
+  .ViewPage.Culture
+  .atlas-section.header,
 .ViewPage.Culture .atlas-section.population,
 .ViewPage.Culture .atlas-section.tags,
 .ViewPage.Military .atlas-section.header,
@@ -141,8 +147,8 @@
 .ViewPage.Religion .atlas-section.header,
 .ViewPage.Religion .atlas-section.membership,
 .ViewPage.Religion .atlas-section.tags,
-.ViewPage .wiki .atlas-view:not(.content-grid)>.atlas-section,
-.ViewPage .wiki .atlas-view>.atlas-section[data-grid-span="full"] {
+.ViewPage .wiki .atlas-view:not(.content-grid) > .atlas-section,
+.ViewPage .wiki .atlas-view > .atlas-section[data-grid-span="full"] {
   grid-column: 1 / -1;
 }
 
@@ -156,7 +162,9 @@
 .ViewPage.Military .atlas-section.header .atlas-section__header,
 .ViewPage.Military .atlas-section.tags .atlas-section__header,
 /* .ViewPage.Notes .atlas-section.note-legend .atlas-section__header, */
-.ViewPage.Notes .atlas-section.header .atlas-section__header,
+  .ViewPage.Notes
+  .atlas-section.header
+  .atlas-section__header,
 .ViewPage.Notes .atlas-section.tags .atlas-section__header,
 .ViewPage.POI .atlas-section.header .atlas-section__header,
 .ViewPage.POI .atlas-section.tags .atlas-section__header,
@@ -212,7 +220,11 @@
 .ViewPage .journey-segment-number {
   padding: 0.2rem 0.5rem;
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--travel-accent, #6a1b9a) 15%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--travel-accent, #6a1b9a) 15%,
+    transparent
+  );
   border: 1px solid var(--travel-accent, #6a1b9a);
   color: inherit;
   font-size: 0.8rem;
@@ -247,7 +259,10 @@
   margin-top: 0.5rem;
 }
 
-.ViewPage :is(.journey-segment, .travel-route-card) details .journey-segment-details {
+.ViewPage
+  :is(.journey-segment, .travel-route-card)
+  details
+  .journey-segment-details {
   margin-top: 0.35rem;
 }
 
@@ -437,8 +452,6 @@
   width: 100%;
 }
 
-
-
 /* Country Page */
 
 /* Section Widths */
@@ -446,17 +459,12 @@
   width: 100%;
 }
 
-
-
 .ViewPage.Country .atlas-section.header .header.content-grid {
   gap: 10px;
   grid-template-columns: 200px 0.4fr 1fr;
 }
 
-
-
 /* Culture Page */
-
 
 /* header content */
 .ViewPage.Culture .atlas-section.header {
@@ -477,16 +485,12 @@
   margin-bottom: 15px;
 }
 
-
-
 /* Religion Page */
 
 /* Section Widths */
 .ViewPage.Religion .atlas-section.header section {
   width: 100%;
 }
-
-
 
 .tags-grid {
   align-items: stretch;
@@ -539,7 +543,11 @@
   display: block;
 }
 
-.ViewPage.Country .atlas-editor-preview .atlas-section.header .header.content-grid .info {
+.ViewPage.Country
+  .atlas-editor-preview
+  .atlas-section.header
+  .header.content-grid
+  .info {
   grid-column: 2 / -1;
 }
 
@@ -558,7 +566,6 @@
 
 /* npc structured Atlas sections */
 .ViewPage.NPC {
-
   .npc-current-location,
   .npc-relationship-graph,
   .npc-history,
@@ -586,12 +593,12 @@
   gap: 15px;
 }
 
-.ViewPage .wiki .atlas-view>.atlas-section {
+.ViewPage .wiki .atlas-view > .atlas-section {
   min-width: 0;
   position: relative;
 }
 
-.ViewPage .wiki .atlas-view>.atlas-section[data-grid-span="single"] {
+.ViewPage .wiki .atlas-view > .atlas-section[data-grid-span="single"] {
   grid-column: span 1;
 }
 
@@ -640,7 +647,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .ViewPage .wiki .atlas-view>.atlas-section[data-grid-span="wide"] {
+  .ViewPage .wiki .atlas-view > .atlas-section[data-grid-span="wide"] {
     grid-column: span 2;
   }
 }
@@ -656,7 +663,7 @@
     display: none;
   }
 
-  .ViewPage .wiki .atlas-view>.atlas-section {
+  .ViewPage .wiki .atlas-view > .atlas-section {
     grid-column: 1 / -1;
   }
 }

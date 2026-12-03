@@ -40,161 +40,161 @@ import orcFamily from "../names/orc.last.json";
 import type { NamePoolDefinition } from "../../types";
 
 type PoolInput = {
-	slug: string;
-	name: string;
-	description: string;
-	ancestryIds: string[];
-	masculine?: string[];
-	feminine?: string[];
-	neutral?: string[];
-	family?: string[];
-	nicknames?: string[];
+  slug: string;
+  name: string;
+  description: string;
+  ancestryIds: string[];
+  masculine?: string[];
+  feminine?: string[];
+  neutral?: string[];
+  family?: string[];
+  nicknames?: string[];
 };
 
 function pool(input: PoolInput): NamePoolDefinition {
-	return {
-		id: `default:name-pool.${input.slug}`,
-		source: "default",
-		version: 1,
-		enabled: true,
-		name: input.name,
-		description: input.description,
-		ancestryIds: input.ancestryIds,
-		masculineGivenNames: input.masculine ?? [],
-		feminineGivenNames: input.feminine ?? [],
-		neutralGivenNames: input.neutral ?? [],
-		familyNames: input.family ?? [],
-		nicknames: input.nicknames ?? [],
-	};
+  return {
+    id: `default:name-pool.${input.slug}`,
+    source: "default",
+    version: 1,
+    enabled: true,
+    name: input.name,
+    description: input.description,
+    ancestryIds: input.ancestryIds,
+    masculineGivenNames: input.masculine ?? [],
+    feminineGivenNames: input.feminine ?? [],
+    neutralGivenNames: input.neutral ?? [],
+    familyNames: input.family ?? [],
+    nicknames: input.nicknames ?? [],
+  };
 }
 
 export const namePoolDefaults = [
-	pool({
-		slug: "human",
-		name: "Human Names",
-		description:
-			"The bundled Human given-name and family-name lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.human"],
-		masculine: humanMasculine,
-		feminine: humanFeminine,
-		family: humanFamily,
-	}),
-	pool({
-		slug: "dragonkin",
-		name: "Dragonkin Names",
-		description:
-			"The bundled Dragonkin clan, adult-name, and childhood-name lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.dragonkin"],
-		masculine: dragonkinMasculine,
-		feminine: dragonkinFeminine,
-		family: dragonkinFamily,
-		nicknames: dragonkinNicknames,
-	}),
-	pool({
-		slug: "dwarf",
-		name: "Dwarf Names",
-		description:
-			"The bundled Dwarf given-name and family-name lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.dwarf"],
-		masculine: dwarfMasculine,
-		feminine: dwarfFeminine,
-		family: dwarfFamily,
-	}),
-	pool({
-		slug: "elf",
-		name: "Elf Names",
-		description:
-			"The bundled Elf given-name and family-name lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.elf"],
-		masculine: elfMasculine,
-		feminine: elfFeminine,
-		family: elfFamily,
-	}),
-	pool({
-		slug: "gnome",
-		name: "Gnome Names",
-		description:
-			"The bundled Gnome given-name and family-name lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.gnome"],
-		masculine: gnomeMasculine,
-		feminine: gnomeFeminine,
-		family: gnomeFamily,
-	}),
-	pool({
-		slug: "goblin",
-		name: "Goblin Names",
-		description:
-			"The bundled unisex Goblin name list retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.goblin"],
-		neutral: goblinNames,
-	}),
-	pool({
-		slug: "giant",
-		name: "Giant Names",
-		description:
-			"The bundled Giant given-name, family-name, and nickname lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.giant"],
-		masculine: giantMasculine,
-		feminine: giantFeminine,
-		family: giantFamily,
-		nicknames: giantNicknames,
-	}),
-	pool({
-		slug: "halfling",
-		name: "Halfling Names",
-		description:
-			"The bundled Halfling given-name, family-name, and two-part nickname lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.halfling"],
-		masculine: halflingMasculine,
-		feminine: halflingFeminine,
-		family: halflingFamily,
-		nicknames: [...halflingNicknameFirst, ...halflingNicknameSecond],
-	}),
-	pool({
-		slug: "half-elf",
-		name: "Half-Elf Names",
-		description:
-			"The bundled Half-Elf given-name and family-name lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.half-elf"],
-		masculine: halfElfMasculine,
-		feminine: halfElfFeminine,
-		family: halfElfFamily,
-	}),
-	pool({
-		slug: "lizardfolk",
-		name: "Lizardfolk Names",
-		description:
-			"The bundled Lizardfolk given-name and family-name lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.lizardfolk"],
-		masculine: lizardfolkMasculine,
-		feminine: lizardfolkFeminine,
-		family: lizardfolkFamily,
-	}),
-	pool({
-		slug: "orc",
-		name: "Orc Names",
-		description:
-			"The bundled unisex Orc given-name and family-name lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.orc", "default:ancestry.half-orc"],
-		neutral: orcNames,
-		family: orcFamily,
-	}),
-	pool({
-		slug: "demonkin",
-		name: "Demonkin Names",
-		description:
-			"The bundled Demonkin given-name, family-name, and virtue-name lists retained from the original NPC generator.",
-		ancestryIds: ["default:ancestry.demonkin"],
-		masculine: demonkinMasculine,
-		feminine: demonkinFeminine,
-		family: demonkinFamily,
-		nicknames: demonkinNicknames,
-	}),
+  pool({
+    slug: "human",
+    name: "Human Names",
+    description:
+      "The bundled Human given-name and family-name lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.human"],
+    masculine: humanMasculine,
+    feminine: humanFeminine,
+    family: humanFamily,
+  }),
+  pool({
+    slug: "dragonkin",
+    name: "Dragonkin Names",
+    description:
+      "The bundled Dragonkin clan, adult-name, and childhood-name lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.dragonkin"],
+    masculine: dragonkinMasculine,
+    feminine: dragonkinFeminine,
+    family: dragonkinFamily,
+    nicknames: dragonkinNicknames,
+  }),
+  pool({
+    slug: "dwarf",
+    name: "Dwarf Names",
+    description:
+      "The bundled Dwarf given-name and family-name lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.dwarf"],
+    masculine: dwarfMasculine,
+    feminine: dwarfFeminine,
+    family: dwarfFamily,
+  }),
+  pool({
+    slug: "elf",
+    name: "Elf Names",
+    description:
+      "The bundled Elf given-name and family-name lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.elf"],
+    masculine: elfMasculine,
+    feminine: elfFeminine,
+    family: elfFamily,
+  }),
+  pool({
+    slug: "gnome",
+    name: "Gnome Names",
+    description:
+      "The bundled Gnome given-name and family-name lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.gnome"],
+    masculine: gnomeMasculine,
+    feminine: gnomeFeminine,
+    family: gnomeFamily,
+  }),
+  pool({
+    slug: "goblin",
+    name: "Goblin Names",
+    description:
+      "The bundled unisex Goblin name list retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.goblin"],
+    neutral: goblinNames,
+  }),
+  pool({
+    slug: "giant",
+    name: "Giant Names",
+    description:
+      "The bundled Giant given-name, family-name, and nickname lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.giant"],
+    masculine: giantMasculine,
+    feminine: giantFeminine,
+    family: giantFamily,
+    nicknames: giantNicknames,
+  }),
+  pool({
+    slug: "halfling",
+    name: "Halfling Names",
+    description:
+      "The bundled Halfling given-name, family-name, and two-part nickname lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.halfling"],
+    masculine: halflingMasculine,
+    feminine: halflingFeminine,
+    family: halflingFamily,
+    nicknames: [...halflingNicknameFirst, ...halflingNicknameSecond],
+  }),
+  pool({
+    slug: "half-elf",
+    name: "Half-Elf Names",
+    description:
+      "The bundled Half-Elf given-name and family-name lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.half-elf"],
+    masculine: halfElfMasculine,
+    feminine: halfElfFeminine,
+    family: halfElfFamily,
+  }),
+  pool({
+    slug: "lizardfolk",
+    name: "Lizardfolk Names",
+    description:
+      "The bundled Lizardfolk given-name and family-name lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.lizardfolk"],
+    masculine: lizardfolkMasculine,
+    feminine: lizardfolkFeminine,
+    family: lizardfolkFamily,
+  }),
+  pool({
+    slug: "orc",
+    name: "Orc Names",
+    description:
+      "The bundled unisex Orc given-name and family-name lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.orc", "default:ancestry.half-orc"],
+    neutral: orcNames,
+    family: orcFamily,
+  }),
+  pool({
+    slug: "demonkin",
+    name: "Demonkin Names",
+    description:
+      "The bundled Demonkin given-name, family-name, and virtue-name lists retained from the original NPC generator.",
+    ancestryIds: ["default:ancestry.demonkin"],
+    masculine: demonkinMasculine,
+    feminine: demonkinFeminine,
+    family: demonkinFamily,
+    nicknames: demonkinNicknames,
+  }),
 ] as const satisfies readonly NamePoolDefinition[];
 
 export const npcNamePoolDefaultBundle = {
-	generatorType: "npc",
-	sectionId: "npc.name-pools",
-	version: 1,
-	records: namePoolDefaults,
+  generatorType: "npc",
+  sectionId: "npc.name-pools",
+  version: 1,
+  records: namePoolDefaults,
 } as const satisfies DefaultCatalogBundle;

@@ -7,12 +7,12 @@ import { botiMapMilitaryTypesBlock } from "./militaryTypes";
 import { botiMapOptionsBlock } from "./options";
 
 export function getBotiMapBlocks(): MarkdownBlock[] {
-	return [
-		botiMapFrontmatterBlock,
-		botiMapInfoboxBlock,
-		botiMapMainContentBlock,
-		botiMapAzgaarInfoBlock,
-		botiMapOptionsBlock,
-		botiMapMilitaryTypesBlock,
-	];
+  return [
+    botiMapFrontmatterBlock,
+    botiMapInfoboxBlock,
+    botiMapMainContentBlock,
+    botiMapAzgaarInfoBlock,
+    botiMapOptionsBlock,
+    botiMapMilitaryTypesBlock,
+  ];
 }

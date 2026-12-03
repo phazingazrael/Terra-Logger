@@ -6,10 +6,10 @@ import "./bundles";
 let initializationPromise: Promise<DefaultCatalogSeedSummary> | null = null;
 
 export function initializeGeneratorCatalogs(): Promise<DefaultCatalogSeedSummary> {
-	initializationPromise ??= (async () => {
-		await initGeneratorsDatabase();
-		return seedRegisteredDefaultCatalogs();
-	})();
+  initializationPromise ??= (async () => {
+    await initGeneratorsDatabase();
+    return seedRegisteredDefaultCatalogs();
+  })();
 
-	return initializationPromise;
+  return initializationPromise;
 }

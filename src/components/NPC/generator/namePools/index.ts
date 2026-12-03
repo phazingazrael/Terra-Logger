@@ -1,14 +1,14 @@
 export {
-	getActiveNamePoolDefinition,
-	listActiveNamePoolDefinitions,
-	refreshNamePoolCatalog,
+  getActiveNamePoolDefinition,
+  listActiveNamePoolDefinitions,
+  refreshNamePoolCatalog,
 } from "./catalog";
 export { namePoolDefaults, npcNamePoolDefaultBundle } from "./defaults";
 export {
-	isNamePoolDefinition,
-	listNamePoolDefinitions,
+  isNamePoolDefinition,
+  listNamePoolDefinitions,
 } from "./repository";
 export type {
-	NamePoolDefinition,
-	NamePoolDefinitionQuery,
+  NamePoolDefinition,
+  NamePoolDefinitionQuery,
 } from "../../types";

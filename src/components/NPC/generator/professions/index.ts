@@ -1,21 +1,21 @@
 export {
-	getActiveNPCProfession,
-	listActiveNPCProfessions,
-	refreshNPCProfessionCatalog,
+  getActiveNPCProfession,
+  listActiveNPCProfessions,
+  refreshNPCProfessionCatalog,
 } from "./catalog";
 export {
-	createGeneralProfessionDefaults,
-	createGovernmentProfessionDefaults,
-	generalProfessionDefaults,
-	governmentProfessionDefaults,
-	npcProfessionDefaultBundles,
+  createGeneralProfessionDefaults,
+  createGovernmentProfessionDefaults,
+  generalProfessionDefaults,
+  governmentProfessionDefaults,
+  npcProfessionDefaultBundles,
 } from "./defaults";
 export {
-	isNPCProfessionDefinition,
-	listNPCProfessions,
+  isNPCProfessionDefinition,
+  listNPCProfessions,
 } from "./repository";
 export type {
-	NPCProfessionCategory,
-	NPCProfessionDefinition,
-	NPCProfessionQuery,
+  NPCProfessionCategory,
+  NPCProfessionDefinition,
+  NPCProfessionQuery,
 } from "../../types";

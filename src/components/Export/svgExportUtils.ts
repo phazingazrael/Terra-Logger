@@ -65,57 +65,118 @@ export async function createExportIconFiles(
 ): Promise<{ files: FileSpec[]; paths: Record<string, string> }> {
   const files: FileSpec[] = [];
   const paths: Record<string, string> = Object.create(null);
-  const usesEconomy = selected.includes("Cities") || selected.includes("Countries");
-  const usesMilitary = selected.includes("Map") || selected.includes("Countries") || selected.includes("Military");
+  const usesEconomy =
+    selected.includes("Cities") || selected.includes("Countries");
+  const usesMilitary =
+    selected.includes("Map") ||
+    selected.includes("Countries") ||
+    selected.includes("Military");
   const usesPOI = selected.includes("Points of Interest");
   if (!usesEconomy && !usesMilitary && !usesPOI) return { files, paths };
-  const { mapIconImage, readMapIconContext } = await import("../icons/iconLibrary");
+  const { mapIconImage, readMapIconContext } = await import(
+    "../icons/iconLibrary"
+  );
   const { customIcons } = readMapIconContext(data.MapInfo);
   const folder = boti ? "z_Assets/misc/icons/" : "assets/icons/";
-  const requests: Array<{ key: string; reference: string; label: string; name: string; category: string; color?: string }> = [];
-  if (usesEconomy) for (const good of data.MapInfo.economy?.goods ?? []) {
-    if (good.icon) requests.push({ key: `good:${good.id}`, reference: good.icon,
-      label: good.name, name: `good-${good.id}.svg`, category: "Good", color: good.color || "#eeeeee" });
-  }
-  if (usesMilitary) {
-    const references = new Set((data.MapInfo.settings.options.militaryTypes ?? []).map((unit) => unit.icon).filter(Boolean));
-    if (data.Military !== undefined) {
-      for (const unit of data.Military) if (unit.icon) references.add(unit.icon);
-    } else if (selected.includes("Countries")) for (const country of data.Countries) {
-      for (const unit of country.political.military ?? []) if (unit.icon) references.add(unit.icon);
+  const requests: Array<{
+    key: string;
+    reference: string;
+    label: string;
+    name: string;
+    category: string;
+    color?: string;
+  }> = [];
+  if (usesEconomy)
+    for (const good of data.MapInfo.economy?.goods ?? []) {
+      if (good.icon)
+        requests.push({
+          key: `good:${good.id}`,
+          reference: good.icon,
+          label: good.name,
+          name: `good-${good.id}.svg`,
+          category: "Good",
+          color: good.color || "#eeeeee",
+        });
     }
-    for (const [index, reference] of [...references].sort().entries()) requests.push({
-      key: reference, reference,
-      label: data.MapInfo.settings.options.militaryTypes.filter((unit) => unit.icon === reference)
-        .map((unit) => unit.name).join(", ") || reference,
-      name: `military-${index + 1}.svg`, category: "Military",
-    });
+  if (usesMilitary) {
+    const references = new Set(
+      (data.MapInfo.settings.options.militaryTypes ?? [])
+        .map((unit) => unit.icon)
+        .filter(Boolean),
+    );
+    if (data.Military !== undefined) {
+      for (const unit of data.Military)
+        if (unit.icon) references.add(unit.icon);
+    } else if (selected.includes("Countries"))
+      for (const country of data.Countries) {
+        for (const unit of country.political.military ?? [])
+          if (unit.icon) references.add(unit.icon);
+      }
+    for (const [index, reference] of [...references].sort().entries())
+      requests.push({
+        key: reference,
+        reference,
+        label:
+          data.MapInfo.settings.options.militaryTypes
+            .filter((unit) => unit.icon === reference)
+            .map((unit) => unit.name)
+            .join(", ") || reference,
+        name: `military-${index + 1}.svg`,
+        category: "Military",
+      });
   }
-  if (usesPOI) for (const [index, reference] of [...new Set((data.PointsOfInterest ?? []).map((poi) => poi.icon).filter((icon): icon is string => Boolean(icon)))].sort().entries()) {
-    if (!requests.some((request) => request.key === reference)) requests.push({
-      key: reference, reference, label: "Point of Interest", name: `poi-${index + 1}.svg`, category: "Point of Interest",
-    });
-  }
+  if (usesPOI)
+    for (const [index, reference] of [
+      ...new Set(
+        (data.PointsOfInterest ?? [])
+          .map((poi) => poi.icon)
+          .filter((icon): icon is string => Boolean(icon)),
+      ),
+    ]
+      .sort()
+      .entries()) {
+      if (!requests.some((request) => request.key === reference))
+        requests.push({
+          key: reference,
+          reference,
+          label: "Point of Interest",
+          name: `poi-${index + 1}.svg`,
+          category: "Point of Interest",
+        });
+    }
   // Sequential loading bounds SVG parsing and custom-image downloads.
   for (const [index, request] of requests.entries()) {
     try {
       let image = await mapIconImage(request.reference, customIcons);
       if (/^https?:\/\//i.test(image)) {
         const response = await fetch(image);
-        if (!response.ok) throw new Error(`Image request failed (${response.status}).`);
+        if (!response.ok)
+          throw new Error(`Image request failed (${response.status}).`);
         const blob = await response.blob();
-        if (!blob.type.startsWith("image/")) throw new Error("Custom icon response is not an image.");
+        if (!blob.type.startsWith("image/"))
+          throw new Error("Custom icon response is not an image.");
         const bytes = new Uint8Array(await blob.arrayBuffer());
         let binary = "";
-        for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+        for (let offset = 0; offset < bytes.length; offset += 8192)
+          binary += String.fromCharCode(
+            ...bytes.subarray(offset, offset + 8192),
+          );
         image = `data:${blob.type};base64,${btoa(binary)}`;
       }
-      const doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="24" height="24"/>', "image/svg+xml");
+      const doc = new DOMParser().parseFromString(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="24" height="24"/>',
+        "image/svg+xml",
+      );
       const root = doc.documentElement;
       if (request.color) {
         const circle = doc.createElementNS(root.namespaceURI, "circle");
-        circle.setAttribute("cx", "50"); circle.setAttribute("cy", "50"); circle.setAttribute("r", "49");
-        circle.setAttribute("fill", CSS.supports("color", request.color) ? request.color : "#eeeeee");
+        circle.setAttribute("cx", "50");
+        circle.setAttribute("cy", "50");
+        circle.setAttribute("r", "49");
+        circle.setAttribute(
+          "fill",
+          CSS.supports("color", request.color) ? request.color : "#eeeeee",
+        );
         circle.setAttribute("stroke", "#777777");
         root.append(circle);
       }
@@ -123,34 +184,58 @@ export async function createExportIconFiles(
       const size = request.color ? "78" : "100";
       let artwork: Element;
       if (image.startsWith("data:image/svg+xml;charset=utf-8,")) {
-        const source = new DOMParser().parseFromString(decodeURIComponent(image.slice(image.indexOf(",") + 1)), "image/svg+xml");
-        if (source.querySelector("parsererror") || source.documentElement.localName !== "svg") throw new Error("Invalid sanitized SVG icon.");
+        const source = new DOMParser().parseFromString(
+          decodeURIComponent(image.slice(image.indexOf(",") + 1)),
+          "image/svg+xml",
+        );
+        if (
+          source.querySelector("parsererror") ||
+          source.documentElement.localName !== "svg"
+        )
+          throw new Error("Invalid sanitized SVG icon.");
         await fitExportGlyph(source.documentElement);
         artwork = doc.importNode(source.documentElement, true);
       } else {
-        if (!image.startsWith("data:image/")) throw new Error("Custom icon could not be embedded.");
+        if (!image.startsWith("data:image/"))
+          throw new Error("Custom icon could not be embedded.");
         artwork = doc.createElementNS(root.namespaceURI, "image");
         artwork.setAttribute("href", image);
       }
-      artwork.setAttribute("x", inset); artwork.setAttribute("y", inset);
-      artwork.setAttribute("width", size); artwork.setAttribute("height", size);
+      artwork.setAttribute("x", inset);
+      artwork.setAttribute("y", inset);
+      artwork.setAttribute("width", size);
+      artwork.setAttribute("height", size);
       root.append(artwork);
       const path = folder + request.name;
       paths[`icon:${request.key}`] = path;
-      files.push({ path, name: request.name, content: new XMLSerializer().serializeToString(root) });
+      files.push({
+        path,
+        name: request.name,
+        content: new XMLSerializer().serializeToString(root),
+      });
       onIcon?.(request.label, index + 1, requests.length);
     } catch (cause) {
-      throw Object.assign(new Error(`Cannot export icon for ${request.label} (${request.reference}).`), { cause });
+      throw Object.assign(
+        new Error(
+          `Cannot export icon for ${request.label} (${request.reference}).`,
+        ),
+        { cause },
+      );
     }
   }
   if (files.length) {
     const path = boti ? "Guides/06. Icons.md" : "assets/icons/icon-guide.md";
     const context = {
-      data, templateId: boti ? "boti" as const : "default" as const,
-      sourceType: "map" as const, entity: {}, documentPath: path, documentPaths: paths,
+      data,
+      templateId: boti ? ("boti" as const) : ("default" as const),
+      sourceType: "map" as const,
+      entity: {},
+      documentPath: path,
+      documentPaths: paths,
     };
     files.push({
-      path, name: path.split("/").pop() ?? "icon-guide.md",
+      path,
+      name: path.split("/").pop() ?? "icon-guide.md",
       content: [
         "# Exported Icons",
         "",
@@ -162,9 +247,15 @@ export async function createExportIconFiles(
           ? "Embed an icon by its unique filename: `![[good-1.svg|24]]`. Keep filenames unique within the vault."
           : "Icon images use relative asset paths. Keep the exported folder structure when moving documents.",
         "",
-        markdownTable(["Icon", "Name", "Category", "File"], requests.map((request) => [
-          exportIcon(context, request.key, request.label), request.label, request.category, request.name,
-        ])),
+        markdownTable(
+          ["Icon", "Name", "Category", "File"],
+          requests.map((request) => [
+            exportIcon(context, request.key, request.label),
+            request.label,
+            request.category,
+            request.name,
+          ]),
+        ),
       ].join("\n"),
     });
   }
@@ -173,22 +264,34 @@ export async function createExportIconFiles(
 
 /** Text glyphs can extend beyond the library's nominal 100×100 frame. */
 async function fitExportGlyph(svg: Element): Promise<void> {
-  if (svg.children.length !== 1 || svg.firstElementChild?.localName !== "text") return;
+  if (svg.children.length !== 1 || svg.firstElementChild?.localName !== "text")
+    return;
   await document.fonts.ready;
   const measurement = document.importNode(svg, true) as SVGSVGElement;
-  measurement.style.cssText = "position:fixed;left:-10000px;top:0;visibility:hidden;pointer-events:none";
+  measurement.style.cssText =
+    "position:fixed;left:-10000px;top:0;visibility:hidden;pointer-events:none";
   document.body.append(measurement);
   try {
     const bounds = measurement.getBBox();
-    if (![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite) ||
-        bounds.width <= 0 || bounds.height <= 0) {
+    if (
+      ![bounds.x, bounds.y, bounds.width, bounds.height].every(
+        Number.isFinite,
+      ) ||
+      bounds.width <= 0 ||
+      bounds.height <= 0
+    ) {
       throw new Error("Cannot measure exported glyph bounds.");
     }
     const margin = Math.max(bounds.width, bounds.height) * 0.1;
-    svg.setAttribute("viewBox", [
-      bounds.x - margin, bounds.y - margin,
-      bounds.width + margin * 2, bounds.height + margin * 2,
-    ].join(" "));
+    svg.setAttribute(
+      "viewBox",
+      [
+        bounds.x - margin,
+        bounds.y - margin,
+        bounds.width + margin * 2,
+        bounds.height + margin * 2,
+      ].join(" "),
+    );
   } finally {
     measurement.remove();
   }

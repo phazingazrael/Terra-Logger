@@ -105,9 +105,11 @@ const router = createBrowserRouter([
       {
         path: "historical-events",
         lazy: () =>
-          import("./pages/HistoricalEventsPage/HistoricalEventsPage").then((m) => ({
-            Component: m.default,
-          })),
+          import("./pages/HistoricalEventsPage/HistoricalEventsPage").then(
+            (m) => ({
+              Component: m.default,
+            }),
+          ),
       },
       {
         path: "pois",
@@ -159,13 +161,13 @@ const router = createBrowserRouter([
             Component: m.default,
           })),
       },
-		{
-			path: "view_historical_event/:_id",
-			lazy: () =>
-				import("./pages/ViewingPages/historicalEvent").then((m) => ({
-					Component: m.default,
-				})),
-		},
+      {
+        path: "view_historical_event/:_id",
+        lazy: () =>
+          import("./pages/ViewingPages/historicalEvent").then((m) => ({
+            Component: m.default,
+          })),
+      },
       {
         path: "view_military/:_id",
         lazy: () =>

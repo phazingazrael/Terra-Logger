@@ -23,14 +23,18 @@ export const defaultNoteDetailsBlock: MarkdownBlock = {
     if (!legend) return "";
 
     const category = getNoteCategory(context.entity as TLNote);
-    const isTravelNote = category.id === "journey" ||
-      category.id === "route" || category.id.startsWith("route:");
+    const isTravelNote =
+      category.id === "journey" ||
+      category.id === "route" ||
+      category.id.startsWith("route:");
 
     return noteDetailsTemplateBlock.render({
       ...context,
       entity: {
         ...context.entity,
-        noteDetailsLabel: isTravelNote ? `${category.label} Details` : "Note Details",
+        noteDetailsLabel: isTravelNote
+          ? `${category.label} Details`
+          : "Note Details",
         legend,
       },
     });

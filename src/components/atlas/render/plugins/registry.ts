@@ -12,15 +12,15 @@ import { religionBlockPlugins } from "./religionBlocks";
 import { historicalEventBlockPlugins } from "./historicalEventBlocks";
 
 export const atlasBlockPlugins: Record<string, AtlasBlockPlugin> = {
-	...genericBlockPlugins,
-	...eraBlockPlugins,
-	...cityBlockPlugins,
-	...countryBlockPlugins,
-	...cultureBlockPlugins,
-	...religionBlockPlugins,
-	...historicalEventBlockPlugins,
-	...noteBlockPlugins,
-	...poiBlockPlugins,
-	...militaryBlockPlugins,
-	...npcBlockPlugins,
+  ...genericBlockPlugins,
+  ...eraBlockPlugins,
+  ...cityBlockPlugins,
+  ...countryBlockPlugins,
+  ...cultureBlockPlugins,
+  ...religionBlockPlugins,
+  ...historicalEventBlockPlugins,
+  ...noteBlockPlugins,
+  ...poiBlockPlugins,
+  ...militaryBlockPlugins,
+  ...npcBlockPlugins,
 };

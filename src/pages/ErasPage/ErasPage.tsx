@@ -23,7 +23,11 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
-import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link as RouterLink,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { HistoricalEventsPanel } from "../HistoricalEventsPage/HistoricalEventsPage";
 import { useActive, useActiveMap, useDB } from "../../db/DataContext";
 import type {
@@ -65,8 +69,16 @@ function MapErasPage({ map }: { map: MapInf }) {
       ),
     [developmental, cities, countries],
   );
-  const tabNames = ["historical", "developmental", "events", "timeline"] as const;
-  const tab = Math.max(0, tabNames.indexOf(searchParams.get("tab") as typeof tabNames[number]));
+  const tabNames = [
+    "historical",
+    "developmental",
+    "events",
+    "timeline",
+  ] as const;
+  const tab = Math.max(
+    0,
+    tabNames.indexOf(searchParams.get("tab") as (typeof tabNames)[number]),
+  );
   const eras = useMemo(
     () =>
       [...records].sort((a, b) => a.timelineStartYear - b.timelineStartYear),
@@ -148,23 +160,39 @@ function MapErasPage({ map }: { map: MapInf }) {
         className="contentSubBody"
         sx={{ display: "grid", gap: 2, minWidth: 0 }}
       >
-		<Box className="era-tabs-toolbar" sx={{ bgcolor: "background.paper" }}>
-			<Tabs
-				value={tab}
-				onChange={(_, value: number) => {
-					setSearchParams(value === 0 ? {} : { tab: tabNames[value] });
-					setError(null);
-				}}
-				aria-label="Era categories"
-				variant="scrollable"
-				scrollButtons="auto"
-			>
-				<Tab id="historical-eras-tab" aria-controls="historical-eras-panel" label="Historical Eras" />
-				<Tab id="developmental-eras-tab" aria-controls="developmental-eras-panel" label="Developmental Eras" />
-				<Tab id="historical-events-tab" aria-controls="historical-events-panel" label="Historical Events" />
-				<Tab id="era-timeline-tab" aria-controls="era-timeline-panel" label="Timeline" />
-			</Tabs>
-			{tab < 2 ? (
+        <Box className="era-tabs-toolbar" sx={{ bgcolor: "background.paper" }}>
+          <Tabs
+            value={tab}
+            onChange={(_, value: number) => {
+              setSearchParams(value === 0 ? {} : { tab: tabNames[value] });
+              setError(null);
+            }}
+            aria-label="Era categories"
+            variant="scrollable"
+            scrollButtons="auto"
+          >
+            <Tab
+              id="historical-eras-tab"
+              aria-controls="historical-eras-panel"
+              label="Historical Eras"
+            />
+            <Tab
+              id="developmental-eras-tab"
+              aria-controls="developmental-eras-panel"
+              label="Developmental Eras"
+            />
+            <Tab
+              id="historical-events-tab"
+              aria-controls="historical-events-panel"
+              label="Historical Events"
+            />
+            <Tab
+              id="era-timeline-tab"
+              aria-controls="era-timeline-panel"
+              label="Timeline"
+            />
+          </Tabs>
+          {tab < 2 ? (
             <Button
               variant="contained"
               className="addEntityButton"
@@ -315,7 +343,10 @@ function MapErasPage({ map }: { map: MapInf }) {
               historical={eras}
               developmental={developmental}
               events={chronicleEvents.filter(
-                (event) => event.mapId === map.mapId && !event.deleted && !event.source?.deleted,
+                (event) =>
+                  event.mapId === map.mapId &&
+                  !event.deleted &&
+                  !event.source?.deleted,
               )}
             />
           </Box>
@@ -574,8 +605,9 @@ function eraTimelineGraph(
   const laneBranches = branches
     .filter((branch) => branch.kind !== "historical")
     .sort(
-    (a, b) => a.start - b.start || a.end - b.end || a.key.localeCompare(b.key),
-  );
+      (a, b) =>
+        a.start - b.start || a.end - b.end || a.key.localeCompare(b.key),
+    );
   for (const branch of laneBranches) {
     const free = laneEnds.findIndex((end) => end < branch.start);
     branch.lane = free < 0 ? laneEnds.length : free;
@@ -625,7 +657,11 @@ function eraTimelineGraph(
       priority[a.kind] - priority[b.kind] ||
       a.key.localeCompare(b.key),
   );
-  return { branches: [...historicalBranches, ...branches], events, lanes: laneEnds.length };
+  return {
+    branches: [...historicalBranches, ...branches],
+    events,
+    lanes: laneEnds.length,
+  };
 }
 
 function CombinedEraTimeline({
@@ -639,15 +675,18 @@ function CombinedEraTimeline({
 }) {
   const theme = useTheme();
   const branchColors = useMemo(() => {
-    const palette = theme.palette.mode === "dark"
-      ? ["#90caf9", "#80cbc4", "#ce93d8", "#ffcc80", "#a5d6a7", "#f48fb1"]
-      : ["#1565c0", "#00897b", "#7b1fa2", "#ef6c00", "#2e7d32", "#c2185b"];
+    const palette =
+      theme.palette.mode === "dark"
+        ? ["#90caf9", "#80cbc4", "#ce93d8", "#ffcc80", "#a5d6a7", "#f48fb1"]
+        : ["#1565c0", "#00897b", "#7b1fa2", "#ef6c00", "#2e7d32", "#c2185b"];
     const keys = [
       ...historical.map((era) => `historical:${era._id}`),
       ...developmental.map((era) => `developmental:${era._id}`),
       ...chronicleEvents.map((event) => `event:${event._id}`),
     ].sort();
-    return new Map(keys.map((key, index) => [key, palette[index % palette.length]]));
+    return new Map(
+      keys.map((key, index) => [key, palette[index % palette.length]]),
+    );
   }, [chronicleEvents, developmental, historical, theme.palette.mode]);
   const [page, setPage] = useState(0);
   const [hoveredBranch, setHoveredBranch] = useState<string | null>(null);
@@ -682,10 +721,20 @@ function CombinedEraTimeline({
         chronicleEvents.filter((event) => !hiddenEventTypes.has(event.type)),
         currentYear,
       ),
-    [chronicleEvents, currentYear, hiddenEventTypes, historical, showDevelopmental, showHistorical, visiblePeriods],
+    [
+      chronicleEvents,
+      currentYear,
+      hiddenEventTypes,
+      historical,
+      showDevelopmental,
+      showHistorical,
+      visiblePeriods,
+    ],
   );
   if (!events.length)
-    return <Typography>No timeline entries match the selected filters.</Typography>;
+    return (
+      <Typography>No timeline entries match the selected filters.</Typography>
+    );
   const branchByKey = new Map(branches.map((branch) => [branch.key, branch]));
   const requestedBranch = hoveredBranch ?? focusedBranch;
   const highlightedBranch =
@@ -703,7 +752,8 @@ function CombinedEraTimeline({
   const positions = new Map(events.map((event, index) => [event.key, index]));
   const x = (lane: number) => 44 + lane * 24;
   const color = (branch: EraBranch) =>
-    branchColors.get(`${branch.kind}:${branch.eraId}`) ?? theme.palette.primary.main;
+    branchColors.get(`${branch.kind}:${branch.eraId}`) ??
+    theme.palette.primary.main;
   return (
     <Box sx={{ display: "grid", gap: 1.5, minWidth: 0 }}>
       <Typography color="text.secondary">
@@ -712,7 +762,8 @@ function CombinedEraTimeline({
         secondary branches from their start to their end, or the present when
         ongoing. Unassigned periods do not imply worldwide adoption. Identical
         dated developmental periods share a branch; each page shows up to 20
-        complete developmental branches. Spacing is not proportional to elapsed years.
+        complete developmental branches. Spacing is not proportional to elapsed
+        years.
       </Typography>
       <Box
         sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}
@@ -787,17 +838,18 @@ function CombinedEraTimeline({
           minWidth: 0,
         }}
       >
-        <Box
-          component="ol"
-          sx={{ listStyle: "none", m: 0, p: 0, minWidth: 0 }}
-        >
+        <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0, minWidth: 0 }}>
           {events.map((event, index) => {
             const branch = event.branchKey
               ? branchByKey.get(event.branchKey)
               : undefined;
             const stroke = branch ? color(branch) : theme.palette.primary.main;
-            const historicalLine = branches.find((line) =>
-              line.kind === "historical" && event.year >= line.start && event.year <= line.end);
+            const historicalLine = branches.find(
+              (line) =>
+                line.kind === "historical" &&
+                event.year >= line.start &&
+                event.year <= line.end,
+            );
             const activeLanes = branches
               .filter((line) => {
                 if (line.kind === "historical") return false;
@@ -808,7 +860,9 @@ function CombinedEraTimeline({
               .map((line) => line.lane);
             const rowGraphWidth = Math.max(
               40,
-              ...(activeLanes.length ? activeLanes.map((lane) => x(lane) + 24) : []),
+              ...(activeLanes.length
+                ? activeLanes.map((lane) => x(lane) + 24)
+                : []),
             );
             return (
               <Box
@@ -857,7 +911,9 @@ function CombinedEraTimeline({
                         }}
                       />
                     ))}
-                  {branch && branch.kind !== "historical" && event.kind === "start" ? (
+                  {branch &&
+                  branch.kind !== "historical" &&
+                  event.kind === "start" ? (
                     <Box
                       data-era-branch={branch.key}
                       sx={{
@@ -901,11 +957,19 @@ function CombinedEraTimeline({
                       />
                     ) : null}
                     <circle
-                      data-era-branch={branch?.key ?? historicalLine?.key ?? "historical"}
+                      data-era-branch={
+                        branch?.key ?? historicalLine?.key ?? "historical"
+                      }
                       pointerEvents="all"
-                      opacity={opacity(branch?.key ?? historicalLine?.key ?? "historical")}
+                      opacity={opacity(
+                        branch?.key ?? historicalLine?.key ?? "historical",
+                      )}
                       cx={
-                        branch && branch.kind !== "historical" && event.kind === "start" ? x(branch.lane) : 16
+                        branch &&
+                        branch.kind !== "historical" &&
+                        event.kind === "start"
+                          ? x(branch.lane)
+                          : 16
                       }
                       cy="28"
                       r="5"
@@ -916,7 +980,9 @@ function CombinedEraTimeline({
                   </svg>
                 </Box>
                 <Paper
-                  data-era-branch={branch?.key ?? historicalLine?.key ?? "historical"}
+                  data-era-branch={
+                    branch?.key ?? historicalLine?.key ?? "historical"
+                  }
                   variant="outlined"
                   sx={{
                     p: 1.5,
@@ -927,7 +993,8 @@ function CombinedEraTimeline({
                       branch && !branch.active ? 0.65 : 1,
                     ),
                     boxShadow:
-                      highlightedBranch === (branch?.key ?? historicalLine?.key ?? "historical")
+                      highlightedBranch ===
+                      (branch?.key ?? historicalLine?.key ?? "historical")
                         ? `0 0 0 1px ${stroke}`
                         : undefined,
                   }}

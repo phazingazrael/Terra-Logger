@@ -45,8 +45,8 @@ export type AtlasReferenceSerializerId =
   | "cityCultureRef"
   | "countryCultureRef"
   | "religionCultureRef"
-	| "religionCenterRef"
-	| "npcDisplayReference";
+  | "religionCenterRef"
+  | "npcDisplayReference";
 
 export type AtlasEntityFieldCatalogId =
   | "npcAncestry"

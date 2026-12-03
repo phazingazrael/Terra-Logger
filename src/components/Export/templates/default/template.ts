@@ -1,5 +1,8 @@
 import { getDefaultEraBlocks } from "./blocks/era";
-import { getDevelopmentalEraBlocks, getHistoricalEventBlocks } from "../../builder/eraMarkdown";
+import {
+  getDevelopmentalEraBlocks,
+  getHistoricalEventBlocks,
+} from "../../builder/eraMarkdown";
 import type {
   ExportSourceType,
   MarkdownBlock,
@@ -45,12 +48,8 @@ export const defaultTemplate: MarkdownDocumentTemplate = {
       case "npc":
         return getDefaultNPCBlocks();
 
-
       default:
-        return [
-          defaultFrontmatterBlock,
-          createDefaultTitleBlock("Title"),
-        ];
+        return [defaultFrontmatterBlock, createDefaultTitleBlock("Title")];
     }
   },
 };

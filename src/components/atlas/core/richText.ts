@@ -13,23 +13,23 @@ export type AtlasRichTextInlineNode = AtlasRichTextTextNode;
 
 export type AtlasRichTextBlockNode =
   | {
-    type: "paragraph";
-    content?: AtlasRichTextInlineNode[];
-  }
-  | {
-    type: "heading";
-    attrs?: {
-      level?: number;
-    };
-    content?: AtlasRichTextInlineNode[];
-  }
-  | {
-    type: "bulletList" | "orderedList";
-    content?: Array<{
-      type: "listItem";
+      type: "paragraph";
       content?: AtlasRichTextInlineNode[];
-    }>;
-  };
+    }
+  | {
+      type: "heading";
+      attrs?: {
+        level?: number;
+      };
+      content?: AtlasRichTextInlineNode[];
+    }
+  | {
+      type: "bulletList" | "orderedList";
+      content?: Array<{
+        type: "listItem";
+        content?: AtlasRichTextInlineNode[];
+      }>;
+    };
 
 export type AtlasRichTextDoc = {
   type: "doc";
@@ -45,11 +45,11 @@ export function createRichTextJson(text = ""): string {
       type: "paragraph",
       content: paragraph
         ? [
-          {
-            type: "text",
-            text: paragraph,
-          },
-        ]
+            {
+              type: "text",
+              text: paragraph,
+            },
+          ]
         : [],
     })),
   };
@@ -129,11 +129,11 @@ export function htmlToRichTextJson(html: string): string {
       content.length > 0
         ? content
         : [
-          {
-            type: "paragraph",
-            content: [],
-          },
-        ],
+            {
+              type: "paragraph",
+              content: [],
+            },
+          ],
   };
 
   return JSON.stringify(doc);
@@ -268,7 +268,9 @@ function normalizeMarks(value: unknown): AtlasRichTextMark[] | undefined {
   return marks.length > 0 ? marks : undefined;
 }
 
-function isRichTextMarkType(value: unknown): value is AtlasRichTextMark["type"] {
+function isRichTextMarkType(
+  value: unknown,
+): value is AtlasRichTextMark["type"] {
   return (
     value === "bold" ||
     value === "italic" ||
@@ -310,9 +312,9 @@ function blockToHtml(block: AtlasRichTextBlockNode): string {
 function listItemsToHtml(
   items:
     | Array<{
-      type: "listItem";
-      content?: AtlasRichTextInlineNode[];
-    }>
+        type: "listItem";
+        content?: AtlasRichTextInlineNode[];
+      }>
     | undefined,
 ): string {
   return (
@@ -403,7 +405,10 @@ function convertDomNodeToBlocks(node: ChildNode): AtlasRichTextBlockNode[] {
   }
 
   if (tagName === "ul" || tagName === "ol") {
-    const items: Array<{ type: "listItem"; content?: AtlasRichTextInlineNode[] }> = [];
+    const items: Array<{
+      type: "listItem";
+      content?: AtlasRichTextInlineNode[];
+    }> = [];
 
     for (const child of Array.from(node.children)) {
       if (child.tagName.toLowerCase() !== "li") continue;
@@ -629,7 +634,9 @@ function inlineContentToPlainText(
 function plainTextToHtml(value: string): string {
   return value
     .split(/\n{2,}/g)
-    .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`)
+    .map(
+      (paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`,
+    )
     .join("");
 }
 
@@ -642,11 +649,11 @@ function plainTextToBlocks(text: string): AtlasRichTextBlockNode[] {
     type: "paragraph",
     content: paragraph
       ? [
-        {
-          type: "text",
-          text: paragraph,
-        },
-      ]
+          {
+            type: "text",
+            text: paragraph,
+          },
+        ]
       : [],
   }));
 }
@@ -655,7 +662,10 @@ function stripHtmlToPlainText(value: string): string {
   if (!looksLikeHtml(value)) return value;
 
   if (typeof DOMParser === "undefined") {
-    return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    return value
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   const parser = new DOMParser();
@@ -670,9 +680,7 @@ function looksLikeHtml(value: string): boolean {
 
 function looksLikeRichTextJson(value: string): boolean {
   return (
-    value.startsWith("{") &&
-    value.includes('"type"') &&
-    value.includes('"doc"')
+    value.startsWith("{") && value.includes('"type"') && value.includes('"doc"')
   );
 }
 

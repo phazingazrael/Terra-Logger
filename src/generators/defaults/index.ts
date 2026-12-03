@@ -1,15 +1,15 @@
 export { initializeGeneratorCatalogs } from "./bootstrap";
 export {
-	DefaultCatalogBundleRegistry,
-	defaultCatalogBundleRegistry,
+  DefaultCatalogBundleRegistry,
+  defaultCatalogBundleRegistry,
 } from "./registry";
 export {
-	seedDefaultCatalogBundle,
-	seedRegisteredDefaultCatalogs,
+  seedDefaultCatalogBundle,
+  seedRegisteredDefaultCatalogs,
 } from "./seeder";
 export type {
-	DefaultCatalogBundle,
-	DefaultCatalogSeedCounts,
-	DefaultCatalogSeedResult,
-	DefaultCatalogSeedSummary,
+  DefaultCatalogBundle,
+  DefaultCatalogSeedCounts,
+  DefaultCatalogSeedResult,
+  DefaultCatalogSeedSummary,
 } from "./types";

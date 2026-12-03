@@ -2,7 +2,7 @@ import { createMustacheMarkdownBlock } from "../../../../builder/mustacheBlock";
 
 const template = [
   "---",
-  "BANNER: \"[[City-Banner.jpg|150]]\"",
+  'BANNER: "[[City-Banner.jpg|150]]"',
   "Name: {{name}}",
   "Aliases: {{name}}",
   "Capital: {{#capital}}Yes{{/capital}}{{^capital}}No{{/capital}}",
@@ -25,7 +25,7 @@ const template = [
   "Type: {{type}}",
   "tags:",
   "{{#tags}}",
-  "  - \"{{Name}}\"",
+  '  - "{{Name}}"',
   "{{/tags}}",
   "---",
 ].join("\n");

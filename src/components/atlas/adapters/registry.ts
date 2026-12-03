@@ -1,4 +1,8 @@
-import type { AtlasAdapter, AtlasEntityBySource, AtlasSourceType } from "../../../definitions/Atlas";
+import type {
+  AtlasAdapter,
+  AtlasEntityBySource,
+  AtlasSourceType,
+} from "../../../definitions/Atlas";
 import { cityAdapter } from "./cityAdapter";
 import { countryAdapter } from "./countryAdapter";
 import { cultureAdapter } from "./cultureAdapter";
@@ -21,10 +25,12 @@ export const atlasAdapters = {
   npc: npcAdapter,
   era: eraAdapter,
   developmentalEra: developmentalEraAdapter,
-	historicalEvent: historicalEventAdapter,
+  historicalEvent: historicalEventAdapter,
 } satisfies { [K in AtlasSourceType]: AtlasAdapter<K> };
 
-export function getAtlasAdapter<TSource extends AtlasSourceType>(sourceType: TSource): AtlasAdapter<TSource> {
+export function getAtlasAdapter<TSource extends AtlasSourceType>(
+  sourceType: TSource,
+): AtlasAdapter<TSource> {
   return atlasAdapters[sourceType] as unknown as AtlasAdapter<TSource>;
 }
 

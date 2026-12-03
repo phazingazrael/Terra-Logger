@@ -40,8 +40,12 @@
   left: 0;
   top: 0;
   opacity: 0.6;
-  -webkit-transition: all 0.12s, border-color 0.08s;
-  transition: all 0.12s, border-color 0.08s;
+  -webkit-transition:
+    all 0.12s,
+    border-color 0.08s;
+  transition:
+    all 0.12s,
+    border-color 0.08s;
 }
 
 .MobileLayout input[type="checkbox"]:checked + label:before {

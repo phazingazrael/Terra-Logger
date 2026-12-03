@@ -1,7 +1,19 @@
-import type { AncestryDefinition, NPCProfessionDefinition } from "../components/NPC/types";
+import type {
+  AncestryDefinition,
+  NPCProfessionDefinition,
+} from "../components/NPC/types";
 import type { TLChronicleEvent, TLDevelopmentalEra, TLMapEra } from "./History";
-import type { TLCity, TLCountry, TLCulture, TLNote, TLReligion, MapInf, TLNPC, TLPointOfInterest, TLMilitaryEntity } from "./TerraLogger";
-
+import type {
+  TLCity,
+  TLCountry,
+  TLCulture,
+  TLNote,
+  TLReligion,
+  MapInf,
+  TLNPC,
+  TLPointOfInterest,
+  TLMilitaryEntity,
+} from "./TerraLogger";
 
 /**
  * DataSets is an object that contains all the data that we need to render the markdown files.
@@ -15,8 +27,14 @@ import type { TLCity, TLCountry, TLCulture, TLNote, TLReligion, MapInf, TLNPC, T
  */
 export type DataSets = {
   ReferenceCatalogs?: {
-    ancestries: Pick<AncestryDefinition, "id" | "name" | "description" | "rarity">[];
-    professions: Pick<NPCProfessionDefinition, "id" | "name" | "description" | "category" | "governmentCategory">[];
+    ancestries: Pick<
+      AncestryDefinition,
+      "id" | "name" | "description" | "rarity"
+    >[];
+    professions: Pick<
+      NPCProfessionDefinition,
+      "id" | "name" | "description" | "category" | "governmentCategory"
+    >[];
   };
   MapInfo: MapInf;
   Cities: TLCity[];
@@ -136,7 +154,9 @@ export type FileSpec = {
  */
 export type RenderOptions = {
   mapInfoFilename?: string; // default: "map info.md"
-  filenameFields?: Partial<Record<keyof Omit<DataSets, "MapInfo" | "ReferenceCatalogs">, string[]>>; // default: see above
+  filenameFields?: Partial<
+    Record<keyof Omit<DataSets, "MapInfo" | "ReferenceCatalogs">, string[]>
+  >; // default: see above
   extension?: string; // default: ".md"
   css?: string;
   templateName?: string;

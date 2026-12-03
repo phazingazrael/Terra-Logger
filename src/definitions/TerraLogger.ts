@@ -1,4 +1,7 @@
-import type { TLDevelopmentSummary, TLMapHistoryConfiguration } from "./History";
+import type {
+  TLDevelopmentSummary,
+  TLMapHistoryConfiguration,
+} from "./History";
 // src/definitions/TerraLogger.ts //
 /* eslint-disable @typescript-eslint/no-unused-vars */
 // visual effects only for eslint-disable //
@@ -205,7 +208,10 @@ export type TLEntityNoteReceipt = {
   writtenTags: Tag[];
   baseline: { name: string; legend: string; tags: Tag[] };
   contentIdMap: Record<string, string>;
-  contentSnapshots?: Record<string, { source: AtlasSection; written: AtlasSection }>;
+  contentSnapshots?: Record<
+    string,
+    { source: AtlasSection; written: AtlasSection }
+  >;
 };
 
 export type TLEntityDeletion = {
@@ -239,9 +245,16 @@ export type TLPointOfInterest = {
   icon?: string;
   location?: { cell?: number; x?: number; y?: number };
   marker?: {
-    type?: string; pin?: string; size?: number;
-    dx?: number; dy?: number; px?: number;
-    fill?: string; stroke?: string; lock?: boolean; pinned?: boolean;
+    type?: string;
+    pin?: string;
+    size?: number;
+    dx?: number;
+    dy?: number;
+    px?: number;
+    fill?: string;
+    stroke?: string;
+    lock?: boolean;
+    pinned?: boolean;
   };
   source?: TLEntityImportSource & { markerId?: number; labelId?: number };
   createdAt: string;
@@ -385,7 +398,7 @@ export type TLCountry = {
   coaSVG: string;
   color: string;
   content?: AtlasContent;
-  culture: { _id: string; id: string; };
+  culture: { _id: string; id: string };
   description: string;
   economy: {
     description: string;
@@ -398,7 +411,7 @@ export type TLCountry = {
     pollTax?: number;
     finance?: TLStateFinance;
   };
-  history: { details: string; events: string[]; };
+  history: { details: string; events: string[] };
   id: number;
   languages: string[];
   location: string;
@@ -406,15 +419,23 @@ export type TLCountry = {
   name: string;
   nameFull: string;
   planetPlane?: string;
-  political: { diplomacy: TLDiplomacy[]; form: string; formName: string; leaders: string[]; military: TLMilitary[]; neighbors: TLNeighbor[]; ruler: string[]; };
-  population: { total: string; rural: string; urban: string; };
+  political: {
+    diplomacy: TLDiplomacy[];
+    form: string;
+    formName: string;
+    leaders: string[];
+    military: TLMilitary[];
+    neighbors: TLNeighbor[];
+    ruler: string[];
+  };
+  population: { total: string; rural: string; urban: string };
   pronounced?: string;
   religions?: string[];
   tags: Tag[];
   terrain?: string;
   theme?: string;
   type: string;
-  warCampaigns: { title: string; start: number; end: number; }[];
+  warCampaigns: { title: string; start: number; end: number }[];
 };
 
 export type NPCCatalogRecordSnapshot = {
@@ -429,7 +450,14 @@ export type NPCDisplayReference = {
   name: string;
 };
 
-export type NPCEntityType = "country" | "city" | "culture" | "religion" | "military" | "poi" | "npc";
+export type NPCEntityType =
+  | "country"
+  | "city"
+  | "culture"
+  | "religion"
+  | "military"
+  | "poi"
+  | "npc";
 
 export type NPCRelationship = {
   id: string;
@@ -458,11 +486,11 @@ export type NPCPortrait =
   | { kind: "placeholder" }
   | { kind: "url"; value: string }
   | {
-    kind: "uploaded";
-    data: string;
-    mimeType: string;
-    originalFileName?: string;
-  };
+      kind: "uploaded";
+      data: string;
+      mimeType: string;
+      originalFileName?: string;
+    };
 
 export type NPCGenerationTrace = {
   generator: "terra-logger/npc";
@@ -470,7 +498,12 @@ export type NPCGenerationTrace = {
   generatedAt: string;
   mode: "manual" | "contextual" | "map-population" | "migration";
   constraints?: Record<string, string>;
-  militaryCommand?: { entityType: "country" | "city" | "military"; entityId: string; role: string; slot: number };
+  militaryCommand?: {
+    entityType: "country" | "city" | "military";
+    entityId: string;
+    role: string;
+    slot: number;
+  };
   catalogs: {
     ancestry?: NPCCatalogRecordSnapshot;
     gender?: NPCCatalogRecordSnapshot;
@@ -530,7 +563,6 @@ export type TLNPC = {
   createdAt: string;
   updatedAt: string;
 };
-
 
 // Independent Terra-Logger records; older saved maps retain list-based icon pools.
 export type TLBiome = {
@@ -660,7 +692,7 @@ export interface TLMapInfo {
       eraShort: string;
       militaryTypes: TLMilitaryType[];
       customIcons?: TLCustomIcon[];
-    nameMode?: "semantic" | "chain" | "pick";
+      nameMode?: "semantic" | "chain" | "pick";
     };
     hideLabels: number;
     stylePreset: string;
@@ -721,7 +753,7 @@ export interface MapInf {
       eraShort: string;
       militaryTypes: TLMilitaryType[];
       customIcons?: TLCustomIcon[];
-    nameMode?: "semantic" | "chain" | "pick";
+      nameMode?: "semantic" | "chain" | "pick";
     };
     hideLabels: number;
     stylePreset: string;
@@ -758,9 +790,7 @@ export interface SettingsOpts {
   }[];
 }
 
-export type TLGoodReference =
-  | { goodId: number }
-  | { name: string };
+export type TLGoodReference = { goodId: number } | { name: string };
 
 export type TLTradeEntry =
   | {
@@ -775,14 +805,25 @@ export type TLTradeEntry =
       units?: number;
     };
 
-export type TLDemandCategory = "food" | "utilities" | "construction" | "military" | "luxury";
+export type TLDemandCategory =
+  | "food"
+  | "utilities"
+  | "construction"
+  | "military"
+  | "luxury";
 
 export type TLStateFinance = {
   marketFee: number;
   adjustments: { name: string; value: number }[];
-  budget: Record<"court" | "administration" | "infrastructure" | "military" | "corruption", number>;
+  budget: Record<
+    "court" | "administration" | "infrastructure" | "military" | "corruption",
+    number
+  >;
   collected: number;
-  spent: Record<"court" | "administration" | "infrastructure" | "military", number>;
+  spent: Record<
+    "court" | "administration" | "infrastructure" | "military",
+    number
+  >;
   pocketed: number;
 };
 
@@ -822,7 +863,8 @@ export type TLMarket = {
   name?: string;
   goods: { goodId: number; stock: number; price: number }[];
   rural?: {
-    earned: number; spent: number;
+    earned: number;
+    spent: number;
     bought: [goodId: number, units: number][];
     kept?: [goodId: number, units: number][];
     margin?: number;

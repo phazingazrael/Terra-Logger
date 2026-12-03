@@ -26,7 +26,7 @@ export function useDeviceType(): DeviceType {
       // This only exposes "mobile" boolean; we use it as a hint, not a source of truth.
       const uaDataMobile =
         (navigator as any).userAgentData &&
-          typeof (navigator as any).userAgentData.mobile === "boolean"
+        typeof (navigator as any).userAgentData.mobile === "boolean"
           ? (navigator as any).userAgentData.mobile
           : undefined;
 
@@ -36,9 +36,7 @@ export function useDeviceType(): DeviceType {
       const isIPadUA = /iPad/i.test(ua);
       // iPadOS 13+ identifying as "Mac" but touch-enabled
       const isModernIPad =
-        !isIPadUA &&
-        /Macintosh/i.test(ua) &&
-        maxTouchPoints > 1; // iPad with desktop UA
+        !isIPadUA && /Macintosh/i.test(ua) && maxTouchPoints > 1; // iPad with desktop UA
 
       if (isIPhone) return "phone";
       if (isIPadUA || isModernIPad) return "tablet";
@@ -74,7 +72,8 @@ export function useDeviceType(): DeviceType {
     };
 
     // Helper to avoid DPI pitfalls; use CSS pixel viewport, not physical screen.
-    const getViewportMin = () => Math.min(window.innerWidth, window.innerHeight);
+    const getViewportMin = () =>
+      Math.min(window.innerWidth, window.innerHeight);
 
     // Debounce on resize/orientation changes
     let frame: number | null = null;

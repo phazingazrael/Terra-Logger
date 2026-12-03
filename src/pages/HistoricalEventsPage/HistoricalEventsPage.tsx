@@ -158,138 +158,134 @@ export function HistoricalEventsPanel({ map }: { map: MapInf }) {
 
   return (
     <div className="HistoricalEventsPage">
-        <AppBar position="sticky" color="default">
-          <div className="historical-events-filter-container">
-            <div className="historical-events-filter-row">
-              <input
-                className="historical-events-search-input"
-                aria-label="Search Historical Events"
-                placeholder="Search Historical Events..."
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              <Button
-                variant="contained"
-                disabled={creating}
-                onClick={() => void createEvent()}
-              >
-                {creating ? "Creating..." : "Add Historical Event"}
-              </Button>
-            </div>
-            <div className="historical-events-type-chips">
-              {types.map((value) => (
-                <Chip
-                  key={value}
-                  clickable
-                  className={type === value ? "selected" : ""}
-                  label={`${value} (${events.filter((event) => event.type === value).length})`}
-                  onClick={() =>
-                    setType((current) => (current === value ? "" : value))
-                  }
-                />
-              ))}
-            </div>
+      <AppBar position="sticky" color="default">
+        <div className="historical-events-filter-container">
+          <div className="historical-events-filter-row">
+            <input
+              className="historical-events-search-input"
+              aria-label="Search Historical Events"
+              placeholder="Search Historical Events..."
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <Button
+              variant="contained"
+              disabled={creating}
+              onClick={() => void createEvent()}
+            >
+              {creating ? "Creating..." : "Add Historical Event"}
+            </Button>
           </div>
-        </AppBar>
-        {createError ? <Alert severity="error">{createError}</Alert> : null}
-        {!isActiveLoaded("chronicleEvents") || !isActiveLoaded("eras") ? (
-          <Typography>Loading historical events...</Typography>
-        ) : !filtered.length ? (
-          <Alert severity="info">
-            No Historical Events match the selected filters.
-          </Alert>
-        ) : (
-          <VirtualizedCardGrid
-            key={filterKey}
-            items={filtered}
-            getKey={(event) => event._id}
-            renderItem={(event) => {
-              const placements = chronicleEraPlacements(
-                event,
-                [...erasById.values()],
-                currentYear,
-              );
-              return (
-                <Card
-                  sx={{
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column",
-                  }}
-                >
-                  <CardContent sx={{ flexGrow: 1 }}>
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      useFlexGap
-                      flexWrap="wrap"
-                      sx={{ mb: 1 }}
-                    >
-                      <Chip size="small" label={event.type} />
+          <div className="historical-events-type-chips">
+            {types.map((value) => (
+              <Chip
+                key={value}
+                clickable
+                className={type === value ? "selected" : ""}
+                label={`${value} (${events.filter((event) => event.type === value).length})`}
+                onClick={() =>
+                  setType((current) => (current === value ? "" : value))
+                }
+              />
+            ))}
+          </div>
+        </div>
+      </AppBar>
+      {createError ? <Alert severity="error">{createError}</Alert> : null}
+      {!isActiveLoaded("chronicleEvents") || !isActiveLoaded("eras") ? (
+        <Typography>Loading historical events...</Typography>
+      ) : !filtered.length ? (
+        <Alert severity="info">
+          No Historical Events match the selected filters.
+        </Alert>
+      ) : (
+        <VirtualizedCardGrid
+          key={filterKey}
+          items={filtered}
+          getKey={(event) => event._id}
+          renderItem={(event) => {
+            const placements = chronicleEraPlacements(
+              event,
+              [...erasById.values()],
+              currentYear,
+            );
+            return (
+              <Card
+                sx={{
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                <CardContent sx={{ flexGrow: 1 }}>
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    useFlexGap
+                    flexWrap="wrap"
+                    sx={{ mb: 1 }}
+                  >
+                    <Chip size="small" label={event.type} />
+                    <Chip
+                      size="small"
+                      label={`${formatDate(event.start)}${event.end ? ` – ${formatDate(event.end)}` : " – ongoing"}`}
+                    />
+                    {event.source ? (
                       <Chip
                         size="small"
-                        label={`${formatDate(event.start)}${event.end ? ` – ${formatDate(event.end)}` : " – ongoing"}`}
+                        variant="outlined"
+                        label="Imported Chronicle"
                       />
-                      {event.source ? (
-                        <Chip
-                          size="small"
-                          variant="outlined"
-                          label="Imported Chronicle"
-                        />
-                      ) : (
-                        <Chip
-                          size="small"
-                          variant="outlined"
-                          label="Authored"
-                        />
-                      )}
-                    </Stack>
-                    <Typography variant="h6" component="h2">
-                      <Link to={`/view_historical_event/${event._id}`}>
-                        {event.name}
-                      </Link>
+                    ) : (
+                      <Chip size="small" variant="outlined" label="Authored" />
+                    )}
+                  </Stack>
+                  <Typography variant="h6" component="h2">
+                    <Link to={`/view_historical_event/${event._id}`}>
+                      {event.name}
+                    </Link>
+                  </Typography>
+                  {event.tags.length ? (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 0.5,
+                        mt: 1,
+                      }}
+                    >
+                      {event.tags.map((tag) => (
+                        <Chip key={tag} size="small" label={tag} />
+                      ))}
+                    </Box>
+                  ) : null}
+                </CardContent>
+                <CardActions sx={{ flexWrap: "wrap" }}>
+                  {placements.map((placement) => {
+                    const era = erasById.get(placement.eraId);
+                    return era ? (
+                      <Chip
+                        key={placement.eraId}
+                        component={Link}
+                        to={`/view_era/${era._id}#era-event-${event._id}`}
+                        clickable
+                        size="small"
+                        label={`${era.name}: years ${placement.startYear}–${placement.endYear}`}
+                      />
+                    ) : null;
+                  })}
+                  {!placements.length ? (
+                    <Typography variant="caption">
+                      Outside available Era coverage.
                     </Typography>
-                    {event.tags.length ? (
-                      <Box
-                        sx={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: 0.5,
-                          mt: 1,
-                        }}
-                      >
-                        {event.tags.map((tag) => (
-                          <Chip key={tag} size="small" label={tag} />
-                        ))}
-                      </Box>
-                    ) : null}
-                  </CardContent>
-                  <CardActions sx={{ flexWrap: "wrap" }}>
-                    {placements.map((placement) => {
-                      const era = erasById.get(placement.eraId);
-                      return era ? (
-                        <Chip
-                          key={placement.eraId}
-                          component={Link}
-                          to={`/view_era/${era._id}#era-event-${event._id}`}
-                          clickable
-                          size="small"
-                          label={`${era.name}: years ${placement.startYear}–${placement.endYear}`}
-                        />
-                      ) : null;
-                    })}
-                    {!placements.length ? (
-                      <Typography variant="caption">
-                        Outside available Era coverage.
-                      </Typography>
-                    ) : null}
-                  </CardActions>
-                </Card>
-              );
-            }}
-          />
-        )}
+                  ) : null}
+                </CardActions>
+              </Card>
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -1,24 +1,24 @@
 import type { GeneratorRecord } from "../../db/generators";
 import type {
-	GeneratorCatalogDocument,
-	GeneratorCatalogSectionDefinition,
+  GeneratorCatalogDocument,
+  GeneratorCatalogSectionDefinition,
 } from "./types";
 
 export function stringifyCatalogDocument(
-	document: GeneratorCatalogDocument,
+  document: GeneratorCatalogDocument,
 ): string {
-	return `${JSON.stringify(document, null, 2)}\n`;
+  return `${JSON.stringify(document, null, 2)}\n`;
 }
 
 export function exportSectionTemplateJson(
-	section: GeneratorCatalogSectionDefinition,
+  section: GeneratorCatalogSectionDefinition,
 ): string {
-	return stringifyCatalogDocument(section.normalize(section.createTemplate()));
+  return stringifyCatalogDocument(section.normalize(section.createTemplate()));
 }
 
 export function exportSectionDefaultReferenceJson(
-	section: GeneratorCatalogSectionDefinition,
-	records: readonly GeneratorRecord[],
+  section: GeneratorCatalogSectionDefinition,
+  records: readonly GeneratorRecord[],
 ): string {
-	return stringifyCatalogDocument(section.exportDefaultReference(records));
+  return stringifyCatalogDocument(section.exportDefaultReference(records));
 }

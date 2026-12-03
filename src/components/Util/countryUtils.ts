@@ -58,81 +58,81 @@ import SeeIcon from "@mui/icons-material/Visibility";
 import { getGovernmentDefinition } from "../NPC/generator/governments/catalog";
 
 export {
-	getGovernmentDefinition,
-	getGovernmentLeadershipStructure,
+  getGovernmentDefinition,
+  getGovernmentLeadershipStructure,
 } from "../NPC/generator/governments/catalog";
 
 const governmentIconComponents: Readonly<Record<string, SvgIconComponent>> = {
-	AccountBalance: CrownIcon,
-	AccountBalanceWallet: UnitedRepublicIcon,
-	AccountTree: FederationIcon,
-	AdminPanelSettings: SatrapyIcon,
-	Apps: TetrarchyIcon,
-	Architecture: CityStateIcon,
-	AutoAwesome: ThearchyIcon,
-	Business: TradeCompanyIcon,
-	BusinessCenter: GrandDuchyIcon,
-	Castle: DuchyIcon,
-	Church: BishopricIcon,
-	Diamond: PrincipalityIcon,
-	DirectionsRun: HordeIcon,
-	Domain: DiocesesIcon,
-	EmojiEvents: DivineMonarchyIcon,
-	FamilyRestroom: CommunityIcon,
-	Flag: UnionSubIcon,
-	Forum: CouncilIcon,
-	Gavel: AnarchyIcon,
-	Group: TriumvirateIcon,
-	Groups: UlusIcon,
-	Home: DominionIcon,
-	HowToVote: RepublicSubIcon,
-	Hub: ConfederationIcon,
-	Language: CommonwealthIcon,
-	LocationCity: FreeCityIcon,
-	Loyalty: KingdomIcon,
-	Map: UnitedProvincesIcon,
-	MenuBook: BrotherhoodIcon,
-	MonetizationOn: OligarchyIcon,
-	Mosque: CaliphateIcon,
-	Nature: FreeTerritoryIcon,
-	Park: CommuneIcon,
-	People: DiarchyIcon,
-	Pets: KhaganateIcon,
-	Place: HolyStateIcon,
-	Psychology: DespotateIcon,
-	Public: EmpireIcon,
-	Sailing: MostSereneRepublicIcon,
-	Security: ProtectorateIcon,
-	Shield: MarchesIcon,
-	SportsBaseball: LeagueIcon,
-	SportsKabaddi: ShogunateIcon,
-	Star: TsardomIcon,
-	StarBorder: HeptarchyIcon,
-	TempleHindu: TheocracySubIcon,
-	Terrain: EmirateIcon,
-	Visibility: SeeIcon,
+  AccountBalance: CrownIcon,
+  AccountBalanceWallet: UnitedRepublicIcon,
+  AccountTree: FederationIcon,
+  AdminPanelSettings: SatrapyIcon,
+  Apps: TetrarchyIcon,
+  Architecture: CityStateIcon,
+  AutoAwesome: ThearchyIcon,
+  Business: TradeCompanyIcon,
+  BusinessCenter: GrandDuchyIcon,
+  Castle: DuchyIcon,
+  Church: BishopricIcon,
+  Diamond: PrincipalityIcon,
+  DirectionsRun: HordeIcon,
+  Domain: DiocesesIcon,
+  EmojiEvents: DivineMonarchyIcon,
+  FamilyRestroom: CommunityIcon,
+  Flag: UnionSubIcon,
+  Forum: CouncilIcon,
+  Gavel: AnarchyIcon,
+  Group: TriumvirateIcon,
+  Groups: UlusIcon,
+  Home: DominionIcon,
+  HowToVote: RepublicSubIcon,
+  Hub: ConfederationIcon,
+  Language: CommonwealthIcon,
+  LocationCity: FreeCityIcon,
+  Loyalty: KingdomIcon,
+  Map: UnitedProvincesIcon,
+  MenuBook: BrotherhoodIcon,
+  MonetizationOn: OligarchyIcon,
+  Mosque: CaliphateIcon,
+  Nature: FreeTerritoryIcon,
+  Park: CommuneIcon,
+  People: DiarchyIcon,
+  Pets: KhaganateIcon,
+  Place: HolyStateIcon,
+  Psychology: DespotateIcon,
+  Public: EmpireIcon,
+  Sailing: MostSereneRepublicIcon,
+  Security: ProtectorateIcon,
+  Shield: MarchesIcon,
+  SportsBaseball: LeagueIcon,
+  SportsKabaddi: ShogunateIcon,
+  Star: TsardomIcon,
+  StarBorder: HeptarchyIcon,
+  TempleHindu: TheocracySubIcon,
+  Terrain: EmirateIcon,
+  Visibility: SeeIcon,
 };
 
 export function getPoliticalColor(type: string | undefined): string {
-	return getGovernmentDefinition(type)?.presentation.color ?? "#9e9e9e";
+  return getGovernmentDefinition(type)?.presentation.color ?? "#9e9e9e";
 }
 
 export function getPoliticalIcon(type: string | undefined): SvgIconComponent {
-	const iconKey = getGovernmentDefinition(type)?.presentation.iconKey;
-	return (iconKey && governmentIconComponents[iconKey]) || DefaultIcon;
+  const iconKey = getGovernmentDefinition(type)?.presentation.iconKey;
+  return (iconKey && governmentIconComponents[iconKey]) || DefaultIcon;
 }
 
 export function getPoliticalDescriptor(type: string | undefined): string {
-	const description = getGovernmentDefinition(type)?.descriptionHtml ?? "";
-	return normalizePoliticalDescriptorHtml(description);
+  const description = getGovernmentDefinition(type)?.descriptionHtml ?? "";
+  return normalizePoliticalDescriptorHtml(description);
 }
 
 function normalizePoliticalDescriptorHtml(html: string): string {
-	return html
-		.replaceAll(/<\s*\/\s*([a-z][\w-]*)\s*>/gi, "</$1>")
-		.replaceAll(/<\s*([a-z][\w-]*)\s*>/gi, "<$1>")
-		.replaceAll(/<\s*([a-z][\w-]*)\s+>/gi, "<$1>")
-		.replaceAll(/&\s+(amp|apos|gt|lt|quot);/gi, "&$1;")
-		.replaceAll(/<([a-z][\w-]*)>\s+/gi, "<$1>")
-		.replaceAll(/\s+<\/([a-z][\w-]*)>/gi, "</$1>");
+  return html
+    .replaceAll(/<\s*\/\s*([a-z][\w-]*)\s*>/gi, "</$1>")
+    .replaceAll(/<\s*([a-z][\w-]*)\s*>/gi, "<$1>")
+    .replaceAll(/<\s*([a-z][\w-]*)\s+>/gi, "<$1>")
+    .replaceAll(/&\s+(amp|apos|gt|lt|quot);/gi, "&$1;")
+    .replaceAll(/<([a-z][\w-]*)>\s+/gi, "<$1>")
+    .replaceAll(/\s+<\/([a-z][\w-]*)>/gi, "</$1>");
 }

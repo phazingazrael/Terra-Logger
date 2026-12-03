@@ -10,20 +10,36 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function validateNode(value: unknown, path: string): asserts value is StoredStyleNode {
+function validateNode(
+  value: unknown,
+  path: string,
+): asserts value is StoredStyleNode {
   if (!isRecord(value)) {
-    throw new Error(`Invalid AFMG styles section (48): ${path} must be an object.`);
+    throw new Error(
+      `Invalid AFMG styles section (48): ${path} must be an object.`,
+    );
   }
   for (const [key, child] of Object.entries(value)) {
     if (key === "attrs") {
-      if (!isRecord(child) || !Object.values(child).every((attribute) =>
-        attribute === null || typeof attribute === "string" || typeof attribute === "boolean" ||
-        (typeof attribute === "number" && Number.isFinite(attribute)))) {
-        throw new Error(`Invalid AFMG styles section (48): ${path}.attrs contains invalid attributes.`);
+      if (
+        !isRecord(child) ||
+        !Object.values(child).every(
+          (attribute) =>
+            attribute === null ||
+            typeof attribute === "string" ||
+            typeof attribute === "boolean" ||
+            (typeof attribute === "number" && Number.isFinite(attribute)),
+        )
+      ) {
+        throw new Error(
+          `Invalid AFMG styles section (48): ${path}.attrs contains invalid attributes.`,
+        );
       }
     } else if (key === "options") {
       if (!isRecord(child)) {
-        throw new Error(`Invalid AFMG styles section (48): ${path}.options must be an object.`);
+        throw new Error(
+          `Invalid AFMG styles section (48): ${path}.options must be an object.`,
+        );
       }
     } else {
       validateNode(child, `${path}.${key}`);
@@ -38,7 +54,9 @@ export function readStoredSvgStyles(
   const [major, minor] = version.split(".").map(Number);
   if (!(major > 1 || (major === 1 && minor >= 150))) return undefined;
   if (!section?.trim()) {
-    throw new Error(`Missing AFMG styles section (48) for map version ${version}.`);
+    throw new Error(
+      `Missing AFMG styles section (48) for map version ${version}.`,
+    );
   }
   let value: unknown;
   try {
@@ -47,7 +65,9 @@ export function readStoredSvgStyles(
     throw new Error("Invalid AFMG styles section (48): malformed JSON.");
   }
   if (!isRecord(value)) {
-    throw new Error("Invalid AFMG styles section (48): expected a layer-style object.");
+    throw new Error(
+      "Invalid AFMG styles section (48): expected a layer-style object.",
+    );
   }
   for (const [layer, node] of Object.entries(value)) validateNode(node, layer);
   return value as Record<string, StoredStyleNode>;
@@ -76,36 +96,54 @@ export function restoreSvgStyles(
     }
     for (const [key, value] of Object.entries(node)) {
       if (key === "attrs" || key === "options") continue;
-      const groups = key === "groups"
-        ? Object.entries(value as Record<string, StoredStyleNode>)
-        : [[key, value as StoredStyleNode]] as const;
+      const groups =
+        key === "groups"
+          ? Object.entries(value as Record<string, StoredStyleNode>)
+          : ([[key, value as StoredStyleNode]] as const);
       for (const [group, child] of groups) {
         const fixedTarget = fixedTargets[`${path}.${group}`];
-        const matches = Array.from(element.querySelectorAll("[data-group]"))
-          .filter((candidate) => candidate.getAttribute("data-group") === group);
+        const matches = Array.from(
+          element.querySelectorAll("[data-group]"),
+        ).filter((candidate) => candidate.getAttribute("data-group") === group);
         // 1.152.1 keeps one background per legend box; other groups retain first-match behavior.
-        const targets = path === "legend" && group === "box" ? matches : matches.slice(0, 1);
+        const targets =
+          path === "legend" && group === "box" ? matches : matches.slice(0, 1);
         if (!targets.length && fixedTarget) {
           const target = element.querySelector(fixedTarget);
           if (target) targets.push(target);
         }
         // AFMG leaves the legend empty when no legend has been drawn.
-        if (!targets.length && path === "legend" && group === "box" && !element.hasChildNodes()) continue;
+        if (
+          !targets.length &&
+          path === "legend" &&
+          group === "box" &&
+          !element.hasChildNodes()
+        )
+          continue;
         if (targets.length) {
-          for (const target of targets) write(target, child, `${path}.${group}`);
+          for (const target of targets)
+            write(target, child, `${path}.${group}`);
         } else if (child.attrs && Object.keys(child.attrs).length) {
-          issues.push(`Saved SVG style "${path}.${group}" has no matching group; its source data is retained.`);
+          issues.push(
+            `Saved SVG style "${path}.${group}" has no matching group; its source data is retained.`,
+          );
         }
       }
     }
   };
 
   for (const [layer, node] of Object.entries(styles ?? {})) {
-    const target = layer === "map" ? svg
-      : layers.find((element) => element.getAttribute("data-layer") === layer);
+    const target =
+      layer === "map"
+        ? svg
+        : layers.find(
+            (element) => element.getAttribute("data-layer") === layer,
+          );
     if (target) write(target, node, layer);
     else {
-      issues.push(`Saved SVG style layer "${layer}" has no matching element; its source data is retained.`);
+      issues.push(
+        `Saved SVG style layer "${layer}" has no matching element; its source data is retained.`,
+      );
     }
   }
   issues.push(...restoreHatchPatterns(svg));
@@ -117,7 +155,10 @@ export function restoreSvgStyles(
 function restoreHatchPatterns(svg: SVGSVGElement): string[] {
   const issues: string[] = [];
   const definitions = new Map(
-    Array.from(svg.querySelectorAll("[id]")).map((element) => [element.id, element]),
+    Array.from(svg.querySelectorAll("[id]")).map((element) => [
+      element.id,
+      element,
+    ]),
   );
   const fills = new Set<string>();
   for (const element of svg.querySelectorAll<SVGElement>("[fill], [style]")) {
@@ -131,8 +172,15 @@ function restoreHatchPatterns(svg: SVGSVGElement): string[] {
     const id = fill.slice(5, -1);
     if (definitions.has(id)) continue;
     const base = definitions.get(match[1]);
-    if (!base || base.localName !== "pattern" || !base.parentNode || !match[2]) {
-      issues.push(`Saved SVG hatch "${id}" could not be restored: its base pattern is missing.`);
+    if (
+      !base ||
+      base.localName !== "pattern" ||
+      !base.parentNode ||
+      !match[2]
+    ) {
+      issues.push(
+        `Saved SVG hatch "${id}" could not be restored: its base pattern is missing.`,
+      );
       continue;
     }
     const pattern = base.cloneNode(true) as SVGPatternElement;

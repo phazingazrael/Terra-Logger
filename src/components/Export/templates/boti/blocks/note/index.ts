@@ -1,4 +1,7 @@
-import type { ExportContext, MarkdownBlock } from "../../../../builder/exportTypes";
+import type {
+  ExportContext,
+  MarkdownBlock,
+} from "../../../../builder/exportTypes";
 import type { TLNote } from "../../../../../../definitions/TerraLogger";
 import { pickNoteTemplateKey } from "../../../../templateUtils";
 import { botiNoteCityBlock } from "./city";
@@ -25,13 +28,17 @@ const botiNoteBlock: MarkdownBlock = {
   id: "boti.note.dynamic",
 
   render(context: ExportContext) {
-    const templateKey = pickNoteTemplateKey(
-      context.entity as TLNote,
-    );
+    const templateKey = pickNoteTemplateKey(context.entity as TLNote);
 
-    if ([
-      "Note-Journey", "Note-Road", "Note-Trail", "Note-SeaRoute", "Note-Route",
-    ].includes(templateKey)) {
+    if (
+      [
+        "Note-Journey",
+        "Note-Road",
+        "Note-Trail",
+        "Note-SeaRoute",
+        "Note-Route",
+      ].includes(templateKey)
+    ) {
       const note = context.entity as TLNote;
       const category = getNoteCategory(note);
       return [
@@ -44,12 +51,22 @@ const botiNoteBlock: MarkdownBlock = {
           type: category.label,
           extraFields: [
             { key: "SourceNoteId", value: note.id },
-            { key: "RouteGroup", value: category.id.startsWith("route:") ? note.type : "" },
-            { key: "Colour", value: note.importedTravel?.color ?? category.color },
+            {
+              key: "RouteGroup",
+              value: category.id.startsWith("route:") ? note.type : "",
+            },
+            {
+              key: "Colour",
+              value: note.importedTravel?.color ?? category.color,
+            },
           ],
         }),
-        ...getDefaultNoteBlocks().slice(1).map((block) => block.render(context)),
-      ].filter((part) => part.trim()).join("\n\n");
+        ...getDefaultNoteBlocks()
+          .slice(1)
+          .map((block) => block.render(context)),
+      ]
+        .filter((part) => part.trim())
+        .join("\n\n");
     }
 
     const blocks = noteBlockGroups[templateKey] ?? fallbackNoteBlocks;

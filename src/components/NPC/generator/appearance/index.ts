@@ -1,19 +1,19 @@
 export {
-	listActiveAncestryAppearanceRecords,
-	listActiveAppearanceTableRecords,
-	refreshNPCAppearanceCatalog,
+  listActiveAncestryAppearanceRecords,
+  listActiveAppearanceTableRecords,
+  refreshNPCAppearanceCatalog,
 } from "./catalog";
 export {
-	appearanceTableDefaults,
-	npcAppearanceDefaultBundles,
+  appearanceTableDefaults,
+  npcAppearanceDefaultBundles,
 } from "./defaults";
 export {
-	isAncestryAppearanceRecord,
-	isAppearanceTableRecord,
-	listNPCAppearanceRecords,
+  isAncestryAppearanceRecord,
+  isAppearanceTableRecord,
+  listNPCAppearanceRecords,
 } from "./repository";
 export type {
-	AncestryAppearanceRecord,
-	AppearanceTableRecord,
-	NPCAppearanceRecord,
+  AncestryAppearanceRecord,
+  AppearanceTableRecord,
+  NPCAppearanceRecord,
 } from "../../types";

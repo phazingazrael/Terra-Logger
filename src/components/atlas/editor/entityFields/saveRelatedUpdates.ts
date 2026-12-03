@@ -81,9 +81,7 @@ export async function saveAtlasRelatedUpdates({
     ...Array.from(pendingNoteUpdates, ([key, note]) =>
       update("notes", key, note),
     ),
-    ...Array.from(pendingTagUpdates, ([key, tag]) =>
-      update("tags", key, tag),
-    ),
+    ...Array.from(pendingTagUpdates, ([key, tag]) => update("tags", key, tag)),
     ...Array.from(pendingTagAdds.values(), (tag) => add("tags", tag)),
   ]);
 }
@@ -112,8 +110,7 @@ function normalizeStoredTag(value: unknown): StoredTag | null {
     Name: value.Name,
     Type: typeof value.Type === "string" ? value.Type : "Custom",
     Default: Boolean(value.Default),
-    Description:
-      typeof value.Description === "string" ? value.Description : "",
+    Description: typeof value.Description === "string" ? value.Description : "",
     mapId: typeof value.mapId === "string" ? value.mapId : undefined,
   };
 }

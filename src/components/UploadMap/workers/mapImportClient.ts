@@ -29,9 +29,12 @@ export async function runMapImportWorker(
   const buffer = await file.arrayBuffer();
 
   return new Promise<MapImportWorkerResult>((resolve, reject) => {
-    const worker = new Worker(new URL("./mapImport.worker.ts", import.meta.url), {
-      type: "module",
-    });
+    const worker = new Worker(
+      new URL("./mapImport.worker.ts", import.meta.url),
+      {
+        type: "module",
+      },
+    );
 
     const cleanup = () => {
       worker.terminate();

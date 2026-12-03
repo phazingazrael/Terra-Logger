@@ -19,7 +19,11 @@
 .atlas-editor-preview {
   flex: 1 1 auto;
   min-width: 0;
-  max-width: calc(100% - var(--atlas-editor-panel-width) - var(--atlas-editor-gap));
+  max-width: calc(
+    100% -
+    var(--atlas-editor-panel-width) -
+    var(--atlas-editor-gap)
+  );
   width: calc(100% - var(--atlas-editor-panel-width) - var(--atlas-editor-gap));
 
   /*
@@ -82,7 +86,7 @@
 }
 
 /* Editor preview should use a stable single-column layout */
-.atlas-editor-preview>.content-grid {
+.atlas-editor-preview > .content-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) !important;
   gap: 30px;
@@ -91,7 +95,7 @@
   min-width: 0;
 }
 
-.atlas-editor-preview>.content-grid>.atlas-section {
+.atlas-editor-preview > .content-grid > .atlas-section {
   grid-column: 1 / -1 !important;
 
   width: 100%;
@@ -647,7 +651,10 @@
 }
 
 .atlas-military-fields--primary {
-  grid-template-columns: minmax(14rem, 1fr) minmax(5rem, 8rem) minmax(6rem, 8rem);
+  grid-template-columns: minmax(14rem, 1fr) minmax(5rem, 8rem) minmax(
+      6rem,
+      8rem
+    );
 }
 
 .atlas-military-fields--composition,
@@ -714,7 +721,7 @@
   background: rgba(255, 255, 255, 0.04);
 }
 
-.atlas-military-focused-header>div:first-child {
+.atlas-military-focused-header > div:first-child {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -771,7 +778,6 @@
 }
 
 @media (max-width: 760px) {
-
   .atlas-military-focused-header,
   .atlas-military-focused-unit-editor__header {
     align-items: stretch;
@@ -818,8 +824,8 @@
   gap: 1rem;
 }
 
-.atlas-diplomacy-editor__header>div,
-.atlas-diplomacy-relation-editor__header>div {
+.atlas-diplomacy-editor__header > div,
+.atlas-diplomacy-relation-editor__header > div {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -893,7 +899,6 @@
 }
 
 @media (max-width: 760px) {
-
   .atlas-diplomacy-add-panel__fields,
   .atlas-diplomacy-relation-editor__fields {
     grid-template-columns: 1fr;
@@ -934,7 +939,7 @@
   background: rgba(255, 255, 255, 0.04);
 }
 
-.atlas-country-cities-editor__header>div {
+.atlas-country-cities-editor__header > div {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -984,7 +989,7 @@
   background: rgba(255, 255, 255, 0.25);
 }
 
-.atlas-country-city-row>div {
+.atlas-country-city-row > div {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -1003,7 +1008,6 @@
 }
 
 @media (max-width: 760px) {
-
   .atlas-country-cities-add__controls,
   .atlas-country-city-row {
     grid-template-columns: 1fr;

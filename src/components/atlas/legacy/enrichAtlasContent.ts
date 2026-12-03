@@ -89,7 +89,7 @@ const ENRICHMENT_SECTION_TITLES: Record<AtlasSourceType, string[]> = {
   military: [],
   era: [],
   developmentalEra: [],
-	 historicalEvent: [],
+  historicalEvent: [],
   npc: ["Current Location", "Relationship Graph", "History"],
 };
 
@@ -212,7 +212,10 @@ export function enrichAtlasContent<TSource extends AtlasSourceType>(args: {
     return args.content;
   }
 
-  const defaultContent = createDefaultAtlasContent(args.sourceType, args.entity);
+  const defaultContent = createDefaultAtlasContent(
+    args.sourceType,
+    args.entity,
+  );
   const blueprintSections = defaultContent.sections.filter((section) =>
     targets.has(canonicalTitleKey(args.sourceType, section.title)),
   );

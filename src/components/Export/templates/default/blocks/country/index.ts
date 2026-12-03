@@ -27,8 +27,6 @@ import { defaultCountryTitleBlock } from "./title";
 import { defaultCountryTransportationInfrastructureBlock } from "./transportationInfrastructure";
 import { defaultCountryWarCampaignsBlock } from "./warCampaigns";
 
-
-
 export function getDefaultCountryBlocks(): MarkdownBlock[] {
   return [
     defaultFrontmatterBlock,

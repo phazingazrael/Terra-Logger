@@ -1,24 +1,60 @@
 import type { TLCustomIcon } from "../../../definitions/TerraLogger";
-import { createMapIconSymbol, reliefIconReference } from "../../icons/iconLibrary";
+import {
+  createMapIconSymbol,
+  reliefIconReference,
+} from "../../icons/iconLibrary";
 import { readStoredSvgStyles } from "./restoreSvgStyles";
 
 // AFMG 1.149.1 layer identities differ from several SVG element IDs.
 const layerElements: Record<string, string> = {
-  ocean: "ocean", landmass: "landmass", texture: "texture",
-  heightmap: "terrs", lakes: "lakes", biomes: "biomes", cells: "cells",
-  grid: "gridOverlay", coordinates: "coordinates", compass: "compass",
-  rivers: "rivers", relief: "terrain", religions: "relig", cultures: "cults",
-  states: "regions", provinces: "provs", zones: "zones", borders: "borders",
-  routes: "routes", journeys: "journeys", temperature: "temperature", coastline: "coastline",
-  ice: "ice", goods: "goods", markets: "markets", trade: "tradeAnimation",
-  precipitation: "prec", population: "population", emblems: "emblems",
-  burgIcons: "icons", labels: "labels", military: "armies", markers: "markers",
-  fogging: "fogging", rulers: "ruler", debug: "debug", scaleBar: "scaleBar",
-  vignette: "vignette", legend: "legend",
+  ocean: "ocean",
+  landmass: "landmass",
+  texture: "texture",
+  heightmap: "terrs",
+  lakes: "lakes",
+  biomes: "biomes",
+  cells: "cells",
+  grid: "gridOverlay",
+  coordinates: "coordinates",
+  compass: "compass",
+  rivers: "rivers",
+  relief: "terrain",
+  religions: "relig",
+  cultures: "cults",
+  states: "regions",
+  provinces: "provs",
+  zones: "zones",
+  borders: "borders",
+  routes: "routes",
+  journeys: "journeys",
+  temperature: "temperature",
+  coastline: "coastline",
+  ice: "ice",
+  goods: "goods",
+  markets: "markets",
+  trade: "tradeAnimation",
+  precipitation: "prec",
+  population: "population",
+  emblems: "emblems",
+  burgIcons: "icons",
+  labels: "labels",
+  military: "armies",
+  markers: "markers",
+  fogging: "fogging",
+  rulers: "ruler",
+  debug: "debug",
+  scaleBar: "scaleBar",
+  vignette: "vignette",
+  legend: "legend",
 };
 
 const permanentLayers = new Set([
-  "ocean", "landmass", "coastline", "fogging", "debug", "legend",
+  "ocean",
+  "landmass",
+  "coastline",
+  "fogging",
+  "debug",
+  "legend",
 ]);
 
 export async function restoreSvgLayers(
@@ -48,17 +84,30 @@ export async function restoreSvgLayers(
 
     for (const id of new Set([...state.order, ...state.active])) {
       if (!Object.keys(layerElements).includes(id)) {
-        issues.push(`Saved SVG layer "${id}" is not supported; its existing markup is preserved.`);
+        issues.push(
+          `Saved SVG layer "${id}" is not supported; its existing markup is preserved.`,
+        );
       }
     }
 
     for (const [id, elementId] of Object.entries(layerElements)) {
-      const candidates = id === "burgIcons" ? ["burgIcons", elementId] : [elementId];
-      const group = candidates.map((candidate) => svg.getElementById(candidate))
-        .find((candidate) => candidate && (candidate.parentNode === svg || candidate.parentNode === viewbox));
-      if (!group || (group.parentNode !== svg && group.parentNode !== viewbox)) {
+      const candidates =
+        id === "burgIcons" ? ["burgIcons", elementId] : [elementId];
+      const group = candidates
+        .map((candidate) => svg.getElementById(candidate))
+        .find(
+          (candidate) =>
+            candidate &&
+            (candidate.parentNode === svg || candidate.parentNode === viewbox),
+        );
+      if (
+        !group ||
+        (group.parentNode !== svg && group.parentNode !== viewbox)
+      ) {
         if (active.has(id)) {
-          issues.push(`Saved active SVG layer "${id}" has no matching top-level group.`);
+          issues.push(
+            `Saved active SVG layer "${id}" has no matching top-level group.`,
+          );
         }
         continue;
       }
@@ -93,8 +142,13 @@ export async function restoreSvgLayers(
   const [major, minor] = source.version.split(".").map(Number);
   const modern = major > 1 || (major === 1 && minor >= 154);
   const set = styles?.relief?.options?.set ?? "simple";
-  const size = modern ? styles?.relief?.options?.size ?? 1 : 1;
-  if (typeof set !== "string" || typeof size !== "number" || !Number.isFinite(size) || size < 0) {
+  const size = modern ? (styles?.relief?.options?.size ?? 1) : 1;
+  if (
+    typeof set !== "string" ||
+    typeof size !== "number" ||
+    !Number.isFinite(size) ||
+    size < 0
+  ) {
     throw new Error("Invalid relief set/size in AFMG styles section (48).");
   }
   const reliefSection = source.sections[49];
@@ -102,13 +156,19 @@ export async function restoreSvgLayers(
     const icons: AFMGReliefIcon[] = JSON.parse(reliefSection);
     const terrain = svg.getElementById("terrain");
     if (!terrain) {
-      if (icons.length) issues.push("Saved relief icons could not be restored: the terrain group is missing.");
+      if (icons.length)
+        issues.push(
+          "Saved relief icons could not be restored: the terrain group is missing.",
+        );
     } else {
       const fragment = svg.ownerDocument.createDocumentFragment();
       for (const [index, icon] of icons.entries()) {
         const drawn = icon.s * size;
         const shift = (drawn - icon.s) / 2;
-        const use = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "use");
+        const use = svg.ownerDocument.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "use",
+        );
         use.setAttribute("href", `#${reliefIconReference(icon, set)}`);
         use.setAttribute("data-id", String(index));
         use.setAttribute("x", String(icon.x - shift));
@@ -125,10 +185,17 @@ export async function restoreSvgLayers(
   // Each distinct reference is restored once, even when thousands of uses share it.
   const references = new Map<string, Element[]>();
   for (const use of svg.querySelectorAll("use")) {
-    const href = use.getAttribute("href") ?? use.getAttributeNS("http://www.w3.org/1999/xlink", "href");
+    const href =
+      use.getAttribute("href") ??
+      use.getAttributeNS("http://www.w3.org/1999/xlink", "href");
     if (!href?.startsWith("#") || svg.getElementById(href.slice(1))) continue;
     const reference = href.slice(1);
-    if (!/^(?:glyph|custom|burgs|ports|goods|good|charges|relief|icon)-/.test(reference)) continue;
+    if (
+      !/^(?:glyph|custom|burgs|ports|goods|good|charges|relief|icon)-/.test(
+        reference,
+      )
+    )
+      continue;
     const uses = references.get(reference) ?? [];
     uses.push(use);
     references.set(reference, uses);
@@ -141,11 +208,18 @@ export async function restoreSvgLayers(
       // Sequential loading lets symbol IDs be checked against every inserted definition.
       // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const symbol = await createMapIconSymbol(reference, id, customIcons);
-      for (const node of [symbol, ...Array.from(symbol.querySelectorAll("[id]"))]) {
-        if (node.id && svg.getElementById(node.id)) throw new Error(`Icon artwork ID collision: ${node.id}`);
+      for (const node of [
+        symbol,
+        ...Array.from(symbol.querySelectorAll("[id]")),
+      ]) {
+        if (node.id && svg.getElementById(node.id))
+          throw new Error(`Icon artwork ID collision: ${node.id}`);
       }
       if (!definitions) {
-        definitions = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "defs");
+        definitions = svg.ownerDocument.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "defs",
+        );
         svg.insertBefore(definitions, svg.firstChild);
       }
       definitions.append(svg.ownerDocument.importNode(symbol, true));
@@ -154,8 +228,11 @@ export async function restoreSvgLayers(
         use.removeAttributeNS("http://www.w3.org/1999/xlink", "href");
       }
     } catch (error) {
-      issues.push(`Could not restore SVG icon ${reference} (${uses.length} uses): ${
-        error instanceof Error ? error.message : String(error)}`);
+      issues.push(
+        `Could not restore SVG icon ${reference} (${uses.length} uses): ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
   }
   return issues;

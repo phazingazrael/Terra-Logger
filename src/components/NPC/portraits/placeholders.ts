@@ -11,7 +11,8 @@ export function getNPCPlaceholderPath(): string {
 export function resolveNPCPortraitSource(npc: Pick<TLNPC, "portrait">): string {
   const portrait = npc.portrait;
   if (portrait.kind === "uploaded") return portrait.data;
-  if (portrait.kind === "url" && portrait.value.trim()) return portrait.value.trim();
+  if (portrait.kind === "url" && portrait.value.trim())
+    return portrait.value.trim();
   return getNPCPlaceholderPath();
 }
 

@@ -35,14 +35,23 @@ export function getBotiExportPath(path: string): string {
   else if (file_path.startsWith("cultures/"))
     file_path = file_path.replace(/^cultures\//, `World/12. Groups/Cultures/`);
   else if (file_path.startsWith("religions/"))
-    file_path = file_path.replace(/^religions\//, `World/12. Groups/Religions/`);
+    file_path = file_path.replace(
+      /^religions\//,
+      `World/12. Groups/Religions/`,
+    );
   else if (file_path.startsWith("npcs/"))
     file_path = file_path.replace(/^npcs\//, `World/13. NPCs/`);
 
   if (file_path.startsWith("assets/npc/placeholders/"))
-    file_path = file_path.replace(/^assets\/npc\/placeholders\//, "z_Assets/misc/placeholders/");
+    file_path = file_path.replace(
+      /^assets\/npc\/placeholders\//,
+      "z_Assets/misc/placeholders/",
+    );
   else if (file_path.startsWith("assets/npc/portraits/"))
-    file_path = file_path.replace(/^assets\/npc\/portraits\//, "z_Assets/misc/portraits/");
+    file_path = file_path.replace(
+      /^assets\/npc\/portraits\//,
+      "z_Assets/misc/portraits/",
+    );
 
   return file_path;
 }
@@ -62,12 +71,17 @@ export function botiNoteFolder(note: TLNote): string {
   if (root === "journey") return `${base}/Journeys/`;
   if (root === "route" || root === "routelabel") {
     switch (note.type) {
-      case "roads": return `${base}/Routes/Roads/`;
-      case "trails": return `${base}/Routes/Trails/`;
-      case "searoutes": return `${base}/Routes/Sea Routes/`;
+      case "roads":
+        return `${base}/Routes/Roads/`;
+      case "trails":
+        return `${base}/Routes/Trails/`;
+      case "searoutes":
+        return `${base}/Routes/Sea Routes/`;
       case "route":
-      case "routeLabel": return `${base}/Routes/`;
-      default: return `${base}/Routes/Custom/`;
+      case "routeLabel":
+        return `${base}/Routes/`;
+      default:
+        return `${base}/Routes/Custom/`;
     }
   }
 

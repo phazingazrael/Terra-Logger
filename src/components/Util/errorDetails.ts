@@ -8,8 +8,12 @@ export type ErrorDetails = {
 };
 
 /** Keep worker errors and nested causes readable without serializing map data. */
-export function errorDetails(error: unknown, seen = new Set<unknown>()): ErrorDetails {
-  if (seen.has(error)) return { name: "Error", message: "Repeated or circular error reference" };
+export function errorDetails(
+  error: unknown,
+  seen = new Set<unknown>(),
+): ErrorDetails {
+  if (seen.has(error))
+    return { name: "Error", message: "Repeated or circular error reference" };
   if (error === null || typeof error !== "object") {
     return { name: "Error", message: String(error) };
   }
@@ -20,8 +24,11 @@ export function errorDetails(error: unknown, seen = new Set<unknown>()): ErrorDe
     message: typeof value.message === "string" ? value.message : String(error),
     stack: typeof value.stack === "string" ? value.stack : undefined,
     code: value.code == null ? undefined : String(value.code),
-    cause: value.cause === undefined ? undefined : errorDetails(value.cause, seen),
-    errors: Array.isArray(value.errors) ? value.errors.map((item) => errorDetails(item, seen)) : undefined,
+    cause:
+      value.cause === undefined ? undefined : errorDetails(value.cause, seen),
+    errors: Array.isArray(value.errors)
+      ? value.errors.map((item) => errorDetails(item, seen))
+      : undefined,
   };
 }
 

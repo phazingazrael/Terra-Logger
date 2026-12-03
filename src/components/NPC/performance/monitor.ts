@@ -1,6 +1,8 @@
 import type { NPCPerformanceDiagnostics } from "../types";
 
-export function startNPCPerformanceMonitor(diagnostics: NPCPerformanceDiagnostics): () => void {
+export function startNPCPerformanceMonitor(
+  diagnostics: NPCPerformanceDiagnostics,
+): () => void {
   let disposed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const interval = 1000;
@@ -9,7 +11,8 @@ export function startNPCPerformanceMonitor(diagnostics: NPCPerformanceDiagnostic
     timer = setTimeout(() => {
       const observedAt = performance.now();
       const delayMs = observedAt - expectedAt;
-      if (delayMs >= 250) diagnostics.watchdogDelays.push({ expectedAt, observedAt, delayMs });
+      if (delayMs >= 250)
+        diagnostics.watchdogDelays.push({ expectedAt, observedAt, delayMs });
       if (!disposed) schedule();
     }, interval);
   };
@@ -17,9 +20,16 @@ export function startNPCPerformanceMonitor(diagnostics: NPCPerformanceDiagnostic
 
   let observer: PerformanceObserver | undefined;
   try {
-    if (typeof PerformanceObserver !== "undefined" && PerformanceObserver.supportedEntryTypes?.includes("longtask")) {
+    if (
+      typeof PerformanceObserver !== "undefined" &&
+      PerformanceObserver.supportedEntryTypes?.includes("longtask")
+    ) {
       observer = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) diagnostics.longTasks.push({ startTime: entry.startTime, duration: entry.duration });
+        for (const entry of list.getEntries())
+          diagnostics.longTasks.push({
+            startTime: entry.startTime,
+            duration: entry.duration,
+          });
       });
       observer.observe({ entryTypes: ["longtask"] });
     }

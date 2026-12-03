@@ -1,21 +1,21 @@
 export {
-	getActiveGenderDefinition,
-	listActiveGenderDefinitions,
-	refreshGenderCatalog,
+  getActiveGenderDefinition,
+  listActiveGenderDefinitions,
+  refreshGenderCatalog,
 } from "./catalog";
 export {
-	fantasyGenderDefaults,
-	npcGenderDefaultBundles,
-	realWorldGenderDefaults,
+  fantasyGenderDefaults,
+  npcGenderDefaultBundles,
+  realWorldGenderDefaults,
 } from "./defaults";
 export {
-	getGenderDefinition,
-	isGenderDefinition,
-	listGenderDefinitions,
+  getGenderDefinition,
+  isGenderDefinition,
+  listGenderDefinitions,
 } from "./repository";
 export type {
-	GenderCatalog,
-	GenderDefinition,
-	GenderDefinitionQuery,
-	GenderNamePoolStrategy,
+  GenderCatalog,
+  GenderDefinition,
+  GenderDefinitionQuery,
+  GenderNamePoolStrategy,
 } from "../../types";

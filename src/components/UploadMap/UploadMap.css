@@ -120,7 +120,9 @@ div#root.dark .file-input select {
   padding: 0.75rem;
   border: 1px dashed #94a3b8;
   border-radius: 0.375rem;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
 }
 
 .map-file-drop-zone.is-dragging {

@@ -1,7 +1,11 @@
 import type { MarkdownBlock } from "../../../../builder/exportTypes";
 import { renderAtlasSectionByLabelToMarkdown } from "../../../../builder/atlasContentMarkdown";
 import { createMustacheMarkdownBlock } from "../../../../builder/mustacheBlock";
-import { markdownHeading, markdownTable, readPath } from "../../../../builder/markdownUtils";
+import {
+  markdownHeading,
+  markdownTable,
+  readPath,
+} from "../../../../builder/markdownUtils";
 
 const fallbackBlock = createMustacheMarkdownBlock({
   id: "default.culture.customsAndSociety.fallback",
@@ -17,11 +21,7 @@ export const defaultCultureCustomsAndSocietyBlock: MarkdownBlock = {
       entity: context.entity,
       sourceType: "culture",
       data: context.data,
-      labels: [
-        "customs & society",
-        "customs and society",
-        "customs society",
-      ],
+      labels: ["customs & society", "customs and society", "customs society"],
       headingLevel: 2,
     });
 
@@ -56,7 +56,8 @@ function formatValue(value: unknown): string {
   if (value == null) return "";
 
   if (typeof value === "string") return value.trim();
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (typeof value === "number" || typeof value === "boolean")
+    return String(value);
 
   if (Array.isArray(value)) {
     return value

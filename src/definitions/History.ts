@@ -32,8 +32,10 @@ export type TLMapEra = Omit<TLHistoryEra, "createdAt"> & {
   createdAt?: string;
 };
 
-export type TLCurrentHistoryEra = Pick<TLHistoryEra,
-  "id" | "events" | "description" | "content" | "updatedAt"> & { createdAt?: string };
+export type TLCurrentHistoryEra = Pick<
+  TLHistoryEra,
+  "id" | "events" | "description" | "content" | "updatedAt"
+> & { createdAt?: string };
 
 export type TLHistoryEraReference = {
   id: string;
@@ -92,21 +94,61 @@ export type TLChronicleDate = {
 
 export type TLChronicleEntityReference = {
   basis?: "source" | "cell" | "replay";
-  type: "country" | "city" | "culture" | "religion" | "npc" | "military" | "poi" | "note";
+  type:
+    | "country"
+    | "city"
+    | "culture"
+    | "religion"
+    | "npc"
+    | "military"
+    | "poi"
+    | "note";
   // Regiment identity is the pair (state, i), not i alone.
-  target: { entityId: string; source?: { id: number | string; state?: number } }
+  target:
+    | { entityId: string; source?: { id: number | string; state?: number } }
     | { entityId?: never; source: { id: number | string; state?: number } };
-  role: "attacker" | "defender" | "ally" | "suzerain" | "vassal" | "participant" | "location" | "context"
-    | "commander" | "combatant" | "negotiator" | "witness" | "affected" | "orphaned" | "bereaved" | "traumatized" | "displaced";
+  role:
+    | "attacker"
+    | "defender"
+    | "ally"
+    | "suzerain"
+    | "vassal"
+    | "participant"
+    | "location"
+    | "context"
+    | "commander"
+    | "combatant"
+    | "negotiator"
+    | "witness"
+    | "affected"
+    | "orphaned"
+    | "bereaved"
+    | "traumatized"
+    | "displaced";
 };
 
 export type TLChronicleEdit = {
   before: TLChronicleEvent;
-  after: Pick<TLChronicleEvent,
-    "name" | "description" | "start" | "end" | "dateText" | "tags" | "order" | "npcHistory" | "content" |
-    "parentId" | "references" | "type" | "location" | "act" | "origin"> & {
-      battle?: Pick<NonNullable<TLChronicleEvent["battle"]>, "winner" | "status">;
-    };
+  after: Pick<
+    TLChronicleEvent,
+    | "name"
+    | "description"
+    | "start"
+    | "end"
+    | "dateText"
+    | "tags"
+    | "order"
+    | "npcHistory"
+    | "content"
+    | "parentId"
+    | "references"
+    | "type"
+    | "location"
+    | "act"
+    | "origin"
+  > & {
+    battle?: Pick<NonNullable<TLChronicleEvent["battle"]>, "winner" | "status">;
+  };
   removed: boolean;
 };
 
@@ -147,7 +189,10 @@ export type TLChronicleEvent = {
     present: boolean;
     deleted?: boolean;
     baseline: Record<string, unknown>;
-    linkBaseline?: { parentId?: string; references: TLChronicleEntityReference[] };
+    linkBaseline?: {
+      parentId?: string;
+      references: TLChronicleEntityReference[];
+    };
     conflicts?: string[];
   };
   createdAt: string;

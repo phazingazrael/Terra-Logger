@@ -1,7 +1,6 @@
 import type { AtlasRenderContext } from "../../../definitions/Atlas";
 import { richTextJsonToHtml } from "../core/richText";
 
-
 export type ResolvedDescription = {
   value: string;
   format: "text" | "html";
@@ -36,9 +35,15 @@ export function resolveGenericDescription(
   const entityName = entity.nameFull || entity.name || "This entry";
 
   return {
-    value: `${entityName} is a ${sourceType === "developmentalEra" ? "Developmental Era"
-      : sourceType === "poi" ? "Point of Interest"
-      : sourceType === "military" ? "Military formation" : sourceType}.`,
+    value: `${entityName} is a ${
+      sourceType === "developmentalEra"
+        ? "Developmental Era"
+        : sourceType === "poi"
+          ? "Point of Interest"
+          : sourceType === "military"
+            ? "Military formation"
+            : sourceType
+    }.`,
     format: "text",
     source: "fallback",
   };
@@ -47,11 +52,7 @@ export function resolveGenericDescription(
 function getDirectEntityDescription(
   entity: DescribableEntity,
 ): Omit<ResolvedDescription, "source"> {
-  const candidates = [
-    entity.description,
-    entity.Description,
-    entity.legend,
-  ];
+  const candidates = [entity.description, entity.Description, entity.legend];
 
   for (const candidate of candidates) {
     const description = normalizeDescriptionValue(candidate);
@@ -117,8 +118,6 @@ function looksLikeHtml(value: string): boolean {
 
 function looksLikeRichTextJson(value: string): boolean {
   return (
-    value.startsWith("{") &&
-    value.includes('"type"') &&
-    value.includes('"doc"')
+    value.startsWith("{") && value.includes('"type"') && value.includes('"doc"')
   );
 }

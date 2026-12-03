@@ -54,7 +54,8 @@ export const mutateCultures = async (
     newCulture.tags.push({
       _id: "0192be16-c07d-7897-8ee1-0e117f5d2b9a",
       Default: true,
-      Description: "The customs, arts, social institutions, and achievements of the world's inhabitants.",
+      Description:
+        "The customs, arts, social institutions, and achievements of the world's inhabitants.",
       Name: "Culture",
       Type: "WorldOverview",
     });

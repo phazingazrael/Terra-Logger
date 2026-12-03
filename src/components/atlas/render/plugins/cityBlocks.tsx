@@ -45,7 +45,11 @@ export const cityBlockPlugins: Record<string, AtlasBlockPlugin> = {
     label: "City Header",
     Render: ({ context }) => {
       const city = context.entity as TLCity;
-      const countryReference = getAtlasEntityReference(context, city.country, "country");
+      const countryReference = getAtlasEntityReference(
+        context,
+        city.country,
+        "country",
+      );
       return (
         <div className="header content-grid">
           <div className="image">
@@ -62,9 +66,20 @@ export const cityBlockPlugins: Record<string, AtlasBlockPlugin> = {
             <div className="meta">
               <Stack direction="column" spacing={1} sx={{ width: "100%" }}>
                 <Typography color="text.secondary" component="h3">
-                  {city.country?.id === 0
-                    ? "A neutral city"
-                    : <>Country: {countryReference ? <Link to={countryReference.href}>{city.country?.name || countryReference.label}</Link> : city.country?.name}</>}
+                  {city.country?.id === 0 ? (
+                    "A neutral city"
+                  ) : (
+                    <>
+                      Country:{" "}
+                      {countryReference ? (
+                        <Link to={countryReference.href}>
+                          {city.country?.name || countryReference.label}
+                        </Link>
+                      ) : (
+                        city.country?.name
+                      )}
+                    </>
+                  )}
                 </Typography>
                 {city.country?.id === 0 && city.government ? (
                   <Typography color="text.secondary" component="h3">
@@ -78,11 +93,24 @@ export const cityBlockPlugins: Record<string, AtlasBlockPlugin> = {
                   Size: {city?.size}
                 </Typography>
                 {city.nameMeaning ? (
-                  <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">
-                    <Typography color="text.secondary" component="h3" sx={{ fontWeight: 700 }}>
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    useFlexGap
+                    flexWrap="wrap"
+                  >
+                    <Typography
+                      color="text.secondary"
+                      component="h3"
+                      sx={{ fontWeight: 700 }}
+                    >
                       Name meaning
                     </Typography>
-                    <Typography color="text.secondary" component="span" sx={{ fontStyle: "italic" }}>
+                    <Typography
+                      color="text.secondary"
+                      component="span"
+                      sx={{ fontStyle: "italic" }}
+                    >
                       {formatNameMeaning(city.nameMeaning)}
                     </Typography>
                   </Stack>

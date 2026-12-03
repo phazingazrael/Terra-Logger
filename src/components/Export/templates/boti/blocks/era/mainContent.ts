@@ -1,8 +1,16 @@
 import type { MarkdownBlock } from "../../../../builder/exportTypes";
-import { renderEraAdditionalSections, renderEraOverview, renderEraSection, renderEraTimeline } from "../../../../builder/eraMarkdown";
+import {
+  renderEraAdditionalSections,
+  renderEraOverview,
+  renderEraSection,
+  renderEraTimeline,
+} from "../../../../builder/eraMarkdown";
 
 function callout(type: string, title: string, body: string): string {
-  return `> [!${type}]- ${title}\n${body.split(/\r?\n/).map((line) => line ? `> ${line}` : ">").join("\n")}`;
+  return `> [!${type}]- ${title}\n${body
+    .split(/\r?\n/)
+    .map((line) => (line ? `> ${line}` : ">"))
+    .join("\n")}`;
 }
 
 export const botiEraMainContentBlock: MarkdownBlock = {
@@ -17,14 +25,26 @@ export const botiEraMainContentBlock: MarkdownBlock = {
         : "Concluded — the final year is the end of this era.",
       renderEraTimeline(context),
       renderEraSection(context, "Chronology", "section era-chronology"),
-    ].filter(Boolean).join("\n\n");
+    ]
+      .filter(Boolean)
+      .join("\n\n");
     return [
       "# `=this.Name`",
       callout("overview", "Overview", renderEraOverview(context)),
       callout("history", "Chronology", chronology),
-      callout("story", "Notable Events", renderEraSection(context, "Notable Events", "section notable-events")),
-      callout("notes", "Notes", renderEraSection(context, "Notes", "section editor-notes")),
+      callout(
+        "story",
+        "Notable Events",
+        renderEraSection(context, "Notable Events", "section notable-events"),
+      ),
+      callout(
+        "notes",
+        "Notes",
+        renderEraSection(context, "Notes", "section editor-notes"),
+      ),
       renderEraAdditionalSections(context),
-    ].filter(Boolean).join("\n\n");
+    ]
+      .filter(Boolean)
+      .join("\n\n");
   },
 };

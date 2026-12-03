@@ -1,15 +1,15 @@
 export {
-	getActiveAncestryDefinition,
-	listActiveAncestryDefinitions,
-	refreshAncestryCatalog
+  getActiveAncestryDefinition,
+  listActiveAncestryDefinitions,
+  refreshAncestryCatalog,
 } from "./catalog";
 export { ancestryDefaults, npcAncestryDefaultBundle } from "./defaults";
 export {
-	isAncestryDefinition,
-	listAncestryDefinitions,
+  isAncestryDefinition,
+  listAncestryDefinitions,
 } from "./repository";
 export type {
-	AncestryDefinition,
-	AncestryDefinitionQuery,
-	AncestryRarity,
+  AncestryDefinition,
+  AncestryDefinitionQuery,
+  AncestryRarity,
 } from "../../types";

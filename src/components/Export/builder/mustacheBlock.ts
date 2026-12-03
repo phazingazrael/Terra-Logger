@@ -1,7 +1,15 @@
 import Mustache from "mustache";
-import { exportDocumentLink, exportIcon, renderReligionCenter } from "./markdownUtils";
+import {
+  exportDocumentLink,
+  exportIcon,
+  renderReligionCenter,
+} from "./markdownUtils";
 import type { ExportContext, MarkdownBlock } from "./exportTypes";
-import { formatNameMeaning, renderCountryMilitary, renderEntityDescriptionBodyToMarkdown } from "./atlasContentMarkdown";
+import {
+  formatNameMeaning,
+  renderCountryMilitary,
+  renderEntityDescriptionBodyToMarkdown,
+} from "./atlasContentMarkdown";
 import { renderEconomySection } from "./economyMarkdown";
 
 type MustacheContext = Record<string, unknown>;
@@ -51,8 +59,12 @@ function createMustacheContext(context: ExportContext): MustacheContext {
     ...context.entity,
     ...overrides,
   };
-  const description = typeof entity.description === "string" ? entity.description : "";
-  const descriptionCallout = description.split(/\r?\n/).map((line) => line ? `> ${line}` : ">").join("\n");
+  const description =
+    typeof entity.description === "string" ? entity.description : "";
+  const descriptionCallout = description
+    .split(/\r?\n/)
+    .map((line) => (line ? `> ${line}` : ">"))
+    .join("\n");
 
   const result: MustacheContext = {
     ...context.data,
@@ -61,14 +73,21 @@ function createMustacheContext(context: ExportContext): MustacheContext {
     descriptionCallout,
   };
 
-  if (context.templateId === "boti" &&
-    (context.sourceType === "city" || context.sourceType === "country")) {
-    result.economySectionMarkdown = renderEconomySection(context, { calloutBody: true });
+  if (
+    context.templateId === "boti" &&
+    (context.sourceType === "city" || context.sourceType === "country")
+  ) {
+    result.economySectionMarkdown = renderEconomySection(context, {
+      calloutBody: true,
+    });
   }
 
   if (context.sourceType === "country") {
     result.militarySectionMarkdown = renderCountryMilitary(context);
-    result.militarySectionCallout = String(result.militarySectionMarkdown).split("\n").map((line) => `>> ${line}`).join("\n");
+    result.militarySectionCallout = String(result.militarySectionMarkdown)
+      .split("\n")
+      .map((line) => `>> ${line}`)
+      .join("\n");
   }
 
   mustacheContextCache.set(context, result);
@@ -150,10 +169,7 @@ function resolveCultureOrigins(context: ExportContext): string[] {
   });
 }
 
-function resolveCultureOrigin(
-  origin: unknown,
-  context: ExportContext,
-): string {
+function resolveCultureOrigin(origin: unknown, context: ExportContext): string {
   if (origin == null) return "";
 
   if (typeof origin === "object") {
@@ -169,10 +185,7 @@ function resolveCultureOrigin(
   return resolveCultureOriginById(String(origin), context);
 }
 
-function resolveCultureOriginById(
-  id: string,
-  context: ExportContext,
-): string {
+function resolveCultureOriginById(id: string, context: ExportContext): string {
   const cultures = Array.isArray(context.data.Cultures)
     ? context.data.Cultures
     : [];
@@ -182,10 +195,7 @@ function resolveCultureOriginById(
 
     const record = culture as Record<string, unknown>;
 
-    return (
-      String(record.id ?? "") === id ||
-      String(record._id ?? "") === id
-    );
+    return String(record.id ?? "") === id || String(record._id ?? "") === id;
   });
 
   if (!match || typeof match !== "object") return id;
@@ -199,53 +209,78 @@ function resolveCultureOriginById(
   return name ? wikiLink(name) : id;
 }
 
-function resolveReligionCenter(context: ExportContext): Record<string, unknown> {
+function resolveReligionCenter(
+  context: ExportContext,
+): Record<string, unknown> {
   return { name: renderReligionCenter(context) };
 }
 
 /** Readable source labels; the artwork remains authoritative for arrangement. */
 export function createCoatOfArmsMarkdownBlock(id: string): MarkdownBlock {
-  return { id, render(context) {
-    const coa = isRecord(context.entity.coa) ? context.entity.coa : {};
-    const label = (value: unknown) => {
-      const raw = String(value ?? "").replace(/^charges-/, "").trim();
-      const variant = raw.match(/^(.*?)(\d+)$/);
-      const name = variant?.[1] ?? raw;
-      const words = name === "crossCeltic" ? "Celtic cross" : name
-        .replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ");
-      return words ? words.charAt(0).toUpperCase() + words.slice(1) +
-        (variant ? ` (variant ${variant[2]})` : "") : "";
-    };
-    const colours = new Map([
-      ["argent", "Silver / white"], ["or", "Gold / yellow"], ["sable", "Black"],
-      ["gules", "Red"], ["azure", "Blue"], ["vert", "Green"], ["purpure", "Purple"],
-    ]);
-    const colour = (value: unknown) => {
-      const raw = String(value ?? "").trim();
-      return colours.has(raw) ? `${colours.get(raw)} (${raw})` : label(raw);
-    };
-    const details = [
-      coa.shield ? `- **Shield:** ${label(coa.shield)}` : "",
-      coa.t1 ? `- **Field:** ${colour(coa.t1)}` : "",
-    ].filter(Boolean);
-    for (const [heading, values, field] of [
-      ["Ordinaries", coa.ordinaries, "ordinary"], ["Charges", coa.charges, "charge"],
-    ] as const) {
-      const items = (Array.isArray(values) ? values : []).flatMap((raw) => {
-        if (!isRecord(raw) || !raw[field]) return [];
-        const colours = [raw.t, raw.t2, raw.t3].filter(Boolean).map(colour).join(", ");
-        return [`- ${label(raw[field])}${colours ? ` — ${colours}` : ""}`];
-      });
-      if (items.length) details.push(`### ${heading}`, items.join("\n"));
-    }
-    const filename = String(context.entity.coaFilename ?? "");
-    if (filename && String(context.entity.coaSVG ?? "").trim()) {
-      const link = exportDocumentLink({ ...context, documentPaths: { "asset:coa": filename } },
-        "asset", "coa", "Coat of arms");
-      if (context.documentPath) details.push(`!${link}`);
-    }
-    return details.length ? `## Coat of Arms\n\n${details.join("\n\n")}` : "";
-  } };
+  return {
+    id,
+    render(context) {
+      const coa = isRecord(context.entity.coa) ? context.entity.coa : {};
+      const label = (value: unknown) => {
+        const raw = String(value ?? "")
+          .replace(/^charges-/, "")
+          .trim();
+        const variant = raw.match(/^(.*?)(\d+)$/);
+        const name = variant?.[1] ?? raw;
+        const words =
+          name === "crossCeltic"
+            ? "Celtic cross"
+            : name.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ");
+        return words
+          ? words.charAt(0).toUpperCase() +
+              words.slice(1) +
+              (variant ? ` (variant ${variant[2]})` : "")
+          : "";
+      };
+      const colours = new Map([
+        ["argent", "Silver / white"],
+        ["or", "Gold / yellow"],
+        ["sable", "Black"],
+        ["gules", "Red"],
+        ["azure", "Blue"],
+        ["vert", "Green"],
+        ["purpure", "Purple"],
+      ]);
+      const colour = (value: unknown) => {
+        const raw = String(value ?? "").trim();
+        return colours.has(raw) ? `${colours.get(raw)} (${raw})` : label(raw);
+      };
+      const details = [
+        coa.shield ? `- **Shield:** ${label(coa.shield)}` : "",
+        coa.t1 ? `- **Field:** ${colour(coa.t1)}` : "",
+      ].filter(Boolean);
+      for (const [heading, values, field] of [
+        ["Ordinaries", coa.ordinaries, "ordinary"],
+        ["Charges", coa.charges, "charge"],
+      ] as const) {
+        const items = (Array.isArray(values) ? values : []).flatMap((raw) => {
+          if (!isRecord(raw) || !raw[field]) return [];
+          const colours = [raw.t, raw.t2, raw.t3]
+            .filter(Boolean)
+            .map(colour)
+            .join(", ");
+          return [`- ${label(raw[field])}${colours ? ` — ${colours}` : ""}`];
+        });
+        if (items.length) details.push(`### ${heading}`, items.join("\n"));
+      }
+      const filename = String(context.entity.coaFilename ?? "");
+      if (filename && String(context.entity.coaSVG ?? "").trim()) {
+        const link = exportDocumentLink(
+          { ...context, documentPaths: { "asset:coa": filename } },
+          "asset",
+          "coa",
+          "Coat of arms",
+        );
+        if (context.documentPath) details.push(`!${link}`);
+      }
+      return details.length ? `## Coat of Arms\n\n${details.join("\n\n")}` : "";
+    },
+  };
 }
 
 function resolveReligionOrigins(
@@ -293,10 +328,7 @@ function resolveReligionOrigin(
   return resolveReligionOriginById(String(origin), context);
 }
 
-function resolveReligionOriginById(
-  id: string,
-  context: ExportContext,
-): string {
+function resolveReligionOriginById(id: string, context: ExportContext): string {
   const religions = Array.isArray(context.data.Religions)
     ? context.data.Religions
     : [];
@@ -306,10 +338,7 @@ function resolveReligionOriginById(
 
     const record = religion as Record<string, unknown>;
 
-    return (
-      String(record.id ?? "") === id ||
-      String(record._id ?? "") === id
-    );
+    return String(record.id ?? "") === id || String(record._id ?? "") === id;
   });
 
   if (!match || typeof match !== "object") return id;
@@ -328,10 +357,7 @@ function wikiLink(value: string): string {
   return `[[${value.trim()}]]`;
 }
 
-function readString(
-  record: Record<string, unknown>,
-  path: string,
-): string {
+function readString(record: Record<string, unknown>, path: string): string {
   const value = path.split(".").reduce<unknown>((current, key) => {
     if (!current || typeof current !== "object") return undefined;
 
@@ -356,11 +382,17 @@ function resolveMapSettings(context: ExportContext): Record<string, unknown> {
     ...settings,
     options: {
       ...options,
-      militaryTypes: Array.isArray(options.militaryTypes) ? options.militaryTypes.map((raw) => {
-        const unit = isRecord(raw) ? raw : {};
-        const icon = String(unit.icon ?? "");
-        return { ...unit, icon: exportIcon(context, icon, String(unit.name ?? icon)) || icon };
-      }) : [],
+      militaryTypes: Array.isArray(options.militaryTypes)
+        ? options.militaryTypes.map((raw) => {
+            const unit = isRecord(raw) ? raw : {};
+            const icon = String(unit.icon ?? "");
+            return {
+              ...unit,
+              icon:
+                exportIcon(context, icon, String(unit.name ?? icon)) || icon,
+            };
+          })
+        : [],
       "winds[0]": winds[0] ?? "",
       "winds[1]": winds[1] ?? "",
       "winds[2]": winds[2] ?? "",
@@ -371,7 +403,9 @@ function resolveMapSettings(context: ExportContext): Record<string, unknown> {
   };
 }
 
-function getSingularContextKey(sourceType: ExportContext["sourceType"]): string {
+function getSingularContextKey(
+  sourceType: ExportContext["sourceType"],
+): string {
   switch (sourceType) {
     case "city":
       return "City";
@@ -390,11 +424,14 @@ function getSingularContextKey(sourceType: ExportContext["sourceType"]): string 
   }
 }
 
-function resolveCityGovernment(context: ExportContext): Record<string, unknown> {
+function resolveCityGovernment(
+  context: ExportContext,
+): Record<string, unknown> {
   const country = resolveCityCountry(context);
   if (String(country.id) === "0") {
     return isRecord(context.entity.government)
-      ? { form: "Anarchy", formName: context.entity.government.formName } : {};
+      ? { form: "Anarchy", formName: context.entity.government.formName }
+      : {};
   }
   return { form: country.govForm, formName: country.govName };
 }
@@ -441,10 +478,10 @@ function resolveCountryCities(context: ExportContext): ExportRecord[] {
   const cities =
     embeddedCities.length > 0
       ? embeddedCities.flatMap((city) => {
-        const normalized = normalizeCountryCity(city, context);
+          const normalized = normalizeCountryCity(city, context);
 
-        return normalized ? [normalized] : [];
-      })
+          return normalized ? [normalized] : [];
+        })
       : findCitiesForCountry(context);
 
   return [...cities].sort(sortCountryCities);
@@ -544,9 +581,9 @@ function findCityByReference(
 
   return name
     ? {
-      ...match,
-      name,
-    }
+        ...match,
+        name,
+      }
     : null;
 }
 
@@ -590,11 +627,10 @@ function getCountryReferenceValues(country: ExportRecord): Set<string> {
       country.name,
       country.nameFull,
       country.title,
-    ]
-      .flatMap((value) => {
-        const reference = String(value ?? "").trim();
-        return reference ? [reference] : [];
-      }),
+    ].flatMap((value) => {
+      const reference = String(value ?? "").trim();
+      return reference ? [reference] : [];
+    }),
   );
 }
 
@@ -613,25 +649,25 @@ function resolveCountryPopulation(context: ExportContext): ExportRecord {
   if (isRecord(rawPopulation)) {
     const rural = formatPopulationValue(
       rawPopulation.rural ??
-      rawPopulation.Rural ??
-      context.entity.ruralPopulation ??
-      context.entity.populationRural,
+        rawPopulation.Rural ??
+        context.entity.ruralPopulation ??
+        context.entity.populationRural,
     );
 
     const urban = formatPopulationValue(
       rawPopulation.urban ??
-      rawPopulation.Urban ??
-      context.entity.urbanPopulation ??
-      context.entity.populationUrban,
+        rawPopulation.Urban ??
+        context.entity.urbanPopulation ??
+        context.entity.populationUrban,
     );
 
     const total =
       formatPopulationValue(
         rawPopulation.total ??
-        rawPopulation.Total ??
-        rawPopulation.all ??
-        context.entity.totalPopulation ??
-        context.entity.populationTotal,
+          rawPopulation.Total ??
+          rawPopulation.all ??
+          context.entity.totalPopulation ??
+          context.entity.populationTotal,
       ) ||
       sumPopulationValues([rural, urban]) ||
       sumCountryCityPopulation(context);
@@ -647,8 +683,8 @@ function resolveCountryPopulation(context: ExportContext): ExportRecord {
   const total =
     formatPopulationValue(
       rawPopulation ??
-      context.entity.totalPopulation ??
-      context.entity.populationTotal,
+        context.entity.totalPopulation ??
+        context.entity.populationTotal,
     ) || sumCountryCityPopulation(context);
 
   return {
@@ -683,9 +719,15 @@ function resolveCountryPolitical(context: ExportContext): ExportRecord {
     ...political,
     formName,
     form,
-    military: normalizeCountryMilitary(context.data.Military === undefined ? political.military
-      : context.data.Military.filter((unit) => unit.mapId === context.data.MapInfo.mapId &&
-        unit.countryId === context.entity._id)),
+    military: normalizeCountryMilitary(
+      context.data.Military === undefined
+        ? political.military
+        : context.data.Military.filter(
+            (unit) =>
+              unit.mapId === context.data.MapInfo.mapId &&
+              unit.countryId === context.entity._id,
+          ),
+    ),
     diplomacy: normalizeCountryDiplomacy(political.diplomacy),
     neighbors: normalizeCountryNeighbors(political.neighbors, context),
   };
@@ -697,12 +739,11 @@ function resolveCountryWarCampaigns(context: ExportContext): string[] {
     context.entity.campaigns ??
     context.entity.wars;
 
-  const campaigns =
-    Array.isArray(rawCampaigns)
-      ? [...rawCampaigns]
-      : rawCampaigns == null
-        ? []
-        : [rawCampaigns];
+  const campaigns = Array.isArray(rawCampaigns)
+    ? [...rawCampaigns]
+    : rawCampaigns == null
+      ? []
+      : [rawCampaigns];
 
   return campaigns.flatMap((campaign) => {
     const formatted = formatCountryNamedValue(campaign);
@@ -729,7 +770,9 @@ function normalizeCountryMilitary(value: unknown): ExportRecord[] {
         name: readString(unit, "name") || "Unnamed Unit",
         icon: readString(unit, "icon"),
         a: readCountryValue(unit, "a"),
-        u: Object.fromEntries(Object.keys(u).map((name) => [name, readCountryValue(u, name)])),
+        u: Object.fromEntries(
+          Object.keys(u).map((name) => [name, readCountryValue(u, name)]),
+        ),
       },
     ];
   });

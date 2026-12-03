@@ -1,15 +1,15 @@
 import { createDefaultAtlasContent } from "../../atlas/adapters/registry";
 import type { AtlasEntityBySource } from "../../../definitions/Atlas";
 import { withExportTags } from "./markdownUtils";
-import { renderBotiInfobox, renderSavedAtlasContent } from "./atlasContentMarkdown";
+import {
+  renderBotiInfobox,
+  renderSavedAtlasContent,
+} from "./atlasContentMarkdown";
 import { getNPCExportPortraitPath } from "../../NPC/portraits/export";
 import { getBotiExportPath } from "../BotiUtils";
 import type { TLNPC } from "../../../definitions/TerraLogger";
 import { renderDevelopmentSummary } from "./eraMarkdown";
-import type {
-  ExportContext,
-  MarkdownDocumentTemplate,
-} from "./exportTypes";
+import type { ExportContext, MarkdownDocumentTemplate } from "./exportTypes";
 
 export function buildExportDocument({
   template,
@@ -29,7 +29,12 @@ export function buildExportDocument({
       : renderSavedAtlasContent(exportContext);
 
   if (savedContent !== null) {
-    return renderSavedExportDocument(template, exportContext, blocks, savedContent);
+    return renderSavedExportDocument(
+      template,
+      exportContext,
+      blocks,
+      savedContent,
+    );
   }
 
   return renderTemplateExportDocument(template, exportContext, blocks);
@@ -48,7 +53,10 @@ function withDefaultAtlasContent(context: ExportContext): ExportContext {
 
   const content = createDefaultAtlasContent(
     context.sourceType,
-    context.entity as unknown as AtlasEntityBySource["npc" | "poi" | "military"],
+    context.entity as unknown as AtlasEntityBySource[
+      | "npc"
+      | "poi"
+      | "military"],
   );
 
   return {
@@ -155,9 +163,13 @@ function renderTemplateExportDocument(
   const development = renderDevelopmentSummary(context);
   if (development) renderedBlocks.push(development);
   const body = renderedBlocks.join("\n\n");
-  const designed = template.id === "boti" && !/^[ \t]*>[ \t]*\[!infobox\b/mi.test(body)
-    ? body.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, (metadata) =>
-      `${metadata}\n\n${renderBotiInfobox(context)}\n\n`) : body;
+  const designed =
+    template.id === "boti" && !/^[ \t]*>[ \t]*\[!infobox\b/im.test(body)
+      ? body.replace(
+          /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/,
+          (metadata) => `${metadata}\n\n${renderBotiInfobox(context)}\n\n`,
+        )
+      : body;
   const markdown = withExportTags(`${designed}\n`, context.entity.tags);
 
   return template.id === "boti" ? finishBotiCallouts(markdown) : markdown;
@@ -166,8 +178,15 @@ function renderTemplateExportDocument(
 /** Reorder only exported top-level callouts; quoted examples and nested callouts stay intact. */
 function finishBotiCallouts(markdown: string): string {
   const closingTitles = new Set([
-    "plot hooks", "hidden details", "general notes", "dm secrets", "secrets", "notes",
-    "gm notes", "dm notes", "secrets / gm notes",
+    "plot hooks",
+    "hidden details",
+    "general notes",
+    "dm secrets",
+    "secrets",
+    "notes",
+    "gm notes",
+    "dm notes",
+    "secrets / gm notes",
   ]);
   const lines = markdown.split(/\r?\n/);
   const chunks: Array<{ text: string; rank: number }> = [];
@@ -177,11 +196,16 @@ function finishBotiCallouts(markdown: string): string {
     if (plain.length) chunks.push({ text: plain.join("\n"), rank: 0 });
     plain = [];
   };
-  for (let index = 0; index < lines.length;) {
+  for (let index = 0; index < lines.length; ) {
     const marker = lines[index].match(/^(`{3,}|~{3,})/);
-    if (marker && (!fence || fence === marker[1][0])) fence = fence ? "" : marker[1][0];
-    const callout = !fence && lines[index].match(/^>[ \t]*\[![^\]]+\][+-]?[ \t]*(.*)$/);
-    if (!callout) { plain.push(lines[index++]); continue; }
+    if (marker && (!fence || fence === marker[1][0]))
+      fence = fence ? "" : marker[1][0];
+    const callout =
+      !fence && lines[index].match(/^>[ \t]*\[![^\]]+\][+-]?[ \t]*(.*)$/);
+    if (!callout) {
+      plain.push(lines[index++]);
+      continue;
+    }
     flush();
     const block = [lines[index++]];
     let quotedFence = "";
@@ -190,19 +214,28 @@ function finishBotiCallouts(markdown: string): string {
       if (line.trim() && !line.startsWith(">")) break;
       if (!quotedFence && /^>[ \t]*\[!/.test(line)) break;
       const marker = line.match(/^>[ \t]?(`{3,}|~{3,})/);
-      if (marker && (!quotedFence || quotedFence === marker[1][0])) quotedFence = quotedFence ? "" : marker[1][0];
+      if (marker && (!quotedFence || quotedFence === marker[1][0]))
+        quotedFence = quotedFence ? "" : marker[1][0];
       block.push(line);
       index++;
     }
     while (block.length > 1 && !block[block.length - 1].trim()) block.pop();
-    if (block.slice(1).every((line) => !line.trim() || /^>[ \t]*$/.test(line))) {
+    if (
+      block.slice(1).every((line) => !line.trim() || /^>[ \t]*$/.test(line))
+    ) {
       block.splice(1, block.length - 1, "> ");
     }
     const title = callout[1].trim().toLowerCase().replace(/\s+/g, " ");
-    chunks.push({ text: block.join("\n"), rank: title === "tags" ? 2 : closingTitles.has(title) ? 1 : 0 });
+    chunks.push({
+      text: block.join("\n"),
+      rank: title === "tags" ? 2 : closingTitles.has(title) ? 1 : 0,
+    });
   }
   flush();
-  const body = chunks.sort((left, right) => left.rank - right.rank)
-    .map((chunk) => chunk.text.replace(/^\n+|\n+$/g, "")).filter(Boolean).join("\n\n");
+  const body = chunks
+    .sort((left, right) => left.rank - right.rank)
+    .map((chunk) => chunk.text.replace(/^\n+|\n+$/g, ""))
+    .filter(Boolean)
+    .join("\n\n");
   return `${body}\n`;
 }

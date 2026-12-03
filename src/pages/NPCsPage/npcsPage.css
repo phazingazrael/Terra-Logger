@@ -1,225 +1,223 @@
 .npc-search-filter-container {
-	display: block;
-	padding: 0.5rem 0.75rem;
+  display: block;
+  padding: 0.5rem 0.75rem;
 }
 
 .npc-search-row {
-	display: flex;
-	align-items: center;
-	gap: 1rem;
-	width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
 }
 
 .npc-search-input {
-	height: 2.5rem;
-	width: 50%;
-	min-width: 16rem;
-	background-color: #ffffff;
-	border-radius: 0.375rem;
-	border: 2px solid #d1d5db;
-	padding: 0.5rem 1rem;
-	font-size: 1rem;
+  height: 2.5rem;
+  width: 50%;
+  min-width: 16rem;
+  background-color: #ffffff;
+  border-radius: 0.375rem;
+  border: 2px solid #d1d5db;
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
 }
 
 .npc-search-input:focus {
-	outline: none;
-	border-color: #6b7280;
-	box-shadow: 0 0 0 2px rgba(107, 114, 128, 0.5);
+  outline: none;
+  border-color: #6b7280;
+  box-shadow: 0 0 0 2px rgba(107, 114, 128, 0.5);
 }
 
 .npc-search-input::placeholder {
-	color: #6b7280;
+  color: #6b7280;
 }
 
 .npc-search-input:disabled {
-	cursor: not-allowed;
-	opacity: 0.5;
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .npc-search-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 0.75rem;
-	margin-left: auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-left: auto;
 }
 
 .npc-filter-controls {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
-
 .npc-active-filter-chips {
-	padding: 0 0.5rem 0.5rem;
+  padding: 0 0.5rem 0.5rem;
 }
 
 .npc-filter-summary {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	min-height: 2rem;
-	padding: 0 0.5rem 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2rem;
+  padding: 0 0.5rem 0.25rem;
 }
 
 .NPCsPage {
-	padding-top: 1rem;
+  padding-top: 1rem;
 }
 
 .npc-no-results {
-	display: flex;
-	justify-content: center;
-	margin-top: 2rem;
-	margin-bottom: 15dvh;
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+  margin-bottom: 15dvh;
 }
 
 @media (max-width: 700px) {
-	.npc-search-row {
-		align-items: stretch;
-		flex-direction: column;
-	}
+  .npc-search-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
 
-	.npc-search-input {
-		width: 100%;
-		min-width: 0;
-	}
+  .npc-search-input {
+    width: 100%;
+    min-width: 0;
+  }
 
-	.npc-search-actions {
-		justify-content: stretch;
-		margin-left: 0;
-	}
+  .npc-search-actions {
+    justify-content: stretch;
+    margin-left: 0;
+  }
 
-	.npc-search-actions > button {
-		flex: 1;
-	}
+  .npc-search-actions > button {
+    flex: 1;
+  }
 
-	.npc-filter-controls > .MuiFormControl-root {
-		width: calc(50% - 16px);
-		min-width: 140px;
-	}
+  .npc-filter-controls > .MuiFormControl-root {
+    width: calc(50% - 16px);
+    min-width: 140px;
+  }
 
-	
-.npc-active-filter-chips {
-	padding: 0 0.5rem 0.5rem;
-}
+  .npc-active-filter-chips {
+    padding: 0 0.5rem 0.5rem;
+  }
 
-.npc-filter-summary {
-		align-items: flex-start;
-		flex-direction: column;
-		gap: 0.125rem;
-	}
+  .npc-filter-summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
 }
 
 .npc-search-field {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 /* Lightweight, fixed-size NPC list cards keep scrolling work predictable. */
 .npc-list-card {
-	display: flex;
-	flex-direction: column;
-	height: 344px;
-	overflow: hidden;
-	contain: layout paint style;
-	transform: translateZ(0);
+  display: flex;
+  flex-direction: column;
+  height: 344px;
+  overflow: hidden;
+  contain: layout paint style;
+  transform: translateZ(0);
 }
 
 .npc-list-card__header {
-	display: flex;
-	align-items: center;
-	gap: 1rem;
-	min-height: 104px;
-	padding: 1rem;
-	border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 104px;
+  padding: 1rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
 }
 
 .npc-list-card__avatar {
-	width: 72px !important;
-	height: 72px !important;
-	flex: 0 0 auto;
+  width: 72px !important;
+  height: 72px !important;
+  flex: 0 0 auto;
 }
 
 .npc-list-card__identity {
-	min-width: 0;
+  min-width: 0;
 }
 
 .npc-list-card__body {
-	flex: 1 1 auto;
-	min-height: 0;
-	padding: 1rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1rem;
 }
 
 .npc-list-card__tags {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
-	min-height: 56px;
-	align-content: flex-start;
-	overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 56px;
+  align-content: flex-start;
+  overflow: hidden;
 }
 
 .npc-list-card__tag {
-	display: inline-block;
-	max-width: 100%;
-	overflow: hidden;
-	padding: 0.25rem 0.625rem;
-	border-radius: 999px;
-	background: rgba(0, 0, 0, 0.06);
-	font-size: 0.8125rem;
-	line-height: 1.25;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .npc-list-card__line,
 .npc-list-card__relationships {
-	overflow: hidden;
-	margin: 1rem 0 0;
-	font-size: 0.875rem;
-	line-height: 1.43;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+  overflow: hidden;
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.43;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .npc-list-card__relationships {
-	margin-top: 0.5rem;
-	color: rgba(0, 0, 0, 0.6);
+  margin-top: 0.5rem;
+  color: rgba(0, 0, 0, 0.6);
 }
 
 .npc-list-card__actions {
-	padding: 0 1rem 1rem;
+  padding: 0 1rem 1rem;
 }
 
 .npc-list-card__view-link {
-	display: block;
-	width: 100%;
-	box-sizing: border-box;
-	padding: 0.55rem 1rem;
-	border-radius: 4px;
-	background: #26c6da;
-	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-	color: rgba(0, 0, 0, 0.87);
-	font-size: 0.875rem;
-	font-weight: 500;
-	line-height: 1.75;
-	text-align: center;
-	text-decoration: none;
-	text-transform: uppercase;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 1rem;
+  border-radius: 4px;
+  background: #26c6da;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  color: rgba(0, 0, 0, 0.87);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.75;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
 }
 
 .npc-list-card__view-link:focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: 2px;
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 @media (prefers-color-scheme: dark) {
-	.npc-list-card__tag {
-		background: rgba(255, 255, 255, 0.1);
-	}
+  .npc-list-card__tag {
+    background: rgba(255, 255, 255, 0.1);
+  }
 
-	.npc-list-card__relationships {
-		color: rgba(255, 255, 255, 0.7);
-	}
+  .npc-list-card__relationships {
+    color: rgba(255, 255, 255, 0.7);
+  }
 }

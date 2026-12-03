@@ -58,18 +58,17 @@ export const botiCountryFrontmatterBlock: MarkdownBlock = {
 function normalizeTags(value: unknown): string[] {
   const tags = Array.isArray(value) ? value : [];
 
-  const names = tags
-    .flatMap((tag) => {
-      let name = "";
+  const names = tags.flatMap((tag) => {
+    let name = "";
 
-      if (typeof tag === "string") name = tag.trim();
-      else if (tag && typeof tag === "object") {
-        const record = tag as Record<string, unknown>;
-        name = String(record.Name ?? record.name ?? "").trim();
-      }
+    if (typeof tag === "string") name = tag.trim();
+    else if (tag && typeof tag === "object") {
+      const record = tag as Record<string, unknown>;
+      name = String(record.Name ?? record.name ?? "").trim();
+    }
 
-      return name ? [name] : [];
-    });
+    return name ? [name] : [];
+  });
 
   return names.length > 0 ? names : ["Country"];
 }

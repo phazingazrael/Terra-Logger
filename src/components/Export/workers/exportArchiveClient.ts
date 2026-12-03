@@ -43,38 +43,60 @@ export async function runExportArchiveWorker({
   onProgress,
 }: RunExportArchiveWorkerArgs): Promise<RunExportArchiveWorkerResult> {
   if (selectedExports.includes("NPCs") && !data.ReferenceCatalogs) {
-    onProgress?.({ message: "Loading race and profession reference details..." });
-    const [{ listAncestryDefinitions }, { listNPCProfessions }] = await Promise.all([
-      import("../../NPC/generator/ancestries/repository"),
-      import("../../NPC/generator/professions/repository"),
-    ]);
+    onProgress?.({
+      message: "Loading race and profession reference details...",
+    });
+    const [{ listAncestryDefinitions }, { listNPCProfessions }] =
+      await Promise.all([
+        import("../../NPC/generator/ancestries/repository"),
+        import("../../NPC/generator/professions/repository"),
+      ]);
     const [ancestries, professions] = await Promise.all([
       listAncestryDefinitions({ includeDisabled: true }),
       listNPCProfessions({ includeDisabled: true }),
     ]);
-    data = { ...data, ReferenceCatalogs: {
-      ancestries: ancestries.map(({ id, name, description, rarity }) => ({ id, name, description, rarity })),
-      professions: professions.map(({ id, name, description, category, governmentCategory }) =>
-        ({ id, name, description, category, governmentCategory })),
-    } };
+    data = {
+      ...data,
+      ReferenceCatalogs: {
+        ancestries: ancestries.map(({ id, name, description, rarity }) => ({
+          id,
+          name,
+          description,
+          rarity,
+        })),
+        professions: professions.map(
+          ({ id, name, description, category, governmentCategory }) => ({
+            id,
+            name,
+            description,
+            category,
+            governmentCategory,
+          }),
+        ),
+      },
+    };
   }
   onProgress?.({ message: "Preparing export icons...", percent: 10 });
   const icons = await createExportIconFiles(
     data,
     selectedExports,
     isBOTI,
-    (label, completed, total) => onProgress?.({
-      message: `Preparing icon: ${label}`,
-      percent: 10 + Math.round((completed / Math.max(total, 1)) * 15),
-    }),
+    (label, completed, total) =>
+      onProgress?.({
+        message: `Preparing icon: ${label}`,
+        percent: 10 + Math.round((completed / Math.max(total, 1)) * 15),
+      }),
   );
   onProgress?.({ message: "Prepared export icons.", percent: 25 });
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID();
 
-    const worker = new Worker(new URL("./exportArchive.worker.ts", import.meta.url), {
-      type: "module",
-    });
+    const worker = new Worker(
+      new URL("./exportArchive.worker.ts", import.meta.url),
+      {
+        type: "module",
+      },
+    );
 
     worker.onmessage = (event: MessageEvent<ExportArchiveResponse>) => {
       const message = event.data;
@@ -110,7 +132,11 @@ export async function runExportArchiveWorker({
 
     worker.onerror = (event) => {
       worker.terminate();
-      reject(new Error(`${event.message} (${event.filename}:${event.lineno}:${event.colno})`));
+      reject(
+        new Error(
+          `${event.message} (${event.filename}:${event.lineno}:${event.colno})`,
+        ),
+      );
     };
 
     const request: ExportArchiveRequest = {
@@ -128,7 +154,9 @@ export async function runExportArchiveWorker({
 
     worker.onmessageerror = () => {
       worker.terminate();
-      reject(new Error("Could not deserialize export archive worker response."));
+      reject(
+        new Error("Could not deserialize export archive worker response."),
+      );
     };
     try {
       worker.postMessage(request);

@@ -12,7 +12,9 @@ import {
 } from "../../components/atlas/legacy/jsonUiConverter";
 import { enrichAtlasContent } from "../../components/atlas/legacy/enrichAtlasContent";
 
-type AtlasMigrationStoreConfig<TSource extends AtlasSourceType = AtlasSourceType> = {
+type AtlasMigrationStoreConfig<
+  TSource extends AtlasSourceType = AtlasSourceType,
+> = {
   storeName: string;
   sourceType: TSource;
 };

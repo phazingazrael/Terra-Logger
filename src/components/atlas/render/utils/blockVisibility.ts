@@ -1,38 +1,38 @@
 import type {
-	AtlasBlock,
-	AtlasRenderContext,
-	AtlasSection,
+  AtlasBlock,
+  AtlasRenderContext,
+  AtlasSection,
 } from "../../../../definitions/Atlas";
 import { atlasBlockPlugins } from "../plugins/registry";
 
 export function shouldRenderAtlasBlock(
-	block: AtlasBlock,
-	context: AtlasRenderContext,
+  block: AtlasBlock,
+  context: AtlasRenderContext,
 ): boolean {
-	const plugin = atlasBlockPlugins[block.type];
+  const plugin = atlasBlockPlugins[block.type];
 
-	if (!plugin?.shouldRender) {
-		return true;
-	}
+  if (!plugin?.shouldRender) {
+    return true;
+  }
 
-	return plugin.shouldRender({ block, context });
+  return plugin.shouldRender({ block, context });
 }
 
 export function getVisibleAtlasSection(
-	section: AtlasSection,
-	context: AtlasRenderContext,
+  section: AtlasSection,
+  context: AtlasRenderContext,
 ): AtlasSection | null {
-	if (section.editor.collapsed) {
-		return null;
-	}
+  if (section.editor.collapsed) {
+    return null;
+  }
 
-	const blocks = section.blocks.filter((block) =>
-		shouldRenderAtlasBlock(block, context),
-	);
+  const blocks = section.blocks.filter((block) =>
+    shouldRenderAtlasBlock(block, context),
+  );
 
-	if (blocks.length === 0) {
-		return null;
-	}
+  if (blocks.length === 0) {
+    return null;
+  }
 
-	return { ...section, blocks };
+  return { ...section, blocks };
 }

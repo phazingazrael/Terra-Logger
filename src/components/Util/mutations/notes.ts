@@ -6,22 +6,33 @@ import { getNoteCategory, noteAdapter } from "../../atlas/adapters/noteAdapter";
 import { getImportedNoteKey } from "../../UploadMap/utils/mergeMapEntities";
 
 export const mutateNotes = async (data: MapInfo, tempMap: TLMapInfo) => {
-  const sourceNotes = new Map<string, Note & { type?: string; color?: string }>();
+  const sourceNotes = new Map<
+    string,
+    Note & { type?: string; color?: string }
+  >();
   for (const note of data.notes) {
-    if (sourceNotes.has(note.id)) throw new Error(`Duplicate imported Note ID: ${note.id}.`);
+    if (sourceNotes.has(note.id))
+      throw new Error(`Duplicate imported Note ID: ${note.id}.`);
     sourceNotes.set(note.id, note);
   }
   const attachedIds = new Set<string>();
   for (const note of data.attachedNotes ?? []) {
     const key = getImportedNoteKey(note.id);
-    const matches = [...sourceNotes.values()].filter((entry) => getImportedNoteKey(entry.id) === key);
-    if (matches.length > 1) throw new Error(`Ambiguous legacy Notes for AFMG entity ${key}.`);
+    const matches = [...sourceNotes.values()].filter(
+      (entry) => getImportedNoteKey(entry.id) === key,
+    );
+    if (matches.length > 1)
+      throw new Error(`Ambiguous legacy Notes for AFMG entity ${key}.`);
     const existing = matches[0];
     const id = existing?.id ?? note.id;
     sourceNotes.set(id, {
-      ...note, id, name: existing?.name || note.name,
-      legend: existing?.legend && existing.legend !== note.legend
-        ? `${existing.legend}<hr>${note.legend}` : note.legend,
+      ...note,
+      id,
+      name: existing?.name || note.name,
+      legend:
+        existing?.legend && existing.legend !== note.legend
+          ? `${existing.legend}<hr>${note.legend}`
+          : note.legend,
     });
     attachedIds.add(id);
   }
@@ -29,15 +40,20 @@ export const mutateNotes = async (data: MapInfo, tempMap: TLMapInfo) => {
   for (const travel of createTravelNotes(data)) {
     // Older authored route Notes may be attached to the route's label.
     const labelId = travel.id.replace(/^route/, "routeLabel");
-    const id = sourceNotes.has(travel.id) ? travel.id
-      : sourceNotes.has(labelId) ? labelId : travel.id;
+    const id = sourceNotes.has(travel.id)
+      ? travel.id
+      : sourceNotes.has(labelId)
+        ? labelId
+        : travel.id;
     const existing = sourceNotes.get(id);
     sourceNotes.set(id, {
       id,
       type: travel.type,
       color: travel.color,
       name: existing?.name || travel.name,
-      legend: existing?.legend ? `${existing.legend}<hr>${travel.legend}` : travel.legend,
+      legend: existing?.legend
+        ? `${existing.legend}<hr>${travel.legend}`
+        : travel.legend,
     });
     importedTravel.add(id);
   }
@@ -54,20 +70,26 @@ export const mutateNotes = async (data: MapInfo, tempMap: TLMapInfo) => {
     }
     const newNote: TLNote = {
       _id: uuidv7(),
-      importedNote: attachedIds.has(note.id) ? { name: note.name, legend: note.legend } : undefined,
+      importedNote: attachedIds.has(note.id)
+        ? { name: note.name, legend: note.legend }
+        : undefined,
       importedTravel: importedTravel.has(note.id)
-        ? { name: note.name, legend: note.legend, color: note.color } : undefined,
+        ? { name: note.name, legend: note.legend, color: note.color }
+        : undefined,
       legend: note.legend,
       id: note.id,
       name: note.name,
       type,
-      tags: [{
-        "_id": "0192be16-c07e-7801-9315-0ff0178d8eb0",
-        "Default": true,
-        "Description": "Written or recorded remarks, observations, or reminders related to the world.",
-        "Name": "Notes",
-        "Type": "Miscellaneous"
-      }] as Tag[],
+      tags: [
+        {
+          _id: "0192be16-c07e-7801-9315-0ff0178d8eb0",
+          Default: true,
+          Description:
+            "Written or recorded remarks, observations, or reminders related to the world.",
+          Name: "Notes",
+          Type: "Miscellaneous",
+        },
+      ] as Tag[],
     };
 
     newNote.content = noteAdapter.createDefaultContent(newNote);
@@ -86,7 +108,7 @@ function escapeText(value: unknown): string {
 
 function row(label: string, value: unknown): string {
   if (value === undefined) return "";
-  const text = typeof value === "boolean" ? value ? "Yes" : "No" : value;
+  const text = typeof value === "boolean" ? (value ? "Yes" : "No") : value;
   return `<p><strong>${escapeText(label)}:</strong> ${escapeText(text)}</p>`;
 }
 
@@ -103,32 +125,54 @@ function readRecords<T extends { i: number }>(
   try {
     value = JSON.parse(section);
   } catch {
-    throw new Error(`Cannot create travel Notes: malformed AFMG ${label} JSON.`);
+    throw new Error(
+      `Cannot create travel Notes: malformed AFMG ${label} JSON.`,
+    );
   }
   const ids = new Set<number>();
-  if (!Array.isArray(value) || !value.every((entry) => {
-    if (!entry || typeof entry !== "object" || !Number.isInteger(entry.i) || entry.i < 0) return false;
-    if (ids.has(entry.i)) return false;
-    ids.add(entry.i);
-    return true;
-  })) {
-    throw new Error(`Cannot create travel Notes: invalid or duplicate AFMG ${label} IDs.`);
+  if (
+    !Array.isArray(value) ||
+    !value.every((entry) => {
+      if (
+        !entry ||
+        typeof entry !== "object" ||
+        !Number.isInteger(entry.i) ||
+        entry.i < 0
+      )
+        return false;
+      if (ids.has(entry.i)) return false;
+      ids.add(entry.i);
+      return true;
+    })
+  ) {
+    throw new Error(
+      `Cannot create travel Notes: invalid or duplicate AFMG ${label} IDs.`,
+    );
   }
   return value as T[];
 }
 
-function createTravelNotes(data: MapInfo): Array<Note & { type: string; color?: string }> {
+function createTravelNotes(
+  data: MapInfo,
+): Array<Note & { type: string; color?: string }> {
   const sections = data.renderingSource?.sections;
-  const routes = readRecords<AFMGTravelRoute>(sections?.[37], "routes section (37)");
-  const journeys = readRecords<AFMGJourney>(sections?.[52], "journeys section (52)");
+  const routes = readRecords<AFMGTravelRoute>(
+    sections?.[37],
+    "routes section (37)",
+  );
+  const journeys = readRecords<AFMGJourney>(
+    sections?.[52],
+    "journeys section (52)",
+  );
   const scale = Number(data.settings.distanceScale);
   const unit = data.settings.distanceUnit;
   const cities = new Map(
-    data.cities.filter((city) => city.i && !city.removed)
+    data.cities
+      .filter((city) => city.i && !city.removed)
       .map((city) => [city.cell, city.name]),
   );
-  const location = (cell: number | undefined) => cell === undefined
-    ? "Not recorded" : cities.get(cell) ?? `Cell ${cell}`;
+  const location = (cell: number | undefined) =>
+    cell === undefined ? "Not recorded" : (cities.get(cell) ?? `Cell ${cell}`);
   const distance = (pixels: number | undefined) => {
     if (pixels === undefined || !Number.isFinite(pixels)) return "Not recorded";
     return Number.isFinite(scale) && scale > 0 && unit
@@ -140,10 +184,18 @@ function createTravelNotes(data: MapInfo): Array<Note & { type: string; color?: 
   for (const route of routes) {
     if (route.merged) continue;
     if (!Array.isArray(route.points)) {
-      throw new Error(`Cannot create travel Note for route ${route.i}: missing path points.`);
+      throw new Error(
+        `Cannot create travel Note for route ${route.i}: missing path points.`,
+      );
     }
-    const type = getNoteCategory({ id: `route${route.i}`, type: route.group }).label;
-    const name = route.name || route.label?.text?.replace(/\|/g, " ") || `${type} ${route.i}`;
+    const type = getNoteCategory({
+      id: `route${route.i}`,
+      type: route.group,
+    }).label;
+    const name =
+      route.name ||
+      route.label?.text?.replace(/\|/g, " ") ||
+      `${type} ${route.i}`;
     const first = route.points[0];
     const last = route.points[route.points.length - 1];
     notes.push({
@@ -174,34 +226,42 @@ function createTravelNotes(data: MapInfo): Array<Note & { type: string; color?: 
   }
 
   for (const journey of journeys) {
-    const segments = journey.segments.map((segment, index) => [
-      '<li class="journey-segment">',
-      '<div class="journey-segment-header">',
-      `<span class="journey-segment-number">Stage ${index + 1}</span>`,
-      `<h3>${escapeText(segment.name)}</h3>`,
-      "</div>",
-      `<p class="journey-segment-route">${segment.from !== undefined && segment.from === segment.to
-        ? `Stop in <strong>${escapeText(location(segment.from))}</strong>`
-        : `<strong>${escapeText(location(segment.from))}</strong> → <strong>${escapeText(location(segment.to))}</strong>`}</p>`,
-      '<div class="journey-segment-details">',
-      row("Transport", segment.transport),
-      row("Speed", `${number(segment.speed)} km/h`),
-      row("Distance", distance(segment.distance)),
-      row("Recorded duration", segment.duration === undefined
-        ? undefined : `${number(segment.duration)} hours`),
-      "</div>",
-      "<details><summary>Source details</summary>",
-      '<div class="journey-segment-details">',
-      row("Source segment ID", segment.i),
-      row("Avoid roads", segment.avoidRoads),
-      row("Custom path", segment.custom),
-      row("Visible in AFMG", segment.visible),
-      row("Colour override", segment.color),
-      row("Path points", segment.points.length),
-      "</div>",
-      "</details>",
-      "</li>",
-    ].join(""));
+    const segments = journey.segments.map((segment, index) =>
+      [
+        '<li class="journey-segment">',
+        '<div class="journey-segment-header">',
+        `<span class="journey-segment-number">Stage ${index + 1}</span>`,
+        `<h3>${escapeText(segment.name)}</h3>`,
+        "</div>",
+        `<p class="journey-segment-route">${
+          segment.from !== undefined && segment.from === segment.to
+            ? `Stop in <strong>${escapeText(location(segment.from))}</strong>`
+            : `<strong>${escapeText(location(segment.from))}</strong> → <strong>${escapeText(location(segment.to))}</strong>`
+        }</p>`,
+        '<div class="journey-segment-details">',
+        row("Transport", segment.transport),
+        row("Speed", `${number(segment.speed)} km/h`),
+        row("Distance", distance(segment.distance)),
+        row(
+          "Recorded duration",
+          segment.duration === undefined
+            ? undefined
+            : `${number(segment.duration)} hours`,
+        ),
+        "</div>",
+        "<details><summary>Source details</summary>",
+        '<div class="journey-segment-details">',
+        row("Source segment ID", segment.i),
+        row("Avoid roads", segment.avoidRoads),
+        row("Custom path", segment.custom),
+        row("Visible in AFMG", segment.visible),
+        row("Colour override", segment.color),
+        row("Path points", segment.points.length),
+        "</div>",
+        "</details>",
+        "</li>",
+      ].join(""),
+    );
     notes.push({
       id: `journey${journey.i}`,
       type: "journey",
@@ -212,8 +272,15 @@ function createTravelNotes(data: MapInfo): Array<Note & { type: string; color?: 
         '<div class="travel-overview journey-segment-details">',
         row("Journey type", journey.type),
         row("Source Journey ID", journey.i),
-        row("Distance", distance(journey.segments.reduce(
-          (total, segment) => total + segment.distance, 0))),
+        row(
+          "Distance",
+          distance(
+            journey.segments.reduce(
+              (total, segment) => total + segment.distance,
+              0,
+            ),
+          ),
+        ),
         row("Colour", journey.color),
         row("Visible in AFMG", journey.visible),
         row("Locked in AFMG", journey.lock),

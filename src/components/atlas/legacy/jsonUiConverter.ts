@@ -82,9 +82,9 @@ export function migrateLegacyJsonUiContent({
     strategy === "appendLegacySections"
       ? appendLegacySections(defaultContent.sections, legacySections)
       : replaceMatchingEditableSections(
-        defaultContent.sections,
-        legacySections,
-      );
+          defaultContent.sections,
+          legacySections,
+        );
 
   return {
     ...defaultContent,
@@ -191,9 +191,7 @@ function convertLegacyListToBlocks(node: LegacyJsonUiNode): AtlasBlock[] {
     const rows = listItems.flatMap((item) => {
       const itemProps = getProps(item);
 
-      const label = cleanDetailLabel(
-        readString(itemProps.label, ""),
-      );
+      const label = cleanDetailLabel(readString(itemProps.label, ""));
 
       const value =
         readString(itemProps.value, "") ||
@@ -238,10 +236,7 @@ function convertLegacyListToBlocks(node: LegacyJsonUiNode): AtlasBlock[] {
     splitListBlock(
       [
         {
-          name:
-            listHeading ||
-            humanizeListName(listName) ||
-            "Items",
+          name: listHeading || humanizeListName(listName) || "Items",
           children,
         },
       ],
@@ -250,9 +245,7 @@ function convertLegacyListToBlocks(node: LegacyJsonUiNode): AtlasBlock[] {
   ];
 }
 
-function convertLegacyDataListToBlocks(
-  node: LegacyJsonUiNode,
-): AtlasBlock[] {
+function convertLegacyDataListToBlocks(node: LegacyJsonUiNode): AtlasBlock[] {
   const props = getProps(node);
 
   const listType = readString(props.listtype, "");
@@ -281,9 +274,7 @@ function convertLegacyDataListToBlocks(
   return [];
 }
 
-function convertLegacySubListToBlocks(
-  node: LegacyJsonUiNode,
-): AtlasBlock[] {
+function convertLegacySubListToBlocks(node: LegacyJsonUiNode): AtlasBlock[] {
   return getChildren(node).flatMap((child) =>
     convertLegacyChildToBlocks(child, ""),
   );
@@ -303,8 +294,7 @@ function replaceMatchingEditableSections(
     }
 
     const matchingIndex = nextSections.findIndex((section) => {
-      const sameTitle =
-        normalizeTitle(section.title) === legacyKey;
+      const sameTitle = normalizeTitle(section.title) === legacyKey;
 
       const sameClass =
         normalizeClassName(section.wrapper.className) ===
@@ -349,9 +339,7 @@ function appendLegacySections(
   return appendedSections;
 }
 
-function makeAppendedLegacySection(
-  section: AtlasSection,
-): AtlasSection {
+function makeAppendedLegacySection(section: AtlasSection): AtlasSection {
   return {
     ...section,
     id: createAtlasId("section"),
@@ -360,8 +348,9 @@ function makeAppendedLegacySection(
       : `Legacy: ${section.title}`,
     wrapper: {
       ...section.wrapper,
-      className: `${section.wrapper.className ?? ""
-        } legacy-jsonui-appended`.trim(),
+      className: `${
+        section.wrapper.className ?? ""
+      } legacy-jsonui-appended`.trim(),
     },
   };
 }
@@ -397,8 +386,7 @@ function isSectionHeadingNode(
     variant === "h3";
 
   return (
-    looksLikeHeading &&
-    normalizeTitle(text) === normalizeTitle(sectionTitle)
+    looksLikeHeading && normalizeTitle(text) === normalizeTitle(sectionTitle)
   );
 }
 

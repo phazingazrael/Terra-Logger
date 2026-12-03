@@ -159,7 +159,8 @@ export function GoodLabel({
       <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
         {children ?? good?.name}
       </span>
-      {good && (good.depositYield !== undefined || (good.deposits?.[1] ?? 0) > 0) ? (
+      {good &&
+      (good.depositYield !== undefined || (good.deposits?.[1] ?? 0) > 0) ? (
         <span
           title="Deposit output multiplier; already included in imported production quantities."
           style={{

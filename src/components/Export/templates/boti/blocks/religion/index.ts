@@ -4,9 +4,9 @@ import { botiReligionInfoboxBlock } from "./infobox";
 import { botiReligionMainContentBlock } from "./mainContent";
 
 export function getBotiReligionBlocks(): MarkdownBlock[] {
-	return [
-		botiReligionFrontmatterBlock,
-		botiReligionInfoboxBlock,
-		botiReligionMainContentBlock,
-	];
+  return [
+    botiReligionFrontmatterBlock,
+    botiReligionInfoboxBlock,
+    botiReligionMainContentBlock,
+  ];
 }

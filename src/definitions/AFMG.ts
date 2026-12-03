@@ -12,9 +12,21 @@ type AFMGBiome = {
   removed?: boolean;
 };
 
-type AFMGDemandCategory = "food" | "utilities" | "construction" | "military" | "luxury";
+type AFMGDemandCategory =
+  | "food"
+  | "utilities"
+  | "construction"
+  | "military"
+  | "luxury";
 
-type AFMGCultureType = "Generic" | "Hunting" | "Highland" | "River" | "Lake" | "Naval" | "Nomadic";
+type AFMGCultureType =
+  | "Generic"
+  | "Hunting"
+  | "Highland"
+  | "River"
+  | "Lake"
+  | "Naval"
+  | "Nomadic";
 
 // https://github.com/Azgaar/Fantasy-Map-Generator/blob/27f484f36a7570ca3698c0758f9a751acc0db92d/src/types/economy.ts
 type AFMGGood = {
@@ -53,7 +65,8 @@ type AFMGMarket = {
   name?: string;
   goods: Record<number, { stock: number; price: number }>;
   rural?: {
-    earned: number; spent: number;
+    earned: number;
+    spent: number;
     bought: [goodId: number, units: number][];
     kept?: [goodId: number, units: number][];
     margin?: number;
@@ -71,8 +84,17 @@ type AFMGTariffRule = {
 
 // https://github.com/Azgaar/Fantasy-Map-Generator/blob/8cc7f8e4a00fa4b2fab5a29d619b310cfcd60272/src/types/economy.ts
 type AFMGDeal =
-  | [burg: number, market: number, good: number, kind: 0 | 1 | 2 | 3 | 4,
-      units: number, price: number, tax: number, tariff: number, carriage: number]
+  | [
+      burg: number,
+      market: number,
+      good: number,
+      kind: 0 | 1 | 2 | 3 | 4,
+      units: number,
+      price: number,
+      tax: number,
+      tariff: number,
+      carriage: number,
+    ]
   | AFMGLegacyDeal;
 
 type AFMGLegacyDeal = {
@@ -155,9 +177,15 @@ type City = {
 type AFMGStateFinance = {
   marketFee: number;
   adjustments: { name: string; value: number }[];
-  budget: Record<"court" | "administration" | "infrastructure" | "military" | "corruption", number>;
+  budget: Record<
+    "court" | "administration" | "infrastructure" | "military" | "corruption",
+    number
+  >;
   collected: number;
-  spent: Record<"court" | "administration" | "infrastructure" | "military", number>;
+  spent: Record<
+    "court" | "administration" | "infrastructure" | "military",
+    number
+  >;
   pocketed: number;
   salesTax: number;
   pollTax: number;
@@ -638,7 +666,7 @@ declare interface MapInfo {
       militaryTypes: MilitaryType[];
       customIcons?: AFMGCustomIcon[];
       eras?: AFMGDevelopmentalEra[];
-    nameMode?: "semantic" | "chain" | "pick";
+      nameMode?: "semantic" | "chain" | "pick";
     };
     hideLabels: number;
     stylePreset: string;
@@ -710,32 +738,32 @@ interface CellData {
 }
 
 interface BurgData {
-  i: number, //number - burg id, always equal to the array index
-  name: string, // string - burg name
-  cell: number, // number - burg cell id. One cell can have only one burg
-  x: number, // number - x axis coordinate, rounded to two decimals
-  y: number, // number - y axis coordinate, rounded to two decimals
-  culture: number, // number - burg culture id
-  state: number, // number - burg state id
-  population: number, // number - burg population in population points
-  market?: number,
-  production?: AFMGProductionRecord[],
-  treasury?: number,
-  product?: number,
-  feature: number, // number - burg feature id (id of a landmass)
-  type: string, // string - burg type, see culture types
-  coa: object, // object - emblem object, data model is the same as in Armoria and covered in API documentation. The only additional fields are optional size: number, x: number and y: number that controls the emblem position on the map (if it's not default). If emblem is loaded by user, then the value is { custom: true } and cannot be displayed in Armoria
-  MFCG: number, // number - burg seed in Medieval Fantasy City Generator (MFCG). If not provided, seed is combined from map seed and burg id
-  link: string, // string - custom link to burg in MFCG. MFCG seed is not used if link is provided
-  capital: number, // number - 1 if burg is a capital, 0 if not (each state has only 1 capital)
-  port: number, // number - if burg is not a port, then 0, otherwise feature id of the water body the burg stands on
-  citadel: number, // number - 1 if burg has a castle, 0 if not. Used for MFCG
-  plaza: number, // number - 1 if burg has a marketplace, 0 if not. Used for MFCG
-  shanty: number, // number - 1 if burg has a shanty town, 0 if not. Used for MFCG
-  temple: number, // number - 1 if burg has a temple, 0 if not. Used for MFCG
-  walls: number, // number - 1 if burg has walls, 0 if not. Used for MFCG
-  lock: boolean, // boolean - true if burg is locked (not affected by regeneration)
-  removed: boolean, // boolean - true if burg is removed
+  i: number; //number - burg id, always equal to the array index
+  name: string; // string - burg name
+  cell: number; // number - burg cell id. One cell can have only one burg
+  x: number; // number - x axis coordinate, rounded to two decimals
+  y: number; // number - y axis coordinate, rounded to two decimals
+  culture: number; // number - burg culture id
+  state: number; // number - burg state id
+  population: number; // number - burg population in population points
+  market?: number;
+  production?: AFMGProductionRecord[];
+  treasury?: number;
+  product?: number;
+  feature: number; // number - burg feature id (id of a landmass)
+  type: string; // string - burg type, see culture types
+  coa: object; // object - emblem object, data model is the same as in Armoria and covered in API documentation. The only additional fields are optional size: number, x: number and y: number that controls the emblem position on the map (if it's not default). If emblem is loaded by user, then the value is { custom: true } and cannot be displayed in Armoria
+  MFCG: number; // number - burg seed in Medieval Fantasy City Generator (MFCG). If not provided, seed is combined from map seed and burg id
+  link: string; // string - custom link to burg in MFCG. MFCG seed is not used if link is provided
+  capital: number; // number - 1 if burg is a capital, 0 if not (each state has only 1 capital)
+  port: number; // number - if burg is not a port, then 0, otherwise feature id of the water body the burg stands on
+  citadel: number; // number - 1 if burg has a castle, 0 if not. Used for MFCG
+  plaza: number; // number - 1 if burg has a marketplace, 0 if not. Used for MFCG
+  shanty: number; // number - 1 if burg has a shanty town, 0 if not. Used for MFCG
+  temple: number; // number - 1 if burg has a temple, 0 if not. Used for MFCG
+  walls: number; // number - 1 if burg has walls, 0 if not. Used for MFCG
+  lock: boolean; // boolean - true if burg is locked (not affected by regeneration)
+  removed: boolean; // boolean - true if burg is removed
 }
 
 declare interface Pack {

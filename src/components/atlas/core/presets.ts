@@ -1,37 +1,46 @@
 import { createAtlasId } from "./ids";
 import { createRichTextJson } from "./richText";
-import type { AtlasBlock, AtlasContent, AtlasLayoutPreset, AtlasSection, AtlasSourceType } from "../../../definitions/Atlas";
-import { ATLAS_CONTENT_SCHEMA, ATLAS_CONTENT_VERSION } from "../../../definitions/Atlas";
+import type {
+  AtlasBlock,
+  AtlasContent,
+  AtlasLayoutPreset,
+  AtlasSection,
+  AtlasSourceType,
+} from "../../../definitions/Atlas";
+import {
+  ATLAS_CONTENT_SCHEMA,
+  ATLAS_CONTENT_VERSION,
+} from "../../../definitions/Atlas";
 
 export type DetailRow =
   | {
-    label: string;
-    value?: string;
-    valueMode?: "static";
-    fallbackResolver?: string;
-    emptyText?: string;
-    hideWhenEmpty?: boolean;
-    hideWhenEqualTo?: string;
-  }
+      label: string;
+      value?: string;
+      valueMode?: "static";
+      fallbackResolver?: string;
+      emptyText?: string;
+      hideWhenEmpty?: boolean;
+      hideWhenEqualTo?: string;
+    }
   | {
-    label: string;
-    value: string;
-    valueMode: "entity";
-    emptyText?: string;
-    hideWhenEmpty?: boolean;
-    hideWhenEqualTo?: string;
-  }
+      label: string;
+      value: string;
+      valueMode: "entity";
+      emptyText?: string;
+      hideWhenEmpty?: boolean;
+      hideWhenEqualTo?: string;
+    }
   | {
-    label: string;
-    valueMode: "computed";
-    resolver: string;
-    args?: Record<string, unknown>;
-    emptyText?: string;
-    hideWhenEmpty?: boolean;
-    hideWhenEqualTo?: string;
-  };
+      label: string;
+      valueMode: "computed";
+      resolver: string;
+      args?: Record<string, unknown>;
+      emptyText?: string;
+      hideWhenEmpty?: boolean;
+      hideWhenEqualTo?: string;
+    };
 
-type SplitListGroup = { name: string; children: string[]; };
+type SplitListGroup = { name: string; children: string[] };
 
 export type SectionPresetOptions = {
   presetId?: string;
@@ -44,7 +53,6 @@ export const clear: SectionPresetOptions = {
     variant: "clear",
   },
 };
-
 
 export function createContentShell(args: {
   sourceType: AtlasSourceType;
@@ -140,8 +148,9 @@ export function richTextBlock(text = "", label = "Rich Text"): AtlasBlock {
   };
 }
 
-
-export function npcCurrentLocationBlock(label = "Current Location"): AtlasBlock {
+export function npcCurrentLocationBlock(
+  label = "Current Location",
+): AtlasBlock {
   return {
     id: createAtlasId("block"),
     kind: "block",
@@ -159,7 +168,9 @@ export function npcCurrentLocationBlock(label = "Current Location"): AtlasBlock 
   };
 }
 
-export function npcRelationshipGraphBlock(label = "Relationship Graph"): AtlasBlock {
+export function npcRelationshipGraphBlock(
+  label = "Relationship Graph",
+): AtlasBlock {
   return {
     id: createAtlasId("block"),
     kind: "block",
@@ -235,7 +246,10 @@ export function descriptionBlock(label = "Description"): AtlasBlock {
   };
 }
 
-export function detailsListBlock(rows: DetailRow[], label = "Details"): AtlasBlock {
+export function detailsListBlock(
+  rows: DetailRow[],
+  label = "Details",
+): AtlasBlock {
   return {
     id: createAtlasId("block"),
     kind: "block",
@@ -342,9 +356,10 @@ export function chipListBlock(chips: string[], label = "Chips"): AtlasBlock {
   };
 }
 
-
-export function entityChipListBlock(label: string, entityPath: string): AtlasBlock {
-
+export function entityChipListBlock(
+  label: string,
+  entityPath: string,
+): AtlasBlock {
   return {
     id: createAtlasId("block"),
     kind: "block",
@@ -370,7 +385,12 @@ export function economySummary(): AtlasBlock {
   return computedBlock("economySummary", "Economy Summary", "economy.summary");
 }
 
-export function computedBlock(type: string, label: string, resolver: string, props: Record<string, unknown> = {}): AtlasBlock {
+export function computedBlock(
+  type: string,
+  label: string,
+  resolver: string,
+  props: Record<string, unknown> = {},
+): AtlasBlock {
   return {
     id: createAtlasId("block"),
     kind: "block",
@@ -389,16 +409,28 @@ export function computedBlock(type: string, label: string, resolver: string, pro
 }
 
 export function ensureEconomySummary(content: AtlasContent): AtlasContent {
-  if (content.source.type !== "city" && content.source.type !== "country") return content;
-  if (content.sections.some((section) => section.blocks.some((block) => block.type === "economySummary"))) {
+  if (content.source.type !== "city" && content.source.type !== "country")
+    return content;
+  if (
+    content.sections.some((section) =>
+      section.blocks.some((block) => block.type === "economySummary"),
+    )
+  ) {
     return content;
   }
   const target = content.sections.find((section) => {
-    const title = section.title.toLowerCase().replace(/&/g, "and")
-      .replace(/[^a-z0-9]+/g, " ").trim();
+    const title = section.title
+      .toLowerCase()
+      .replace(/&/g, "and")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
     const classes = (section.wrapper.className ?? "").split(/\s+/);
-    return title === "economy" || title === "economy and trade" ||
-      classes.includes("economy") || classes.includes("economy-trade");
+    return (
+      title === "economy" ||
+      title === "economy and trade" ||
+      classes.includes("economy") ||
+      classes.includes("economy-trade")
+    );
   });
   if (!target) return content;
   const summary = { ...economySummary(), id: `${target.id}-economy-summary` };
@@ -407,59 +439,109 @@ export function ensureEconomySummary(content: AtlasContent): AtlasContent {
   blocks.splice(index < 0 ? blocks.length : index, 0, summary);
   return {
     ...content,
-    sections: content.sections.map((section) => section === target ? { ...section, blocks } : section),
+    sections: content.sections.map((section) =>
+      section === target ? { ...section, blocks } : section,
+    ),
   };
 }
 
 export function findEconomyTradeBlock(section?: AtlasSection) {
   return section?.blocks.find((block) => {
-    if (block.type !== "splitList" || block.dataMode !== "entity" || !Array.isArray(block.props.groups)) return false;
-    const paths = block.props.groups.map((group) => group && typeof group === "object"
-      ? (group as { entityPath?: string }).entityPath : undefined);
-    return paths.includes("economy.imports") && paths.includes("economy.exports");
+    if (
+      block.type !== "splitList" ||
+      block.dataMode !== "entity" ||
+      !Array.isArray(block.props.groups)
+    )
+      return false;
+    const paths = block.props.groups.map((group) =>
+      group && typeof group === "object"
+        ? (group as { entityPath?: string }).entityPath
+        : undefined,
+    );
+    return (
+      paths.includes("economy.imports") && paths.includes("economy.exports")
+    );
   });
 }
 
-const geographyDefaults: Record<string, { placeholder: string; resolver: string; emptyText: string }> = {
+const geographyDefaults: Record<
+  string,
+  { placeholder: string; resolver: string; emptyText: string }
+> = {
   "Climate & Atmosphere": {
-    placeholder: "[Earth-like, toxic, magical storms, artificial climate, etc.]",
+    placeholder:
+      "[Earth-like, toxic, magical storms, artificial climate, etc.]",
     resolver: "geography.climate",
     emptyText: "No biome-based climate description is available.",
   },
   "Topography & Terrain": {
-    placeholder: "[Floating islands, underground caverns, space stations, etc.]",
+    placeholder:
+      "[Floating islands, underground caverns, space stations, etc.]",
     resolver: "geography.terrain",
     emptyText: "No biome-based terrain description is available.",
   },
 };
 
 export function ensureGeographySummary(content: AtlasContent): AtlasContent {
-  if (content.source.type !== "city" && content.source.type !== "country") return content;
-  const target = content.sections.find((section) =>
-    (section.wrapper.className ?? "").split(/\s+/).includes("geography-environment") ||
-    /^geography\s*(?:&|and)\s*environment$/i.test(section.title.trim()));
+  if (content.source.type !== "city" && content.source.type !== "country")
+    return content;
+  const target = content.sections.find(
+    (section) =>
+      (section.wrapper.className ?? "")
+        .split(/\s+/)
+        .includes("geography-environment") ||
+      /^geography\s*(?:&|and)\s*environment$/i.test(section.title.trim()),
+  );
   if (!target) return content;
   const blocks = target.blocks.map((block) => {
-    if (block.type !== "detailsList" || !Array.isArray(block.props.rows)) return block;
+    if (block.type !== "detailsList" || !Array.isArray(block.props.rows))
+      return block;
     const originalRows = block.props.rows;
     const rows = originalRows.map((value: unknown) => {
-      if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+      if (!value || typeof value !== "object" || Array.isArray(value))
+        return value;
       const row = value as Record<string, unknown>;
-      if ((row.valueMode !== undefined && row.valueMode !== "static") || row.fallbackResolver) return value;
-      const defaults = typeof row.label === "string" ? geographyDefaults[row.label] : undefined;
+      if (
+        (row.valueMode !== undefined && row.valueMode !== "static") ||
+        row.fallbackResolver
+      )
+        return value;
+      const defaults =
+        typeof row.label === "string"
+          ? geographyDefaults[row.label]
+          : undefined;
       // Only replace the exact template placeholders; authored text and explicit blanks survive.
       if (!defaults || row.value !== defaults.placeholder) return value;
-      return { ...row, value: undefined, fallbackResolver: defaults.resolver, emptyText: defaults.emptyText };
+      return {
+        ...row,
+        value: undefined,
+        fallbackResolver: defaults.resolver,
+        emptyText: defaults.emptyText,
+      };
     });
     return rows.every((row, index) => row === originalRows[index])
-      ? block : { ...block, props: { ...block.props, rows } };
+      ? block
+      : { ...block, props: { ...block.props, rows } };
   });
-  if (!content.sections.some((section) => section.blocks.some((block) => block.type === "geographySummary"))) {
-    blocks.unshift({ ...geographySummary(), id: `${target.id}-geography-summary` });
+  if (
+    !content.sections.some((section) =>
+      section.blocks.some((block) => block.type === "geographySummary"),
+    )
+  ) {
+    blocks.unshift({
+      ...geographySummary(),
+      id: `${target.id}-geography-summary`,
+    });
   }
-  if (blocks.length === target.blocks.length && blocks.every((block, index) => block === target.blocks[index])) return content;
+  if (
+    blocks.length === target.blocks.length &&
+    blocks.every((block, index) => block === target.blocks[index])
+  )
+    return content;
   return {
     ...content,
-    sections: content.sections.map((section) => section !== target ? section : { ...section, blocks }),
+    sections: content.sections.map((section) =>
+      section !== target ? section : { ...section, blocks },
+    ),
   };
 }

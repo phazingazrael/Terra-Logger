@@ -9,16 +9,16 @@ import { defaultCatalogBundleRegistry } from "./registry";
 
 defaultCatalogBundleRegistry.register(npcAncestryDefaultBundle);
 for (const bundle of npcAppearanceDefaultBundles) {
-	defaultCatalogBundleRegistry.register(bundle);
+  defaultCatalogBundleRegistry.register(bundle);
 }
 for (const bundle of npcGenderDefaultBundles) {
-	defaultCatalogBundleRegistry.register(bundle);
+  defaultCatalogBundleRegistry.register(bundle);
 }
 defaultCatalogBundleRegistry.register(npcNamePoolDefaultBundle);
 for (const bundle of npcProfessionDefaultBundles) {
-	defaultCatalogBundleRegistry.register(bundle);
+  defaultCatalogBundleRegistry.register(bundle);
 }
 defaultCatalogBundleRegistry.register(npcGovernmentDefaultBundle);
 for (const bundle of npcProfileDefaultBundles) {
-	defaultCatalogBundleRegistry.register(bundle);
+  defaultCatalogBundleRegistry.register(bundle);
 }

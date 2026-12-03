@@ -2,7 +2,11 @@ import { npcEraEventLinks } from "../../HistoryGenerator/eras/eraEvents";
 import { resolveHistoryEra } from "../../HistoryGenerator/eras/model";
 import { getNPCRelationshipLabel } from "../../NPC/relationships/registry";
 import { parseDocument } from "htmlparser2";
-import type { AtlasBlock, AtlasRenderContext, AtlasSection } from "../../../definitions/Atlas";
+import type {
+  AtlasBlock,
+  AtlasRenderContext,
+  AtlasSection,
+} from "../../../definitions/Atlas";
 import { getNPCExportPortraitPath } from "../../NPC/portraits/export";
 import { getBotiExportPath } from "../BotiUtils";
 import { getBotiSectionCalloutType } from "../templateUtils";
@@ -12,7 +16,11 @@ import { cityBiome, countryBiomeComposition } from "../../atlas/core/geography";
 import { detailsRowResolvers } from "../../atlas/render/detailsRowResolvers";
 import { resolveGenericDescription } from "../../atlas/render/descriptionResolver";
 import { renderEconomySection } from "./economyMarkdown";
-import { renderDevelopmentalEraDates, renderEraEvents, renderEraTimeline } from "./eraMarkdown";
+import {
+  renderDevelopmentalEraDates,
+  renderEraEvents,
+  renderEraTimeline,
+} from "./eraMarkdown";
 import type { ExportContext, ExportSourceType } from "./exportTypes";
 import {
   formatTradeEntry,
@@ -45,19 +53,29 @@ export function formatNameMeaning(value: unknown): string {
   if (!value || typeof value !== "object") return "";
   const meaning = value as Record<string, unknown>;
   const tokens = Array.isArray(meaning.tokens)
-    ? meaning.tokens.filter((token): token is string => typeof token === "string" && Boolean(token.trim())).join(", ")
+    ? meaning.tokens
+        .filter(
+          (token): token is string =>
+            typeof token === "string" && Boolean(token.trim()),
+        )
+        .join(", ")
     : "";
   const provenance = [meaning.origin, meaning.pattern]
-    .filter((part): part is string => typeof part === "string" && Boolean(part.trim()))
+    .filter(
+      (part): part is string =>
+        typeof part === "string" && Boolean(part.trim()),
+    )
     .join(" · ");
-  const after = meaning.after && typeof meaning.after === "object"
-    ? (() => {
-        const reference = meaning.after as Record<string, unknown>;
-        return typeof reference.type === "string" && Number.isFinite(reference.id)
-          ? `after ${reference.type} #${reference.id}`
-          : "";
-      })()
-    : "";
+  const after =
+    meaning.after && typeof meaning.after === "object"
+      ? (() => {
+          const reference = meaning.after as Record<string, unknown>;
+          return typeof reference.type === "string" &&
+            Number.isFinite(reference.id)
+            ? `after ${reference.type} #${reference.id}`
+            : "";
+        })()
+      : "";
   return [tokens, provenance, after].filter(Boolean).join(" — ");
 }
 
@@ -135,10 +153,7 @@ export function renderAtlasSectionByLabelToMarkdown({
   const section = (content.sections ?? []).find((candidate) => {
     const label = normalizeText(candidate.label ?? candidate.title ?? "");
     const className = normalizeText(
-      [
-        candidate.className,
-        candidate.wrapper?.className,
-      ]
+      [candidate.className, candidate.wrapper?.className]
         .filter(Boolean)
         .join(" "),
     );
@@ -217,7 +232,6 @@ export function renderAtlasNoteEditorNotesToMarkdown(
   return renderedBlocks.join("\n\n").trim();
 }
 
-
 function renderAtlasSectionToMarkdown({
   section,
   entity,
@@ -232,8 +246,12 @@ function renderAtlasSectionToMarkdown({
   headingLevel: number;
 }): string {
   const economy = entity.economy;
-  if ((sourceType === "city" || sourceType === "country") &&
-    economy && typeof economy === "object" && !Array.isArray(economy)) {
+  if (
+    (sourceType === "city" || sourceType === "country") &&
+    economy &&
+    typeof economy === "object" &&
+    !Array.isArray(economy)
+  ) {
     const source = economy as Record<string, unknown>;
     const goods = data?.MapInfo?.economy?.goods;
 
@@ -244,9 +262,11 @@ function renderAtlasSectionToMarkdown({
       economy: {
         ...source,
         imports: normalizeTradeEntries(source.imports).map((entry) =>
-          formatTradeEntry(entry, resolveTradeGood(entry, goods))),
+          formatTradeEntry(entry, resolveTradeGood(entry, goods)),
+        ),
         exports: normalizeTradeEntries(source.exports).map((entry) =>
-          formatTradeEntry(entry, resolveTradeGood(entry, goods))),
+          formatTradeEntry(entry, resolveTradeGood(entry, goods)),
+        ),
       },
     };
   }
@@ -284,12 +304,20 @@ function renderGenericAtlasBlockToMarkdown({
   sourceType: ExportSourceType;
   data?: AtlasExportData;
 }): string {
-  if (sourceType === "developmentalEra" &&
-    (block.binding?.resolver === "developmentalEra.header" || block.binding?.resolver === "developmentalEra.placements")) return "";
+  if (
+    sourceType === "developmentalEra" &&
+    (block.binding?.resolver === "developmentalEra.header" ||
+      block.binding?.resolver === "developmentalEra.placements")
+  )
+    return "";
 
-  if (sourceType === "era" &&
-    (block.binding?.resolver === "era.header" || block.binding?.resolver === "era.chronology" ||
-      block.binding?.resolver === "era.events")) return "";
+  if (
+    sourceType === "era" &&
+    (block.binding?.resolver === "era.header" ||
+      block.binding?.resolver === "era.chronology" ||
+      block.binding?.resolver === "era.events")
+  )
+    return "";
 
   if (isDescriptionBlock(block)) {
     return renderEntityDescriptionBlock(entity, sourceType, data);
@@ -395,7 +423,9 @@ function renderPotentialBoundBlock(
   entity: Record<string, unknown>,
 ): string {
   const path =
-    block.binding?.path ?? block.binding?.entityPath ?? block.binding?.valuePath;
+    block.binding?.path ??
+    block.binding?.entityPath ??
+    block.binding?.valuePath;
 
   if (!path) return "";
 
@@ -443,12 +473,7 @@ function findNoteBodySection(
 function isNoteBodySection(section: AtlasExportSection): boolean {
   const label = normalizeText(section.label ?? section.title ?? "");
   const className = normalizeText(
-    [
-      section.className,
-      section.wrapper?.className,
-    ]
-      .filter(Boolean)
-      .join(" "),
+    [section.className, section.wrapper?.className].filter(Boolean).join(" "),
   );
 
   return (
@@ -470,12 +495,7 @@ function findEditorNotesSection(
 function isEditorNotesSection(section: AtlasExportSection): boolean {
   const label = normalizeText(section.label ?? section.title ?? "");
   const className = normalizeText(
-    [
-      section.className,
-      section.wrapper?.className,
-    ]
-      .filter(Boolean)
-      .join(" "),
+    [section.className, section.wrapper?.className].filter(Boolean).join(" "),
   );
 
   return label === "editor notes" || className.includes("editor notes");
@@ -488,8 +508,8 @@ function renderNoteBodyBlock(
   if (isDescriptionBlock(block)) {
     return normalizeBodyToMarkdown(
       readString(entity, "legend") ||
-      readString(entity, "description") ||
-      readString(entity, "body"),
+        readString(entity, "description") ||
+        readString(entity, "body"),
     );
   }
 
@@ -542,8 +562,8 @@ function renderEntityDescriptionBlock(
   if (sourceType === "note") {
     return normalizeBodyToMarkdown(
       readString(entity, "legend") ||
-      readString(entity, "description") ||
-      readString(entity, "body"),
+        readString(entity, "description") ||
+        readString(entity, "body"),
     );
   }
 
@@ -582,8 +602,8 @@ function findMatchingNoteDescription({
 
   const entityName = normalizeText(
     readString(entity, "name") ||
-    readString(entity, "nameFull") ||
-    readString(entity, "title"),
+      readString(entity, "nameFull") ||
+      readString(entity, "title"),
   );
 
   if (!entityName) return "";
@@ -637,8 +657,8 @@ function startsWithVowelSound(value: string): boolean {
 function renderLegacyNoteBody(entity: Record<string, unknown>): string {
   return normalizeBodyToMarkdown(
     readString(entity, "legend") ||
-    readString(entity, "description") ||
-    readString(entity, "body"),
+      readString(entity, "description") ||
+      readString(entity, "body"),
   );
 }
 
@@ -755,14 +775,11 @@ function renderAtlasGroup(
 
   const rows = renderPotentialRowsValue(rawRows, entity);
 
-  const rawChildren = typeof record.entityPath === "string" &&
+  const rawChildren =
+    typeof record.entityPath === "string" &&
     isEconomyTradePath(record.entityPath)
-    ? readAtlasEntityValue(entity, record.entityPath)
-    : getFirstPresentValue([
-      record.children,
-      record.items,
-      record.values,
-    ]);
+      ? readAtlasEntityValue(entity, record.entityPath)
+      : getFirstPresentValue([record.children, record.items, record.values]);
 
   const children = renderPotentialListValue(rawChildren, entity);
 
@@ -928,20 +945,13 @@ function renderUnknownAtlasValue(
   if (richText) return richText;
 
   const rows = renderPotentialRowsValue(
-    getFirstPresentValue([
-      record.rows,
-      record.fields,
-      record.details,
-    ]),
+    getFirstPresentValue([record.rows, record.fields, record.details]),
     entity,
   );
 
   if (rows) return rows;
 
-  const groups = getFirstPresentValue([
-    record.groups,
-    record.sections,
-  ]);
+  const groups = getFirstPresentValue([record.groups, record.sections]);
 
   if (Array.isArray(groups)) {
     const renderedGroups = groups.flatMap((group) => {
@@ -1095,8 +1105,9 @@ function formatExportObject(value: Record<string, unknown>): string {
   const entries = Object.entries(value)
     .filter(([, entryValue]) => !isEmptyExportValue(entryValue))
     .slice(0, 6)
-    .map(([key, entryValue]) =>
-      `${formatObjectKey(key)}: ${formatSimpleValue(entryValue)}`,
+    .map(
+      ([key, entryValue]) =>
+        `${formatObjectKey(key)}: ${formatSimpleValue(entryValue)}`,
     );
 
   return entries.join(", ");
@@ -1192,7 +1203,10 @@ function looksLikeHtml(value: string): boolean {
 }
 
 type ExportHtmlNode = ReturnType<typeof parseDocument>["children"][number];
-type ExportHtmlElement = Extract<ExportHtmlNode, { attribs: Record<string, string> }>;
+type ExportHtmlElement = Extract<
+  ExportHtmlNode,
+  { attribs: Record<string, string> }
+>;
 
 function htmlToMarkdown(html: string): string {
   // Use the same parser in the archive worker and browser; workers have no DOMParser.
@@ -1206,9 +1220,16 @@ function renderHtmlChildrenToMarkdown(children: ExportHtmlNode[]): string {
   return children.map(renderHtmlNodeToMarkdown).join("");
 }
 
-function wrapHtmlInline(text: string, opening: string, closing = opening): string {
-  return text.replace(/^(\s*)([\s\S]*?)(\s*)$/, (_match, leading: string, body: string, trailing: string) =>
-    body ? `${leading}${opening}${body}${closing}${trailing}` : text);
+function wrapHtmlInline(
+  text: string,
+  opening: string,
+  closing = opening,
+): string {
+  return text.replace(
+    /^(\s*)([\s\S]*?)(\s*)$/,
+    (_match, leading: string, body: string, trailing: string) =>
+      body ? `${leading}${opening}${body}${closing}${trailing}` : text,
+  );
 }
 
 function renderHtmlNodeToMarkdown(node: ExportHtmlNode): string {
@@ -1247,9 +1268,14 @@ function renderHtmlNodeToMarkdown(node: ExportHtmlNode): string {
       return renderHtmlList(node, false);
 
     case "ol":
-      if ((node.attribs.class ?? "").split(/\s+/).includes("journey-segments")) {
+      if (
+        (node.attribs.class ?? "").split(/\s+/).includes("journey-segments")
+      ) {
         return `${node.children
-          .filter((child): child is ExportHtmlElement => "attribs" in child && child.name === "li")
+          .filter(
+            (child): child is ExportHtmlElement =>
+              "attribs" in child && child.name === "li",
+          )
           .map((child) => renderHtmlChildrenToMarkdown(child.children).trim())
           .join("\n\n")}\n\n`;
       }
@@ -1262,13 +1288,23 @@ function renderHtmlNodeToMarkdown(node: ExportHtmlNode): string {
       return inner.trim() ? `${inner.trim()}\n\n` : "";
 
     case "span":
-      return (node.attribs.class ?? "").split(/\s+/).includes("journey-segment-number")
-        ? `**${inner.trim()}**\n\n` : inner;
+      return (node.attribs.class ?? "")
+        .split(/\s+/)
+        .includes("journey-segment-number")
+        ? `**${inner.trim()}**\n\n`
+        : inner;
 
     case "a": {
       const href = node.attribs.href?.trim();
-      if (!href || /^(?:javascript|vbscript|data):/i.test(href.replace(/\s/g, ""))) return inner;
-      const target = href.replace(/ /g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29");
+      if (
+        !href ||
+        /^(?:javascript|vbscript|data):/i.test(href.replace(/\s/g, ""))
+      )
+        return inner;
+      const target = href
+        .replace(/ /g, "%20")
+        .replace(/\(/g, "%28")
+        .replace(/\)/g, "%29");
       return wrapHtmlInline(inner || href, "[", `](${target})`);
     }
 
@@ -1279,15 +1315,24 @@ function renderHtmlNodeToMarkdown(node: ExportHtmlNode): string {
 
 function renderHtmlList(element: ExportHtmlElement, ordered: boolean): string {
   const items = element.children.filter(
-    (child): child is ExportHtmlElement => "attribs" in child && child.name === "li",
+    (child): child is ExportHtmlElement =>
+      "attribs" in child && child.name === "li",
   );
   const start = Number(element.attribs.start ?? 1);
   const first = Number.isSafeInteger(start) && start >= 1 ? start : 1;
   const lines = items.map((item, index) => {
     const text = renderHtmlChildrenToMarkdown(item.children).trim();
     const prefix = ordered ? `${first + index}. ` : "- ";
-    return text.split("\n").map((line, lineIndex) =>
-      lineIndex === 0 ? prefix + line : line ? " ".repeat(prefix.length) + line : "").join("\n");
+    return text
+      .split("\n")
+      .map((line, lineIndex) =>
+        lineIndex === 0
+          ? prefix + line
+          : line
+            ? " ".repeat(prefix.length) + line
+            : "",
+      )
+      .join("\n");
   });
 
   return `\n${lines.join("\n")}\n\n`;
@@ -1508,7 +1553,10 @@ export function renderUnhandledAtlasSectionsToMarkdown({
   return renderedSections.join("\n\n").trim();
 }
 
-function isAlwaysSkippedAtlasSection(label: string, className: string): boolean {
+function isAlwaysSkippedAtlasSection(
+  label: string,
+  className: string,
+): boolean {
   return (
     label === "header" ||
     label === "tags" ||
@@ -1519,75 +1567,121 @@ function isAlwaysSkippedAtlasSection(label: string, className: string): boolean 
 
 /** Null means no saved document. An empty saved document remains empty. */
 export function renderSavedAtlasContent(context: ExportContext): string | null {
-  if (context.sourceType === "map" || context.entity.content == null) return null;
+  if (context.sourceType === "map" || context.entity.content == null)
+    return null;
   const content = context.entity.content;
   if (!validateAtlasContent(content)) {
-    throw new Error(`Cannot export invalid Atlas content for ${context.sourceType} ${context.entity._id}`);
+    throw new Error(
+      `Cannot export invalid Atlas content for ${context.sourceType} ${context.entity._id}`,
+    );
   }
   const renderContext: AtlasRenderContext = {
     sourceType: context.sourceType,
     entity: context.entity as unknown as AtlasRenderContext["entity"],
     related: {
-      cities: context.data.Cities, countries: context.data.Countries,
-      cultures: context.data.Cultures, religions: context.data.Religions,
-      notes: context.data.Notes, npcs: context.data.NPCs,
-      pointsOfInterest: context.data.PointsOfInterest, military: context.data.Military,
-      eras: context.data.Eras, developmentalEras: context.data.DevelopmentalEras,
+      cities: context.data.Cities,
+      countries: context.data.Countries,
+      cultures: context.data.Cultures,
+      religions: context.data.Religions,
+      notes: context.data.Notes,
+      npcs: context.data.NPCs,
+      pointsOfInterest: context.data.PointsOfInterest,
+      military: context.data.Military,
+      eras: context.data.Eras,
+      developmentalEras: context.data.DevelopmentalEras,
     },
     economy: context.data.MapInfo.economy,
     mapGeography: context.data.MapInfo,
   };
-  return content.sections.filter((section) => context.templateId !== "boti" || !isInfoboxSection(section)).map((section) => {
-    const body = section.blocks.map((block) => {
-      try {
-        return renderSavedAtlasBlock(block, { ...renderContext, section }, context);
-      } catch (error) {
-        throw Object.assign(new Error(
-          `Atlas export failed for ${context.sourceType} ${context.entity._id}, section ${section.title} (${section.id}), block ${block.type} (${block.id}).`),
-          { cause: error },
-        );
+  return content.sections
+    .filter(
+      (section) => context.templateId !== "boti" || !isInfoboxSection(section),
+    )
+    .map((section) => {
+      const body = section.blocks
+        .map((block) => {
+          try {
+            return renderSavedAtlasBlock(
+              block,
+              { ...renderContext, section },
+              context,
+            );
+          } catch (error) {
+            throw Object.assign(
+              new Error(
+                `Atlas export failed for ${context.sourceType} ${context.entity._id}, section ${section.title} (${section.id}), block ${block.type} (${block.id}).`,
+              ),
+              { cause: error },
+            );
+          }
+        })
+        .filter(Boolean)
+        .join("\n\n");
+      if (context.templateId === "default") {
+        return [markdownHeading(2, section.title), body]
+          .filter(Boolean)
+          .join("\n\n");
       }
-    }).filter(Boolean).join("\n\n");
-    if (context.templateId === "default") {
-      return [markdownHeading(2, section.title), body].filter(Boolean).join("\n\n");
-    }
-    return renderBotiSectionCallout(section.title, body, section.wrapper.className ?? "", context.sourceType);
-  }).join("\n\n");
+      return renderBotiSectionCallout(
+        section.title,
+        body,
+        section.wrapper.className ?? "",
+        context.sourceType,
+      );
+    })
+    .join("\n\n");
 }
 
 function atlasExportRecord(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown> : {};
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
 export function renderExportTagTable(value: unknown, boti = false): string {
   if (!Array.isArray(value)) return "";
-  return markdownTable([...(boti ? [""] : []), "Name", "Type", "Default", "Description"], value.map((item) => {
-    const tag = atlasExportRecord(item);
-    const type = String(tag.Type ?? tag.type ?? "").replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-      .replace(/[_-]+/g, " ").trim();
-    const isDefault = tag.Default ?? tag.default;
-    return [
-      ...(boti ? [normalizeExportTags([item]).map((name) => `#${name.toLocaleLowerCase()}`).join(" ")] : []),
-      typeof item === "string" ? item : String(tag.Name ?? tag.name ?? ""),
-      type,
-      typeof isDefault === "boolean" ? isDefault ? "Yes" : "No" : "",
-      normalizeBodyToMarkdown(tag.Description ?? tag.description),
-    ];
-  }));
+  return markdownTable(
+    [...(boti ? [""] : []), "Name", "Type", "Default", "Description"],
+    value.map((item) => {
+      const tag = atlasExportRecord(item);
+      const type = String(tag.Type ?? tag.type ?? "")
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replace(/[_-]+/g, " ")
+        .trim();
+      const isDefault = tag.Default ?? tag.default;
+      return [
+        ...(boti
+          ? [
+              normalizeExportTags([item])
+                .map((name) => `#${name.toLocaleLowerCase()}`)
+                .join(" "),
+            ]
+          : []),
+        typeof item === "string" ? item : String(tag.Name ?? tag.name ?? ""),
+        type,
+        typeof isDefault === "boolean" ? (isDefault ? "Yes" : "No") : "",
+        normalizeBodyToMarkdown(tag.Description ?? tag.description),
+      ];
+    }),
+  );
 }
 
 function atlasExportValue(value: unknown): string {
   if (value == null) return "";
-  if (typeof value === "number") return Number.isFinite(value)
-    ? value.toLocaleString("en-US", { maximumFractionDigits: 20 }) : "";
-  if (Array.isArray(value)) return value.map(atlasExportValue).filter(Boolean).join(", ");
+  if (typeof value === "number")
+    return Number.isFinite(value)
+      ? value.toLocaleString("en-US", { maximumFractionDigits: 20 })
+      : "";
+  if (Array.isArray(value))
+    return value.map(atlasExportValue).filter(Boolean).join(", ");
   if (typeof value === "object") {
     const record = atlasExportRecord(value);
-    const name = record.fullName ?? record.nameFull ?? record.name ?? record.Name;
+    const name =
+      record.fullName ?? record.nameFull ?? record.name ?? record.Name;
     if (name !== undefined) return String(name);
-    return Object.entries(record).map(([key, entry]) =>
-      `${key}: ${atlasExportValue(entry)}`).join("; ");
+    return Object.entries(record)
+      .map(([key, entry]) => `${key}: ${atlasExportValue(entry)}`)
+      .join("; ");
   }
   return normalizeBodyToMarkdown(String(value));
 }
@@ -1603,72 +1697,154 @@ function renderSavedAtlasBlock(
     const path = block.binding?.entityPath;
     if (!path) return undefined;
     const value = readPath(entity, path);
-    if (context.sourceType === "npc" && ["ancestry", "profession", "currentLocation"].includes(path.split(".")[0])) {
+    if (
+      context.sourceType === "npc" &&
+      ["ancestry", "profession", "currentLocation"].includes(path.split(".")[0])
+    ) {
       return renderNPCReferenceField(context, path);
     }
-    return isEconomyTradePath(path) ? normalizeTradeEntries(value).map((entry) =>
-      ["goodId" in entry.good ? exportIcon(context, `good:${entry.good.goodId}`, resolveTradeGood(entry, data.MapInfo.economy?.goods)?.name ?? "Good") : "",
-        formatTradeEntry(entry, resolveTradeGood(entry, data.MapInfo.economy?.goods))].filter(Boolean).join(" ")) : value;
+    return isEconomyTradePath(path)
+      ? normalizeTradeEntries(value).map((entry) =>
+          [
+            "goodId" in entry.good
+              ? exportIcon(
+                  context,
+                  `good:${entry.good.goodId}`,
+                  resolveTradeGood(entry, data.MapInfo.economy?.goods)?.name ??
+                    "Good",
+                )
+              : "",
+            formatTradeEntry(
+              entry,
+              resolveTradeGood(entry, data.MapInfo.economy?.goods),
+            ),
+          ]
+            .filter(Boolean)
+            .join(" "),
+        )
+      : value;
   };
-  const list = (value: unknown) => Array.isArray(value)
-    ? markdownList(value.map(atlasExportValue)) : atlasExportValue(value);
+  const list = (value: unknown) =>
+    Array.isArray(value)
+      ? markdownList(value.map(atlasExportValue))
+      : atlasExportValue(value);
   const rows = (values: Array<[string, unknown]>) =>
-    markdownFieldValues(values.map(([label, value]) => [label, atlasExportValue(value)]));
+    markdownFieldValues(
+      values.map(([label, value]) => [label, atlasExportValue(value)]),
+    );
   switch (block.type) {
     case "heading":
-      return markdownHeading(Number(props.level ?? 3), String(props.text ?? ""));
+      return markdownHeading(
+        Number(props.level ?? 3),
+        String(props.text ?? ""),
+      );
     case "richText":
-      return normalizeBodyToMarkdown(block.dataMode === "entity" ? bound() : props.json);
+      return normalizeBodyToMarkdown(
+        block.dataMode === "entity" ? bound() : props.json,
+      );
     case "description":
-      return normalizeBodyToMarkdown(resolveGenericDescription(renderContext).value);
+      return normalizeBodyToMarkdown(
+        resolveGenericDescription(renderContext).value,
+      );
     case "detailsList": {
-      const detailRows = (Array.isArray(props.rows) ? props.rows : []).flatMap((raw) => {
-        const row = atlasExportRecord(raw);
-        let value = row.value;
-        if (row.valueMode === "entity") {
-          value = context.sourceType === "npc" && ["ancestry", "profession", "currentLocation"].includes(String(row.value ?? "").split(".")[0])
-            ? renderNPCReferenceField(context, String(row.value ?? ""))
-            : readPath(entity, String(row.value ?? ""));
-          if (row.value === "deity" && typeof value === "string") value = singleLineText(value);
-          if (row.value === "icon" && (context.sourceType === "poi" || context.sourceType === "military")) {
-            value = exportIcon(context, String(value ?? ""), String(entity.name ?? "")) || value;
+      const detailRows = (Array.isArray(props.rows) ? props.rows : []).flatMap(
+        (raw) => {
+          const row = atlasExportRecord(raw);
+          let value = row.value;
+          if (row.valueMode === "entity") {
+            value =
+              context.sourceType === "npc" &&
+              ["ancestry", "profession", "currentLocation"].includes(
+                String(row.value ?? "").split(".")[0],
+              )
+                ? renderNPCReferenceField(context, String(row.value ?? ""))
+                : readPath(entity, String(row.value ?? ""));
+            if (row.value === "deity" && typeof value === "string")
+              value = singleLineText(value);
+            if (
+              row.value === "icon" &&
+              (context.sourceType === "poi" ||
+                context.sourceType === "military")
+            ) {
+              value =
+                exportIcon(
+                  context,
+                  String(value ?? ""),
+                  String(entity.name ?? ""),
+                ) || value;
+            }
+          } else if (
+            row.valueMode === "computed" ||
+            (value === undefined && row.fallbackResolver)
+          ) {
+            const resolverName = String(
+              row.resolver ?? row.fallbackResolver ?? "",
+            );
+            const resolver = detailsRowResolvers[resolverName];
+            if (!resolver)
+              throw new Error(`Unsupported details resolver: ${resolverName}`);
+            value = resolver(renderContext, atlasExportRecord(row.args));
           }
-        }
-        else if (row.valueMode === "computed" || (value === undefined && row.fallbackResolver)) {
-          const resolverName = String(row.resolver ?? row.fallbackResolver ?? "");
-          const resolver = detailsRowResolvers[resolverName];
-          if (!resolver) throw new Error(`Unsupported details resolver: ${resolverName}`);
-          value = resolver(renderContext, atlasExportRecord(row.args));
-        }
-        const text = atlasExportValue(value);
-        if (row.hideWhenEmpty && !text.trim()) return [];
-        if (row.hideWhenEqualTo !== undefined &&
-          text.trim().toLocaleLowerCase() === String(row.hideWhenEqualTo).trim().toLocaleLowerCase()) return [];
-        return [[String(row.label ?? ""), text || String(row.emptyText ?? "")]];
-      });
-      if (context.templateId === "default") return markdownFieldValues(detailRows as Array<[string, unknown]>);
+          const text = atlasExportValue(value);
+          if (row.hideWhenEmpty && !text.trim()) return [];
+          if (
+            row.hideWhenEqualTo !== undefined &&
+            text.trim().toLocaleLowerCase() ===
+              String(row.hideWhenEqualTo).trim().toLocaleLowerCase()
+          )
+            return [];
+          return [
+            [String(row.label ?? ""), text || String(row.emptyText ?? "")],
+          ];
+        },
+      );
+      if (context.templateId === "default")
+        return markdownFieldValues(detailRows as Array<[string, unknown]>);
       if (/\bprofile\b/i.test(renderContext.section?.wrapper.className ?? "")) {
-        return markdownTable(["", ""], detailRows.map(([label, value]) => [`**${label}**`, value]));
+        return markdownTable(
+          ["", ""],
+          detailRows.map(([label, value]) => [`**${label}**`, value]),
+        );
       }
       return markdownFieldValues(detailRows as Array<[string, unknown]>);
     }
     case "entityField":
-      if (context.sourceType === "country" && ["political.military", "military"].includes(block.binding?.entityPath ?? "")) return renderCountryMilitary(context);
-      if (block.binding?.entityPath === "icon" && (context.sourceType === "poi" || context.sourceType === "military")) {
-        return exportIcon(context, String(bound() ?? ""), String(entity.name ?? "")) || atlasExportValue(bound());
+      if (
+        context.sourceType === "country" &&
+        ["political.military", "military"].includes(
+          block.binding?.entityPath ?? "",
+        )
+      )
+        return renderCountryMilitary(context);
+      if (
+        block.binding?.entityPath === "icon" &&
+        (context.sourceType === "poi" || context.sourceType === "military")
+      ) {
+        return (
+          exportIcon(
+            context,
+            String(bound() ?? ""),
+            String(entity.name ?? ""),
+          ) || atlasExportValue(bound())
+        );
       }
       return atlasExportValue(bound());
     case "chipList":
       return list(props.chips);
     case "entityChipList":
-      return block.binding?.entityPath === "tags" ? renderExportTagTable(bound(), context.templateId === "boti") : list(bound());
+      return block.binding?.entityPath === "tags"
+        ? renderExportTagTable(bound(), context.templateId === "boti")
+        : list(bound());
     case "largeTags":
       return renderExportTagTable(entity.tags, context.templateId === "boti");
     case "splitList": {
       const rawGroups = block.binding?.entityPath ? bound() : props.groups;
       const sourceGroups = Array.isArray(rawGroups) ? rawGroups : [];
-      const columns = context.templateId === "boti" && (context.sourceType === "city" || context.sourceType === "country") &&
-        sourceGroups.length === 2 && sourceGroups.every((raw) => {
+      const columns =
+        context.templateId === "boti" &&
+        (context.sourceType === "city" || context.sourceType === "country") &&
+        sourceGroups.length === 2 &&
+        sourceGroups.every((raw) => {
           const group = atlasExportRecord(raw);
           const path = group.entityPath ?? group.path ?? group.childrenPath;
           return typeof path === "string" && isEconomyTradePath(path);
@@ -1678,13 +1854,31 @@ function renderSavedAtlasBlock(
         const candidate = group.entityPath ?? group.path ?? group.childrenPath;
         const path = typeof candidate === "string" ? candidate : undefined;
         const value = path ? readPath(entity, path) : group.children;
-        const items = path && isEconomyTradePath(path)
-          ? normalizeTradeEntries(value).map((entry) =>
-            ["goodId" in entry.good ? exportIcon(context, `good:${entry.good.goodId}`, resolveTradeGood(entry, data.MapInfo.economy?.goods)?.name ?? "Good") : "",
-              formatTradeEntry(entry, resolveTradeGood(entry, data.MapInfo.economy?.goods))].filter(Boolean).join(" "))
-          : value;
-        return { label: String(group.label ?? group.name ?? ""),
-          body: list(items) || String(group.emptyText ?? "") };
+        const items =
+          path && isEconomyTradePath(path)
+            ? normalizeTradeEntries(value).map((entry) =>
+                [
+                  "goodId" in entry.good
+                    ? exportIcon(
+                        context,
+                        `good:${entry.good.goodId}`,
+                        resolveTradeGood(entry, data.MapInfo.economy?.goods)
+                          ?.name ?? "Good",
+                      )
+                    : "",
+                  formatTradeEntry(
+                    entry,
+                    resolveTradeGood(entry, data.MapInfo.economy?.goods),
+                  ),
+                ]
+                  .filter(Boolean)
+                  .join(" "),
+              )
+            : value;
+        return {
+          label: String(group.label ?? group.name ?? ""),
+          body: list(items) || String(group.emptyText ?? ""),
+        };
       });
       return markdownSplitLists(groups, columns);
     }
@@ -1700,56 +1894,108 @@ function renderSavedAtlasBlock(
     }
     case "cityMapLink": {
       const href = readString(entity, "mapLink");
-      return href ? `[${String(props.text ?? "View Map")}](${href.replace(/\s/g, "%20")})` : "";
+      return href
+        ? `[${String(props.text ?? "View Map")}](${href.replace(/\s/g, "%20")})`
+        : "";
     }
     case "economySummary":
-      return renderEconomySection(context, { summaryOnly: true, section: renderContext.section });
+      return renderEconomySection(context, {
+        summaryOnly: true,
+        section: renderContext.section,
+      });
     case "geographySummary":
       if (context.sourceType === "city") {
         const biome = cityBiome(entity as unknown as TLCity, data.MapInfo);
         return biome?.name ?? "Biome unavailable.";
       }
-      return markdownTable(["Biome", "Land cells", "Coverage"],
-        countryBiomeComposition(Number(entity.id), data.MapInfo).map((entry) => [
-          entry.biome?.name ?? `Unknown biome #${entry.id}`,
-          String(entry.count), `${entry.percent.toFixed(2)}%`,
-        ]));
+      return markdownTable(
+        ["Biome", "Land cells", "Coverage"],
+        countryBiomeComposition(Number(entity.id), data.MapInfo).map(
+          (entry) => [
+            entry.biome?.name ?? `Unknown biome #${entry.id}`,
+            String(entry.count),
+            `${entry.percent.toFixed(2)}%`,
+          ],
+        ),
+      );
     case "relatedNPCList": {
-      const roles = Array.isArray(props.roleTitles) ? props.roleTitles.map(String) : [];
-      const types = Array.isArray(props.relationshipTypes) ? props.relationshipTypes.map(String) : [];
-      return markdownList(data.NPCs.flatMap((npc) => {
-        const matches = npc.relationships.filter((relationship) =>
-          relationship.relatedEntityType === context.sourceType &&
-          relationship.relatedEntityId === entity._id &&
-          (!roles.length || roles.includes(relationship.roleTitle ?? "")) &&
-          (!types.length || types.includes(relationship.relationshipType)));
-        return matches.length ? [exportDocumentLink(context, "npc", npc._id, npc.fullName || npc.name) + matches.map((match) =>
-          match.roleTitle ? ` — ${match.roleTitle}` : "").join("")] : [];
-      }));
+      const roles = Array.isArray(props.roleTitles)
+        ? props.roleTitles.map(String)
+        : [];
+      const types = Array.isArray(props.relationshipTypes)
+        ? props.relationshipTypes.map(String)
+        : [];
+      return markdownList(
+        data.NPCs.flatMap((npc) => {
+          const matches = npc.relationships.filter(
+            (relationship) =>
+              relationship.relatedEntityType === context.sourceType &&
+              relationship.relatedEntityId === entity._id &&
+              (!roles.length || roles.includes(relationship.roleTitle ?? "")) &&
+              (!types.length || types.includes(relationship.relationshipType)),
+          );
+          return matches.length
+            ? [
+                exportDocumentLink(
+                  context,
+                  "npc",
+                  npc._id,
+                  npc.fullName || npc.name,
+                ) +
+                  matches
+                    .map((match) =>
+                      match.roleTitle ? ` — ${match.roleTitle}` : "",
+                    )
+                    .join(""),
+              ]
+            : [];
+        }),
+      );
     }
     case "cultureOrigins": {
       const origins = Array.isArray(entity.origins) ? entity.origins : [];
       return rows([
-        ["Cultural origins", data.Cultures.filter((culture) => origins.includes(culture.id)).map((culture) => culture.name)],
-        ["Base culture", data.Cultures.find((culture) => culture.id === entity.base)?.name ?? "No base culture found"],
+        [
+          "Cultural origins",
+          data.Cultures.filter((culture) => origins.includes(culture.id)).map(
+            (culture) => culture.name,
+          ),
+        ],
+        [
+          "Base culture",
+          data.Cultures.find((culture) => culture.id === entity.base)?.name ??
+            "No base culture found",
+        ],
       ]);
     }
     case "countryDiplomacy": {
       const political = atlasExportRecord(entity.political);
-      return markdownTable(["Country", "Relationship"],
-        (Array.isArray(political.diplomacy) ? political.diplomacy : []).flatMap((raw) => {
-          const relation = atlasExportRecord(raw);
-          const country = data.Countries.find((item) => item.id === relation.id);
-          return country && relation.status !== "-" && relation.status !== "x"
-            ? [[country.name, String(relation.status ?? "")]] : [];
-        }));
+      return markdownTable(
+        ["Country", "Relationship"],
+        (Array.isArray(political.diplomacy) ? political.diplomacy : []).flatMap(
+          (raw) => {
+            const relation = atlasExportRecord(raw);
+            const country = data.Countries.find(
+              (item) => item.id === relation.id,
+            );
+            return country && relation.status !== "-" && relation.status !== "x"
+              ? [[country.name, String(relation.status ?? "")]]
+              : [];
+          },
+        ),
+      );
     }
     case "countryMilitary":
       return renderCountryMilitary(context);
     case "current-location": {
       const location = atlasExportRecord(entity.currentLocation);
       const city = data.Cities.find((item) => item._id === location.id);
-      return exportDocumentLink(context, "city", location.id, city?.name ?? String(location.name ?? ""));
+      return exportDocumentLink(
+        context,
+        "city",
+        location.id,
+        city?.name ?? String(location.name ?? ""),
+      );
     }
     case "relationship-list":
     case "relationship-graph":
@@ -1759,31 +2005,107 @@ function renderSavedAtlasBlock(
     case "eraTimeline":
       return renderEraEvents(context);
     case "eraChronology":
-      return [rows([
-        ["Era years", `${String(entity.firstYear)}–${String(entity.finalYear)} ${String(entity.shortName ?? "")}`],
-        ["Duration", `${String(entity.length)} years`],
-      ]), renderEraTimeline(context)].filter(Boolean).join("\n\n");
+      return [
+        rows([
+          [
+            "Era years",
+            `${String(entity.firstYear)}–${String(entity.finalYear)} ${String(entity.shortName ?? "")}`,
+          ],
+          ["Duration", `${String(entity.length)} years`],
+        ]),
+        renderEraTimeline(context),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
     case "developmentalEraPlacements":
       return renderDevelopmentalEraDates(context);
     case "poiHeader":
-      return rows([["Category", atlasExportRecord(entity.marker).type],
-        ["Icon", exportIcon(context, String(entity.icon ?? ""), String(entity.name ?? "Point of Interest"))]]);
+      return rows([
+        ["Category", atlasExportRecord(entity.marker).type],
+        [
+          "Icon",
+          exportIcon(
+            context,
+            String(entity.icon ?? ""),
+            String(entity.name ?? "Point of Interest"),
+          ),
+        ],
+      ]);
     case "militaryHeader": {
-      const country = data.Countries.find((entry) => entry._id === entity.countryId);
-      const commanders = data.NPCs.filter((npc) => npc.relationships.some((rel) =>
-        rel.relatedEntityType === "military" && rel.relatedEntityId === entity._id && rel.relationshipType === "commands"));
-      return rows([["Kind", entity.kind === "naval" ? "Naval" : entity.kind === "land" ? "Land" : "Unspecified"],
-        ["Country", country ? exportDocumentLink(context, "country", country._id, country.name) : "Independent / unassigned"],
-        ["Commanders", commanders.map((npc) => exportDocumentLink(context, "npc", npc._id, npc.fullName || npc.name))],
-        ["Icon", exportIcon(context, String(entity.icon ?? ""), String(entity.name ?? "Formation"))]]);
+      const country = data.Countries.find(
+        (entry) => entry._id === entity.countryId,
+      );
+      const commanders = data.NPCs.filter((npc) =>
+        npc.relationships.some(
+          (rel) =>
+            rel.relatedEntityType === "military" &&
+            rel.relatedEntityId === entity._id &&
+            rel.relationshipType === "commands",
+        ),
+      );
+      return rows([
+        [
+          "Kind",
+          entity.kind === "naval"
+            ? "Naval"
+            : entity.kind === "land"
+              ? "Land"
+              : "Unspecified",
+        ],
+        [
+          "Country",
+          country
+            ? exportDocumentLink(context, "country", country._id, country.name)
+            : "Independent / unassigned",
+        ],
+        [
+          "Commanders",
+          commanders.map((npc) =>
+            exportDocumentLink(
+              context,
+              "npc",
+              npc._id,
+              npc.fullName || npc.name,
+            ),
+          ),
+        ],
+        [
+          "Icon",
+          exportIcon(
+            context,
+            String(entity.icon ?? ""),
+            String(entity.name ?? "Formation"),
+          ),
+        ],
+      ]);
     }
     case "cityHeader":
       return rows([
-        ["Country", atlasExportRecord(entity.country).id === 0 ? "A neutral city" : atlasExportRecord(entity.country).name],
+        [
+          "Country",
+          atlasExportRecord(entity.country).id === 0
+            ? "A neutral city"
+            : atlasExportRecord(entity.country).name,
+        ],
         ...(atlasExportRecord(entity.country).id === 0
-          ? [["Local government", atlasExportRecord(entity.government).formName] as [string, unknown]] : []),
-        ["Population", entity.population], ["Size", entity.size], ["Capital", entity.capital ? "Yes" : "No"],
-        ...(formatNameMeaning(entity.nameMeaning) ? [["Name meaning", formatNameMeaning(entity.nameMeaning)] as [string, unknown]] : []),
+          ? [
+              [
+                "Local government",
+                atlasExportRecord(entity.government).formName,
+              ] as [string, unknown],
+            ]
+          : []),
+        ["Population", entity.population],
+        ["Size", entity.size],
+        ["Capital", entity.capital ? "Yes" : "No"],
+        ...(formatNameMeaning(entity.nameMeaning)
+          ? [
+              ["Name meaning", formatNameMeaning(entity.nameMeaning)] as [
+                string,
+                unknown,
+              ],
+            ]
+          : []),
       ]);
     case "countryHeader":
       return rows([
@@ -1791,18 +2113,45 @@ function renderSavedAtlasBlock(
         ["Population", atlasExportRecord(entity.population).total],
         ["Urban population", atlasExportRecord(entity.population).urban],
         ["Rural population", atlasExportRecord(entity.population).rural],
-        ...(formatNameMeaning(entity.nameMeaning) ? [["Name meaning", formatNameMeaning(entity.nameMeaning)] as [string, unknown]] : []),
+        ...(formatNameMeaning(entity.nameMeaning)
+          ? [
+              ["Name meaning", formatNameMeaning(entity.nameMeaning)] as [
+                string,
+                unknown,
+              ],
+            ]
+          : []),
       ]);
     case "cultureHeader":
-      return rows([["Type", entity.type], ["Code", entity.code]]);
+      return rows([
+        ["Type", entity.type],
+        ["Code", entity.code],
+      ]);
     case "religionHeader":
-      return rows([["Type", entity.type], ["Form", entity.form], ["Code", entity.code],
-        ["Primary deity", singleLineText(entity.deity)], ["Centre", renderReligionCenter(context)]]);
+      return rows([
+        ["Type", entity.type],
+        ["Form", entity.form],
+        ["Code", entity.code],
+        ["Primary deity", singleLineText(entity.deity)],
+        ["Centre", renderReligionCenter(context)],
+      ]);
     case "eraHeader":
-      return rows([["Short name", entity.shortName], ["Status", entity.status === "current" ? "Current" : "Previous Era"]]);
+      return rows([
+        ["Short name", entity.shortName],
+        ["Status", entity.status === "current" ? "Current" : "Previous Era"],
+      ]);
     case "developmentalEraHeader":
-      return rows([["Development threshold", entity.level],
-        ["Status", entity.active && Array.isArray(entity.placements) && entity.placements.length ? "Active" : "Inactive"]]);
+      return rows([
+        ["Development threshold", entity.level],
+        [
+          "Status",
+          entity.active &&
+          Array.isArray(entity.placements) &&
+          entity.placements.length
+            ? "Active"
+            : "Inactive",
+        ],
+      ]);
     case "historicalEventHeader": {
       const start = atlasExportRecord(entity.start);
       const end = atlasExportRecord(entity.end);
@@ -1832,7 +2181,10 @@ function renderSavedAtlasBlock(
   }
 }
 
-export function renderNPCReferenceField(context: ExportContext, path: string): string {
+export function renderNPCReferenceField(
+  context: ExportContext,
+  path: string,
+): string {
   const field = path.split(".")[0];
   if (!["ancestry", "profession", "currentLocation"].includes(field)) {
     return atlasExportValue(readPath(context.entity, path));
@@ -1842,89 +2194,191 @@ export function renderNPCReferenceField(context: ExportContext, path: string): s
   if (!name) return "";
   if (field === "currentLocation") {
     const city = context.data.Cities.find((item) => item._id === reference.id);
-    return exportDocumentLink(context, "city", reference.id, city?.name ?? name);
+    return exportDocumentLink(
+      context,
+      "city",
+      reference.id,
+      city?.name ?? name,
+    );
   }
   const id = String(reference.id ?? "").trim() || `name:${name.trim()}`;
-  return exportDocumentLink(context, field === "ancestry" ? "race" : "occupation", id, name);
+  return exportDocumentLink(
+    context,
+    field === "ancestry" ? "race" : "occupation",
+    id,
+    name,
+  );
 }
 
-function npcRelationshipTarget(context: ExportContext, type: string, id: unknown) {
-  const collections: Record<string, ReadonlyArray<{ _id: string; name: string; fullName?: string }>> = {
-    city: context.data.Cities, country: context.data.Countries, culture: context.data.Cultures,
-    religion: context.data.Religions, npc: context.data.NPCs,
-    poi: context.data.PointsOfInterest ?? [], military: context.data.Military ?? [],
+function npcRelationshipTarget(
+  context: ExportContext,
+  type: string,
+  id: unknown,
+) {
+  const collections: Record<
+    string,
+    ReadonlyArray<{ _id: string; name: string; fullName?: string }>
+  > = {
+    city: context.data.Cities,
+    country: context.data.Countries,
+    culture: context.data.Cultures,
+    religion: context.data.Religions,
+    npc: context.data.NPCs,
+    poi: context.data.PointsOfInterest ?? [],
+    military: context.data.Military ?? [],
   };
   return collections[type]?.find((item) => item._id === id);
 }
 
 export function renderNPCRelationships(context: ExportContext): string {
-  const relationships = Array.isArray(context.entity.relationships) ? context.entity.relationships : [];
-  return markdownList(relationships.map((raw) => {
-    const relationship = atlasExportRecord(raw);
-    const type = String(relationship.relatedEntityType ?? "");
-    const target = npcRelationshipTarget(context, type, relationship.relatedEntityId);
-    const name = target ? exportDocumentLink(context, type, target._id, type === "npc" ? target.fullName || target.name : target.name)
-      : "Referenced entity unavailable";
-    return `${getNPCRelationshipLabel(String(relationship.relationshipType ?? "relationship"))} — ${name}${relationship.roleTitle ? ` (${String(relationship.roleTitle)})` : ""}${relationship.primary ? " (Primary)" : ""}`;
-  }));
+  const relationships = Array.isArray(context.entity.relationships)
+    ? context.entity.relationships
+    : [];
+  return markdownList(
+    relationships.map((raw) => {
+      const relationship = atlasExportRecord(raw);
+      const type = String(relationship.relatedEntityType ?? "");
+      const target = npcRelationshipTarget(
+        context,
+        type,
+        relationship.relatedEntityId,
+      );
+      const name = target
+        ? exportDocumentLink(
+            context,
+            type,
+            target._id,
+            type === "npc" ? target.fullName || target.name : target.name,
+          )
+        : "Referenced entity unavailable";
+      return `${getNPCRelationshipLabel(String(relationship.relationshipType ?? "relationship"))} — ${name}${relationship.roleTitle ? ` (${String(relationship.roleTitle)})` : ""}${relationship.primary ? " (Primary)" : ""}`;
+    }),
+  );
 }
 
-function createNPCHistoryLinker(context: ExportContext): (text: string) => string {
+function createNPCHistoryLinker(
+  context: ExportContext,
+): (text: string) => string {
   const names = new Map<string, { type: string; id: string } | null>();
   const add = (type: string, id: unknown) => {
     const target = npcRelationshipTarget(context, type, id);
     if (!target || !context.documentPaths?.[`${type}:${target._id}`]) return;
-    for (const name of new Set([target.name, type === "npc" ? target.fullName : undefined].filter((value): value is string =>
-      typeof value === "string" && value.length > 1))) {
+    for (const name of new Set(
+      [target.name, type === "npc" ? target.fullName : undefined].filter(
+        (value): value is string =>
+          typeof value === "string" && value.length > 1,
+      ),
+    )) {
       const previous = names.get(name);
-      names.set(name, previous === null || (previous && (previous.id !== target._id || previous.type !== type))
-        ? null : { type, id: target._id });
+      names.set(
+        name,
+        previous === null ||
+          (previous && (previous.id !== target._id || previous.type !== type))
+          ? null
+          : { type, id: target._id },
+      );
     }
   };
   add("city", atlasExportRecord(context.entity.currentLocation).id);
-  for (const raw of Array.isArray(context.entity.relationships) ? context.entity.relationships : []) {
+  for (const raw of Array.isArray(context.entity.relationships)
+    ? context.entity.relationships
+    : []) {
     const relationship = atlasExportRecord(raw);
-    add(String(relationship.relatedEntityType ?? ""), relationship.relatedEntityId);
+    add(
+      String(relationship.relatedEntityType ?? ""),
+      relationship.relatedEntityId,
+    );
   }
-  const labels = [...names].filter(([, target]) => target).map(([name]) => name)
+  const labels = [...names]
+    .filter(([, target]) => target)
+    .map(([name]) => name)
     .sort((left, right) => right.length - left.length)
-    .map((name) => Array.from(name, (character) => ".*+?^{}$()|[]\\".includes(character) ? `\\${character}` : character).join(""));
+    .map((name) =>
+      Array.from(name, (character) =>
+        ".*+?^{}$()|[]\\".includes(character) ? `\\${character}` : character,
+      ).join(""),
+    );
   if (!labels.length) return (text) => text;
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])(${labels.join("|")})(?![\\p{L}\\p{N}_])`, "gu");
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}_])(${labels.join("|")})(?![\\p{L}\\p{N}_])`,
+    "gu",
+  );
   // Preserve authored links, code and URLs instead of nesting generated links inside them.
-  const protectedText = /(\x60{3}[\s\S]*?\x60{3}|\x60[^\x60]*\x60|\[\[[\s\S]*?\]\]|\[[^\]]*\]\([^)]*\)|https?:\/\/\S+)/g;
-  return (text) => text.split(protectedText).map((part, index) => index % 2 ? part
-    : part.replace(pattern, (name) => {
-      const target = names.get(name);
-      return target ? exportDocumentLink(context, target.type, target.id, name) : name;
-    })).join("");
+  const protectedText =
+    /(\x60{3}[\s\S]*?\x60{3}|\x60[^\x60]*\x60|\[\[[\s\S]*?\]\]|\[[^\]]*\]\([^)]*\)|https?:\/\/\S+)/g;
+  return (text) =>
+    text
+      .split(protectedText)
+      .map((part, index) =>
+        index % 2
+          ? part
+          : part.replace(pattern, (name) => {
+              const target = names.get(name);
+              return target
+                ? exportDocumentLink(context, target.type, target.id, name)
+                : name;
+            }),
+      )
+      .join("");
 }
 
 export function renderNPCHistory(context: ExportContext): string {
   const link = createNPCHistoryLinker(context);
-  const eras = context.data.Eras.filter((era) => era.mapId === context.entity.mapId);
-  const eventLinks = npcEraEventLinks(eras, String(context.entity._id ?? ""), context.data.ChronicleEvents ?? []);
-  const entries = (Array.isArray(context.entity.history) ? context.entity.history : []).map(atlasExportRecord);
+  const eras = context.data.Eras.filter(
+    (era) => era.mapId === context.entity.mapId,
+  );
+  const eventLinks = npcEraEventLinks(
+    eras,
+    String(context.entity._id ?? ""),
+    context.data.ChronicleEvents ?? [],
+  );
+  const entries = (
+    Array.isArray(context.entity.history) ? context.entity.history : []
+  ).map(atlasExportRecord);
   entries.sort((left, right) => {
-    const year = (typeof left.year === "number" ? left.year : Number.MAX_SAFE_INTEGER) -
+    const year =
+      (typeof left.year === "number" ? left.year : Number.MAX_SAFE_INTEGER) -
       (typeof right.year === "number" ? right.year : Number.MAX_SAFE_INTEGER);
-    return year || String(left.createdAt ?? "").localeCompare(String(right.createdAt ?? ""));
+    return (
+      year ||
+      String(left.createdAt ?? "").localeCompare(String(right.createdAt ?? ""))
+    );
   });
-  return entries.map((entry) => {
-    const era = atlasExportRecord(eras.length && typeof entry.year === "number"
-      ? resolveHistoryEra(entry.year, eras) : entry.era);
-    const date = era.year !== undefined ? `${String(era.year)} ${String(era.shortName ?? era.name ?? "")}`
-      : entry.year === undefined ? "Undated" : String(entry.year);
-    const relatedEvents = (eventLinks.get(String(entry.id ?? "")) ?? []).map((event) =>
-      `Related Historical Event: ${exportDocumentLink(context, "historicalEvent", event.eventId, event.name)}`);
-    return [markdownHeading(3, link(String(entry.title ?? "Event"))), date,
-      link(normalizeBodyToMarkdown(entry.description)), ...relatedEvents].filter(Boolean).join("\n\n");
-  }).join("\n\n");
+  return entries
+    .map((entry) => {
+      const era = atlasExportRecord(
+        eras.length && typeof entry.year === "number"
+          ? resolveHistoryEra(entry.year, eras)
+          : entry.era,
+      );
+      const date =
+        era.year !== undefined
+          ? `${String(era.year)} ${String(era.shortName ?? era.name ?? "")}`
+          : entry.year === undefined
+            ? "Undated"
+            : String(entry.year);
+      const relatedEvents = (eventLinks.get(String(entry.id ?? "")) ?? []).map(
+        (event) =>
+          `Related Historical Event: ${exportDocumentLink(context, "historicalEvent", event.eventId, event.name)}`,
+      );
+      return [
+        markdownHeading(3, link(String(entry.title ?? "Event"))),
+        date,
+        link(normalizeBodyToMarkdown(entry.description)),
+        ...relatedEvents,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    })
+    .join("\n\n");
 }
 
 function isInfoboxSection(section: AtlasSection): boolean {
-  return /(?:^|\s)(?:header|profile)(?:\s|$)/i.test(section.wrapper.className ?? "") ||
-    section.blocks.some((block) => block.type.endsWith("Header"));
+  return (
+    /(?:^|\s)(?:header|profile)(?:\s|$)/i.test(
+      section.wrapper.className ?? "",
+    ) || section.blocks.some((block) => block.type.endsWith("Header"))
+  );
 }
 
 /** Preserve the vault infobox layout while using current entity and Atlas values. */
@@ -1934,154 +2388,522 @@ export function renderBotiInfobox(context: ExportContext): string {
   const value = (path: string) => atlasExportValue(readPath(entity, path));
   const population = (input: unknown) => {
     if (typeof input === "string" && !input.trim()) return "";
-    const parsed = typeof input === "string" ? Number(input.replace(/,/g, "").trim()) : input;
-    return typeof parsed === "number" && Number.isFinite(parsed) ? atlasExportValue(parsed) : atlasExportValue(input);
+    const parsed =
+      typeof input === "string"
+        ? Number(input.replace(/,/g, "").trim())
+        : input;
+    return typeof parsed === "number" && Number.isFinite(parsed)
+      ? atlasExportValue(parsed)
+      : atlasExportValue(input);
   };
-  const pairs = (items: Array<[string, unknown]>) => markdownTable(["", ""],
-    items.map(([label, item]) => [`**${label}**`, atlasExportValue(item) || "—"]));
+  const pairs = (items: Array<[string, unknown]>) =>
+    markdownTable(
+      ["", ""],
+      items.map(([label, item]) => [
+        `**${label}**`,
+        atlasExportValue(item) || "—",
+      ]),
+    );
   const groups: Array<[string, Array<[string, unknown]>]> = [];
-  const leadership = (types: string[]) => data.NPCs.flatMap((npc) => {
-    const matches = npc.relationships.filter((relationship) => relationship.relatedEntityType === context.sourceType &&
-      relationship.relatedEntityId === entity._id && types.includes(relationship.relationshipType));
-    return matches.length ? [exportDocumentLink(context, "npc", npc._id, npc.fullName || npc.name) +
-      matches.map((match) => match.roleTitle ? ` — ${match.roleTitle}` : "").join("")] : [];
-  }).join(", ");
-  const content = validateAtlasContent(entity.content) ? entity.content : undefined;
+  const leadership = (types: string[]) =>
+    data.NPCs.flatMap((npc) => {
+      const matches = npc.relationships.filter(
+        (relationship) =>
+          relationship.relatedEntityType === context.sourceType &&
+          relationship.relatedEntityId === entity._id &&
+          types.includes(relationship.relationshipType),
+      );
+      return matches.length
+        ? [
+            exportDocumentLink(
+              context,
+              "npc",
+              npc._id,
+              npc.fullName || npc.name,
+            ) +
+              matches
+                .map((match) =>
+                  match.roleTitle ? ` — ${match.roleTitle}` : "",
+                )
+                .join(""),
+          ]
+        : [];
+    }).join(", ");
+  const content = validateAtlasContent(entity.content)
+    ? entity.content
+    : undefined;
   const identity = content?.sections.filter(isInfoboxSection) ?? [];
   const renderContext: AtlasRenderContext = {
-    sourceType: context.sourceType, entity: entity as unknown as AtlasRenderContext["entity"],
-    related: { cities: data.Cities, countries: data.Countries, cultures: data.Cultures,
-      religions: data.Religions, notes: data.Notes, npcs: data.NPCs,
-      pointsOfInterest: data.PointsOfInterest, military: data.Military, eras: data.Eras, developmentalEras: data.DevelopmentalEras },
-    economy: data.MapInfo.economy, mapGeography: data.MapInfo,
+    sourceType: context.sourceType,
+    entity: entity as unknown as AtlasRenderContext["entity"],
+    related: {
+      cities: data.Cities,
+      countries: data.Countries,
+      cultures: data.Cultures,
+      religions: data.Religions,
+      notes: data.Notes,
+      npcs: data.NPCs,
+      pointsOfInterest: data.PointsOfInterest,
+      military: data.Military,
+      eras: data.Eras,
+      developmentalEras: data.DevelopmentalEras,
+    },
+    economy: data.MapInfo.economy,
+    mapGeography: data.MapInfo,
   };
-  const profile = context.sourceType === "npc" ? identity.filter((section) => /\bprofile\b/i.test(section.wrapper.className ?? "")) : [];
-  const extra = identity.filter((section) => !profile.includes(section)).flatMap((section) =>
-    section.blocks.filter((block) => !["cityHeader", "countryHeader", "cultureHeader", "religionHeader", "eraHeader", "developmentalEraHeader", "historicalEventHeader", "noteHeader", "poiHeader", "militaryHeader"].includes(block.type)).map((block) =>
-      renderSavedAtlasBlock(block, { ...renderContext, section }, context))).filter(Boolean);
-  const trade = (path: string) => normalizeTradeEntries(readPath(entity, path)).map((entry) =>
-    formatTradeEntry(entry, resolveTradeGood(entry, data.MapInfo.economy?.goods))).join(", ");
+  const profile =
+    context.sourceType === "npc"
+      ? identity.filter((section) =>
+          /\bprofile\b/i.test(section.wrapper.className ?? ""),
+        )
+      : [];
+  const extra = identity
+    .filter((section) => !profile.includes(section))
+    .flatMap((section) =>
+      section.blocks
+        .filter(
+          (block) =>
+            ![
+              "cityHeader",
+              "countryHeader",
+              "cultureHeader",
+              "religionHeader",
+              "eraHeader",
+              "developmentalEraHeader",
+              "historicalEventHeader",
+              "noteHeader",
+              "poiHeader",
+              "militaryHeader",
+            ].includes(block.type),
+        )
+        .map((block) =>
+          renderSavedAtlasBlock(block, { ...renderContext, section }, context),
+        ),
+    )
+    .filter(Boolean);
+  const trade = (path: string) =>
+    normalizeTradeEntries(readPath(entity, path))
+      .map((entry) =>
+        formatTradeEntry(
+          entry,
+          resolveTradeGood(entry, data.MapInfo.economy?.goods),
+        ),
+      )
+      .join(", ");
   switch (context.sourceType) {
     case "poi":
-      groups.push(["Info", [["Category", value("marker.type")], ["Aliases", entity.aliases],
-        ["Location cell", value("location.cell")], ["X", value("location.x")], ["Y", value("location.y")]]]);
+      groups.push([
+        "Info",
+        [
+          ["Category", value("marker.type")],
+          ["Aliases", entity.aliases],
+          ["Location cell", value("location.cell")],
+          ["X", value("location.x")],
+          ["Y", value("location.y")],
+        ],
+      ]);
       break;
     case "military": {
-      const country = data.Countries.find((entry) => entry._id === entity.countryId);
-      groups.push(["Info", [["Kind", entity.kind === "naval" ? "Naval" : entity.kind === "land" ? "Land" : "Unspecified"],
-        ["Allegiance", country ? exportDocumentLink(context, "country", country._id, country.name) : "Independent / unassigned"],
-        ["Strength", entity.a ?? "Not recorded"], ["Composition", entity.u],
-        ["Commanders", leadership(["commands", "leads", "leader"])]]]);
+      const country = data.Countries.find(
+        (entry) => entry._id === entity.countryId,
+      );
+      groups.push([
+        "Info",
+        [
+          [
+            "Kind",
+            entity.kind === "naval"
+              ? "Naval"
+              : entity.kind === "land"
+                ? "Land"
+                : "Unspecified",
+          ],
+          [
+            "Allegiance",
+            country
+              ? exportDocumentLink(
+                  context,
+                  "country",
+                  country._id,
+                  country.name,
+                )
+              : "Independent / unassigned",
+          ],
+          ["Strength", entity.a ?? "Not recorded"],
+          ["Composition", entity.u],
+          ["Commanders", leadership(["commands", "leads", "leader"])],
+        ],
+      ]);
       break;
     }
     case "city":
-      groups.push(["Info", [["Aliases", entity.aliases], ["Type", entity.type],
-        ...(formatNameMeaning(entity.nameMeaning) ? [["Name meaning", formatNameMeaning(entity.nameMeaning)] as [string, unknown]] : []),
-        ["Capital", entity.capital ? "Yes" : "No"],
-        ["Population", entity.population], ["Size", entity.size], ["Theme", entity.theme], ["Country", value("country.id") === "0" ? "A neutral city" : value("country.name")],
-        ["Terrain", cityBiome(entity as unknown as TLCity, data.MapInfo)?.name ?? entity.terrain], ["Features", entity.features], ["Map Link", entity.mapLink]]],
-        ["Politics", [["Rulers", leadership(["rules"]) || entity.rulers], ["Leaders", leadership(["leads", "leader"]) || entity.leaders], ["Government", value("government.formName") || value("country.govName")], ["Defenses", entity.defenses], ["Religions", entity.religions]]],
-        ["Commerce", [["Imports", trade("economy.imports")], ["Exports", trade("economy.exports")]]]);
+      groups.push(
+        [
+          "Info",
+          [
+            ["Aliases", entity.aliases],
+            ["Type", entity.type],
+            ...(formatNameMeaning(entity.nameMeaning)
+              ? [
+                  ["Name meaning", formatNameMeaning(entity.nameMeaning)] as [
+                    string,
+                    unknown,
+                  ],
+                ]
+              : []),
+            ["Capital", entity.capital ? "Yes" : "No"],
+            ["Population", entity.population],
+            ["Size", entity.size],
+            ["Theme", entity.theme],
+            [
+              "Country",
+              value("country.id") === "0"
+                ? "A neutral city"
+                : value("country.name"),
+            ],
+            [
+              "Terrain",
+              cityBiome(entity as unknown as TLCity, data.MapInfo)?.name ??
+                entity.terrain,
+            ],
+            ["Features", entity.features],
+            ["Map Link", entity.mapLink],
+          ],
+        ],
+        [
+          "Politics",
+          [
+            ["Rulers", leadership(["rules"]) || entity.rulers],
+            ["Leaders", leadership(["leads", "leader"]) || entity.leaders],
+            [
+              "Government",
+              value("government.formName") || value("country.govName"),
+            ],
+            ["Defenses", entity.defenses],
+            ["Religions", entity.religions],
+          ],
+        ],
+        [
+          "Commerce",
+          [
+            ["Imports", trade("economy.imports")],
+            ["Exports", trade("economy.exports")],
+          ],
+        ],
+      );
       break;
     case "country":
-      groups.push(["Info", [["Aliases", entity.aliases],
-        ...(formatNameMeaning(entity.nameMeaning) ? [["Name meaning", formatNameMeaning(entity.nameMeaning)] as [string, unknown]] : []),
-        ["Theme", entity.theme], ["Planet", entity.planetPlane], ["Terrain", entity.terrain]]],
-        ["Politics", [["Rulers", leadership(["rules"]) || entity.rulers], ["Leaders", leadership(["leads", "leader"]) || entity.leaders], ["Government", value("political.formName")], ["Religions", entity.religions]]],
-        ["Population", [["Rural", value("population.rural")], ["Urban", value("population.urban")], ["Total", value("population.total")]]]);
+      groups.push(
+        [
+          "Info",
+          [
+            ["Aliases", entity.aliases],
+            ...(formatNameMeaning(entity.nameMeaning)
+              ? [
+                  ["Name meaning", formatNameMeaning(entity.nameMeaning)] as [
+                    string,
+                    unknown,
+                  ],
+                ]
+              : []),
+            ["Theme", entity.theme],
+            ["Planet", entity.planetPlane],
+            ["Terrain", entity.terrain],
+          ],
+        ],
+        [
+          "Politics",
+          [
+            ["Rulers", leadership(["rules"]) || entity.rulers],
+            ["Leaders", leadership(["leads", "leader"]) || entity.leaders],
+            ["Government", value("political.formName")],
+            ["Religions", entity.religions],
+          ],
+        ],
+        [
+          "Population",
+          [
+            ["Rural", value("population.rural")],
+            ["Urban", value("population.urban")],
+            ["Total", value("population.total")],
+          ],
+        ],
+      );
       break;
     case "culture":
-      groups.push(["Info", [["Aliases", entity.aliases], ["Type", entity.type], ["Code", entity.code], ["Region", entity.region], ["Theme", entity.theme],
-        ["Language", entity.language], ["Ethnic Groups", entity.ethnicGroups], ["Urban Population", population(entity.urbanPop)], ["Rural Population", population(entity.ruralPop)]]],
-        ["Belief & Governance", [["Religions", entity.religions], ["Government", entity.government], ["Technology Level", entity.technologyLevel], ["Notable Figures", entity.notableFigures]]]);
+      groups.push(
+        [
+          "Info",
+          [
+            ["Aliases", entity.aliases],
+            ["Type", entity.type],
+            ["Code", entity.code],
+            ["Region", entity.region],
+            ["Theme", entity.theme],
+            ["Language", entity.language],
+            ["Ethnic Groups", entity.ethnicGroups],
+            ["Urban Population", population(entity.urbanPop)],
+            ["Rural Population", population(entity.ruralPop)],
+          ],
+        ],
+        [
+          "Belief & Governance",
+          [
+            ["Religions", entity.religions],
+            ["Government", entity.government],
+            ["Technology Level", entity.technologyLevel],
+            ["Notable Figures", entity.notableFigures],
+          ],
+        ],
+      );
       break;
     case "religion":
-      groups.push(["Info", [["Holy City / HQ", entity.headquarters || renderReligionCenter(context)], ["Symbols", entity.symbols], ["Code", entity.code],
-        ["Deities", entity.deities || singleLineText(entity.deity)], ["Domains", entity.domains]]],
-        ["Believers", [["Rural", value("members.rural")], ["Urban", value("members.urban")]]]);
+      groups.push(
+        [
+          "Info",
+          [
+            [
+              "Holy City / HQ",
+              entity.headquarters || renderReligionCenter(context),
+            ],
+            ["Symbols", entity.symbols],
+            ["Code", entity.code],
+            ["Deities", entity.deities || singleLineText(entity.deity)],
+            ["Domains", entity.domains],
+          ],
+        ],
+        [
+          "Believers",
+          [
+            ["Rural", value("members.rural")],
+            ["Urban", value("members.urban")],
+          ],
+        ],
+      );
       break;
     case "npc":
-      if (!profile.length) groups.push(["Bio", [["Gender", value("gender.name")], ["Age", entity.age], ["Pronouns", entity.pronouns],
-        ["Sexuality", entity.sexuality], ["Alignment", entity.alignment], ["Condition", entity.condition]]]);
-      groups.push(["Info", [["Race", renderNPCReferenceField(context, "ancestry")], ["Heritage", entity.heritage], ["Aliases", entity.aliases],
-        ["Occupation(s)", renderNPCReferenceField(context, "profession")], ["Group(s)", entity.groups], ["Religion(s)", entity.religions],
-        ["Owned Location(s)", entity.ownedLocations], ["Current Location", renderNPCReferenceField(context, "currentLocation")]]]);
+      if (!profile.length)
+        groups.push([
+          "Bio",
+          [
+            ["Gender", value("gender.name")],
+            ["Age", entity.age],
+            ["Pronouns", entity.pronouns],
+            ["Sexuality", entity.sexuality],
+            ["Alignment", entity.alignment],
+            ["Condition", entity.condition],
+          ],
+        ]);
+      groups.push([
+        "Info",
+        [
+          ["Race", renderNPCReferenceField(context, "ancestry")],
+          ["Heritage", entity.heritage],
+          ["Aliases", entity.aliases],
+          ["Occupation(s)", renderNPCReferenceField(context, "profession")],
+          ["Group(s)", entity.groups],
+          ["Religion(s)", entity.religions],
+          ["Owned Location(s)", entity.ownedLocations],
+          [
+            "Current Location",
+            renderNPCReferenceField(context, "currentLocation"),
+          ],
+        ],
+      ]);
       break;
     case "era":
-      groups.push(["Chronology", [["Abbreviation", entity.shortName], ["Status", entity.status === "current" ? "Current" : "Previous Era"],
-        ["First Year", entity.firstYear], ["Present / Final Year", entity.finalYear], ["Years Elapsed / Duration", entity.length]]]);
+      groups.push([
+        "Chronology",
+        [
+          ["Abbreviation", entity.shortName],
+          ["Status", entity.status === "current" ? "Current" : "Previous Era"],
+          ["First Year", entity.firstYear],
+          ["Present / Final Year", entity.finalYear],
+          ["Years Elapsed / Duration", entity.length],
+        ],
+      ]);
       break;
     case "developmentalEra":
-      groups.push(["Development", [["Threshold", entity.level], ["Status", entity.active && Array.isArray(entity.placements) && entity.placements.length ? "Active" : "Inactive"],
-        ["Dated Placements", Array.isArray(entity.placements) ? entity.placements.length : 0]]]);
+      groups.push([
+        "Development",
+        [
+          ["Threshold", entity.level],
+          [
+            "Status",
+            entity.active &&
+            Array.isArray(entity.placements) &&
+            entity.placements.length
+              ? "Active"
+              : "Inactive",
+          ],
+          [
+            "Dated Placements",
+            Array.isArray(entity.placements) ? entity.placements.length : 0,
+          ],
+        ],
+      ]);
       break;
     default:
-      groups.push(["Info", [["Type", entity.type], ["Name", entity.name]]]);
+      groups.push([
+        "Info",
+        [
+          ["Type", entity.type],
+          ["Name", entity.name],
+        ],
+      ]);
   }
   const parts = [`# ${singleLineText(entity.fullName || entity.name)}`];
-  if (entity.pronounced) parts.push(`**Pronounced:** ${singleLineText(entity.pronounced)}`);
+  if (entity.pronounced)
+    parts.push(`**Pronounced:** ${singleLineText(entity.pronounced)}`);
   if (context.sourceType === "npc") {
-    parts.push(`![Portrait](${getNPCExportPortraitPath(entity as unknown as TLNPC, context.documentPath, getBotiExportPath)})`);
-  } else if ((context.sourceType === "city" || context.sourceType === "country") && String(entity.coaSVG ?? "").trim() && entity.coaFilename) {
-    parts.push(`!${exportDocumentLink({ ...context, documentPaths: { "asset:coa": String(entity.coaFilename) } }, "asset", "coa", "Coat of arms")}`);
-  } else if ((context.sourceType === "poi" || context.sourceType === "military") && entity.icon) {
-    const icon = exportIcon(context, String(entity.icon), String(entity.name ?? ""));
+    parts.push(
+      `![Portrait](${getNPCExportPortraitPath(entity as unknown as TLNPC, context.documentPath, getBotiExportPath)})`,
+    );
+  } else if (
+    (context.sourceType === "city" || context.sourceType === "country") &&
+    String(entity.coaSVG ?? "").trim() &&
+    entity.coaFilename
+  ) {
+    parts.push(
+      `!${exportDocumentLink({ ...context, documentPaths: { "asset:coa": String(entity.coaFilename) } }, "asset", "coa", "Coat of arms")}`,
+    );
+  } else if (
+    (context.sourceType === "poi" || context.sourceType === "military") &&
+    entity.icon
+  ) {
+    const icon = exportIcon(
+      context,
+      String(entity.icon),
+      String(entity.name ?? ""),
+    );
     if (icon) parts.push(icon);
-  } else if (context.sourceType === "culture" || context.sourceType === "religion") parts.push("![[PlaceholderImage.png]]");
-  if (profile.length) parts.push("###### Bio", ...profile.flatMap((section) => section.blocks.map((block) =>
-    renderSavedAtlasBlock(block, { ...renderContext, section }, context))).filter(Boolean));
-  for (const [title, items] of groups) parts.push(`###### ${title}`, pairs(items));
-  if ((context.sourceType === "city" || context.sourceType === "country") && entity.description) {
-    parts.push("###### Description", renderEntityDescriptionBodyToMarkdown(context));
+  } else if (
+    context.sourceType === "culture" ||
+    context.sourceType === "religion"
+  )
+    parts.push("![[PlaceholderImage.png]]");
+  if (profile.length)
+    parts.push(
+      "###### Bio",
+      ...profile
+        .flatMap((section) =>
+          section.blocks.map((block) =>
+            renderSavedAtlasBlock(
+              block,
+              { ...renderContext, section },
+              context,
+            ),
+          ),
+        )
+        .filter(Boolean),
+    );
+  for (const [title, items] of groups)
+    parts.push(`###### ${title}`, pairs(items));
+  if (
+    (context.sourceType === "city" || context.sourceType === "country") &&
+    entity.description
+  ) {
+    parts.push(
+      "###### Description",
+      renderEntityDescriptionBodyToMarkdown(context),
+    );
   }
   if (extra.length) parts.push("###### Additional Details", ...extra);
-  return `> [!infobox]\n${parts.join("\n\n").split("\n").map((line) => line ? `> ${line}` : ">").join("\n")}`;
+  return `> [!infobox]\n${parts
+    .join("\n\n")
+    .split("\n")
+    .map((line) => (line ? `> ${line}` : ">"))
+    .join("\n")}`;
 }
 
 /** Country summaries follow current top-level ownership; embedded formations are legacy fallback only. */
 export function renderCountryMilitary(context: ExportContext): string {
-  const units = context.data.Military === undefined
-    ? (Array.isArray(atlasExportRecord(context.entity.political).military)
-      ? atlasExportRecord(context.entity.political).military as unknown[] : []).map(atlasExportRecord)
-    : context.data.Military.filter((unit) => unit.mapId === context.entity.mapId && unit.countryId === context.entity._id);
-  return markdownTable(["Icon", "Formation", "Kind", "Strength", "Composition"], units.map((unit) => [
-    exportIcon(context, String(unit.icon ?? ""), String(unit.name ?? "Formation")),
-    exportDocumentLink(context, "military", unit._id, String(unit.name ?? "Formation")),
-    unit.kind === "naval" ? "Naval" : unit.kind === "land" ? "Land" : "Unspecified",
-    unit.a === undefined ? "Not recorded" : atlasExportValue(unit.a), atlasExportValue(unit.u),
-  ]));
+  const units =
+    context.data.Military === undefined
+      ? (Array.isArray(atlasExportRecord(context.entity.political).military)
+          ? (atlasExportRecord(context.entity.political).military as unknown[])
+          : []
+        ).map(atlasExportRecord)
+      : context.data.Military.filter(
+          (unit) =>
+            unit.mapId === context.entity.mapId &&
+            unit.countryId === context.entity._id,
+        );
+  return markdownTable(
+    ["Icon", "Formation", "Kind", "Strength", "Composition"],
+    units.map((unit) => [
+      exportIcon(
+        context,
+        String(unit.icon ?? ""),
+        String(unit.name ?? "Formation"),
+      ),
+      exportDocumentLink(
+        context,
+        "military",
+        unit._id,
+        String(unit.name ?? "Formation"),
+      ),
+      unit.kind === "naval"
+        ? "Naval"
+        : unit.kind === "land"
+          ? "Land"
+          : "Unspecified",
+      unit.a === undefined ? "Not recorded" : atlasExportValue(unit.a),
+      atlasExportValue(unit.u),
+    ]),
+  );
 }
 
-export function renderBotiSectionCallout(title: string, body: string, className = "", sourceType?: ExportSourceType): string {
-    const category = `${className} ${title}`;
-    const categories: Array<[RegExp, string]> = [
-      [/plot.hooks/i, "story"],
-      [/secrets|hidden/i, "secrets"],
-      [/overview|description/i, "overview"],
-      [/notes|secrets|hidden/i, "notes"],
-      [/history|chronology|dates|events|era-/i, "history"],
-      [/government|political|laws/i, "government"],
-      [/military|defen[cs]e|security/i, "military"],
-      [/economy|trade|resources/i, "resources"],
-      [/geography|environment|terrain|location/i, "regions"],
-      [/religio|faith|belief|doctrine|deit|sacred|holy/i, "religion"],
-      [/culture|customs|tradition|language/i, "culture"],
-      [/education|knowledge/i, "education"],
-      [/magic|supernatural/i, "magic"],
-      [/technology|science/i, "technology"],
-      [/population|membership|demographic/i, "demographics"],
-      [/relationships|notable|elders|leaders/i, "npcs"],
-      [/transport|travel|routes/i, "travel"],
-      [/sports/i, "sports"],
-      [/guild|faction|organization/i, "guilds"],
-      [/aspiration|motivation|personality|appearance|background|profile/i, "characters"],
-    ];
-    const npcCategories: Array<[RegExp, string]> = [
-      [/public.perception|rumou?rs/i, "rumors"], [/hidden|secrets/i, "secrets"],
-      [/background/i, "story"], [/aspiration|motivation/i, "lore"],
-      [/relationship|groups|organizations/i, "groups"],
-    ];
-    const npcType = sourceType === "npc" ? npcCategories.find(([pattern]) => pattern.test(category))?.[1] : undefined;
-    const callout = getBotiSectionCalloutType(sourceType, title) ?? npcType ?? categories.find(([pattern]) => pattern.test(category))?.[1] ?? "lore";
-    return `> [!${callout}]- ${title.replace(/[\r\n]/g, " ")}\n${body.split("\n").map((line) => line ? `> ${line}` : ">").join("\n")}`;
+export function renderBotiSectionCallout(
+  title: string,
+  body: string,
+  className = "",
+  sourceType?: ExportSourceType,
+): string {
+  const category = `${className} ${title}`;
+  const categories: Array<[RegExp, string]> = [
+    [/plot.hooks/i, "story"],
+    [/secrets|hidden/i, "secrets"],
+    [/overview|description/i, "overview"],
+    [/notes|secrets|hidden/i, "notes"],
+    [/history|chronology|dates|events|era-/i, "history"],
+    [/government|political|laws/i, "government"],
+    [/military|defen[cs]e|security/i, "military"],
+    [/economy|trade|resources/i, "resources"],
+    [/geography|environment|terrain|location/i, "regions"],
+    [/religio|faith|belief|doctrine|deit|sacred|holy/i, "religion"],
+    [/culture|customs|tradition|language/i, "culture"],
+    [/education|knowledge/i, "education"],
+    [/magic|supernatural/i, "magic"],
+    [/technology|science/i, "technology"],
+    [/population|membership|demographic/i, "demographics"],
+    [/relationships|notable|elders|leaders/i, "npcs"],
+    [/transport|travel|routes/i, "travel"],
+    [/sports/i, "sports"],
+    [/guild|faction|organization/i, "guilds"],
+    [
+      /aspiration|motivation|personality|appearance|background|profile/i,
+      "characters",
+    ],
+  ];
+  const npcCategories: Array<[RegExp, string]> = [
+    [/public.perception|rumou?rs/i, "rumors"],
+    [/hidden|secrets/i, "secrets"],
+    [/background/i, "story"],
+    [/aspiration|motivation/i, "lore"],
+    [/relationship|groups|organizations/i, "groups"],
+  ];
+  const npcType =
+    sourceType === "npc"
+      ? npcCategories.find(([pattern]) => pattern.test(category))?.[1]
+      : undefined;
+  const callout =
+    getBotiSectionCalloutType(sourceType, title) ??
+    npcType ??
+    categories.find(([pattern]) => pattern.test(category))?.[1] ??
+    "lore";
+  return `> [!${callout}]- ${title.replace(/[\r\n]/g, " ")}\n${body
+    .split("\n")
+    .map((line) => (line ? `> ${line}` : ">"))
+    .join("\n")}`;
 }

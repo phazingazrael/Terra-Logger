@@ -4,5 +4,9 @@ import { botiEraInfoboxBlock } from "./infobox";
 import { botiEraMainContentBlock } from "./mainContent";
 
 export function getBotiEraBlocks(): MarkdownBlock[] {
-  return [botiEraFrontmatterBlock, botiEraInfoboxBlock, botiEraMainContentBlock];
+  return [
+    botiEraFrontmatterBlock,
+    botiEraInfoboxBlock,
+    botiEraMainContentBlock,
+  ];
 }

@@ -7,16 +7,23 @@ export function normalizeZipPath(p: string) {
 }
 
 export function exportPathKey(path: string): string {
-  return normalizeZipPath(path).replace(/\/+/g, "/").normalize("NFC").toLowerCase();
+  return normalizeZipPath(path)
+    .replace(/\/+/g, "/")
+    .normalize("NFC")
+    .toLowerCase();
 }
 
-export function assertUniqueExportPaths(entries: ReadonlyArray<Pick<FileSpec, "path">>): void {
+export function assertUniqueExportPaths(
+  entries: ReadonlyArray<Pick<FileSpec, "path">>,
+): void {
   const paths = new Map<string, string>();
   for (const entry of entries) {
     const key = exportPathKey(entry.path);
     const previous = paths.get(key);
     if (previous !== undefined) {
-      throw new Error(`Duplicate export paths: "${previous}" and "${entry.path}". Archive creation stopped to prevent overwriting data.`);
+      throw new Error(
+        `Duplicate export paths: "${previous}" and "${entry.path}". Archive creation stopped to prevent overwriting data.`,
+      );
     }
     paths.set(key, entry.path);
   }
@@ -49,7 +56,9 @@ export async function createMergedZipBlob(
   const ab = await res.arrayBuffer();
   onDetail?.(`Reading base vault ZIP (${ab.byteLength} bytes)`);
   const baseZip = await JSZip.loadAsync(ab);
-  onDetail?.(`Loaded ${Object.keys(baseZip.files).length} base ZIP entries, including directories`);
+  onDetail?.(
+    `Loaded ${Object.keys(baseZip.files).length} base ZIP entries, including directories`,
+  );
 
   const protectedPrefixes = [".obsidian/"];
 
@@ -69,11 +78,14 @@ export async function createMergedZipBlob(
       entry.zipOptions ??
       (entry.content instanceof Uint8Array ? { binary: true } : undefined);
 
-    if (baseZip.file(pathInZip)) onDetail?.(`Replacing base vault file: ${pathInZip}`);
+    if (baseZip.file(pathInZip))
+      onDetail?.(`Replacing base vault file: ${pathInZip}`);
     baseZip.file(pathInZip, entry.content, opts);
   }
 
-  onDetail?.(`Compressing merged vault: ${Object.keys(baseZip.files).length} ZIP entries, including directories`);
+  onDetail?.(
+    `Compressing merged vault: ${Object.keys(baseZip.files).length} ZIP entries, including directories`,
+  );
   return baseZip.generateAsync(
     {
       type: "blob",
@@ -92,7 +104,11 @@ export async function createZipBlob(
   const zip = new JSZip();
 
   for (const file of files) {
-    zip.file(file.path, file.content, file.content instanceof Uint8Array ? { binary: true } : undefined);
+    zip.file(
+      file.path,
+      file.content,
+      file.content instanceof Uint8Array ? { binary: true } : undefined,
+    );
   }
 
   return zip.generateAsync(
@@ -119,4 +135,3 @@ export function downloadBlob(blob: Blob, filename: string): void {
 
   URL.revokeObjectURL(href);
 }
-

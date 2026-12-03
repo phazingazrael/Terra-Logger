@@ -33,7 +33,10 @@ import type { Context } from "../../definitions/Common";
 import type { TLNPC } from "../../definitions/TerraLogger";
 import type { TLMapEra } from "../../definitions/History";
 import type { TLMapInfo } from "../../definitions/TerraLogger";
-import { generateMilitaryLeadership, generateNPCPopulation } from "../NPC/population/generatePopulation";
+import {
+  generateMilitaryLeadership,
+  generateNPCPopulation,
+} from "../NPC/population/generatePopulation";
 import { generateAndPersistNPCHistory } from "../NPC/history/generation";
 import type { MapInf } from "../../definitions/TerraLogger";
 import BookLoader from "../Util/bookLoader";
@@ -347,7 +350,12 @@ function UploadMap({
       );
     } catch (error) {
       const failure = diagnostics.committed
-        ? Object.assign(new Error("The base map was saved, but post-import processing failed. Download the diagnostics, then refresh the map list before retrying."), { cause: error })
+        ? Object.assign(
+            new Error(
+              "The base map was saved, but post-import processing failed. Download the diagnostics, then refresh the map list before retrying.",
+            ),
+            { cause: error },
+          )
         : error;
       recordUploadError(diagnostics, failure);
       throw failure;
@@ -666,7 +674,10 @@ function UploadMap({
       }
 
       const limit = generation.generateNPCs ? 80 : 95;
-      return Math.min(limit, 60 + Math.round((completed / totalRecords) * (limit - 60)));
+      return Math.min(
+        limit,
+        60 + Math.round((completed / totalRecords) * (limit - 60)),
+      );
     };
 
     const emitProgress = (section: string, item?: string) => {
@@ -864,53 +875,88 @@ function UploadMap({
       diagnostics.npcCommitted = false;
       const snapshot = await getNPCPopulationSnapshot(mapId);
       const populationMap: TLMapInfo = structuredClone({
-        ...mapData, ...snapshot.records.maps[0], ...snapshot.records,
+        ...mapData,
+        ...snapshot.records.maps[0],
+        ...snapshot.records,
       });
-      diagnostics.counts["Existing NPCs preserved"] = snapshot.records.npcs.length;
+      diagnostics.counts["Existing NPCs preserved"] =
+        snapshot.records.npcs.length;
       diagnostics.counts.NPCs = snapshot.records.npcs.length;
       uploadPhase(diagnostics, "NPC Population");
-      const generatedNPCs = trimImportedStrings(await generateNPCPopulation(populationMap, {
-        supportingCategoryIds: generation.supportingCategoryIds,
-        supportingNPCsPerCategory: generation.supportingNPCsPerCategory,
-        onIssue: (issue) => addUploadIssue(diagnostics, issue),
-        onCount: (name, amount) => {
-          diagnostics.counts[name] = (diagnostics.counts[name] ?? 0) + amount;
-        },
-        onProgress: (progress) => {
-          const phaseIndex = ["countries", "cities", "religions", "cultures", "supporting"].indexOf(progress.phase);
-          const fraction = progress.total > 0 ? progress.completed / progress.total : 1;
-          onProgress?.({
-            section: "NPC Population", item: progress.message,
-            completed: progress.completed, total: progress.total,
-            percent: 80 + Math.round((Math.max(0, phaseIndex) + fraction) / 5 * 14), message: progress.message,
-          });
-        },
-      }));
-      const existingSignatures = new Set(snapshot.records.npcs.flatMap((npc) =>
-        (npc.relationships ?? []).map((rel) =>
-          `${rel.relatedEntityType}:${rel.relatedEntityId}:${rel.relationshipType}:${rel.roleTitle ?? ""}`),
-      ));
-      retainedGenerated = generatedNPCs.filter((npc) =>
-        !(npc.relationships ?? []).some((rel) => existingSignatures.has(
-          `${rel.relatedEntityType}:${rel.relatedEntityId}:${rel.relationshipType}:${rel.roleTitle ?? ""}`,
-        )),
+      const generatedNPCs = trimImportedStrings(
+        await generateNPCPopulation(populationMap, {
+          supportingCategoryIds: generation.supportingCategoryIds,
+          supportingNPCsPerCategory: generation.supportingNPCsPerCategory,
+          onIssue: (issue) => addUploadIssue(diagnostics, issue),
+          onCount: (name, amount) => {
+            diagnostics.counts[name] = (diagnostics.counts[name] ?? 0) + amount;
+          },
+          onProgress: (progress) => {
+            const phaseIndex = [
+              "countries",
+              "cities",
+              "religions",
+              "cultures",
+              "supporting",
+            ].indexOf(progress.phase);
+            const fraction =
+              progress.total > 0 ? progress.completed / progress.total : 1;
+            onProgress?.({
+              section: "NPC Population",
+              item: progress.message,
+              completed: progress.completed,
+              total: progress.total,
+              percent:
+                80 +
+                Math.round(((Math.max(0, phaseIndex) + fraction) / 5) * 14),
+              message: progress.message,
+            });
+          },
+        }),
+      );
+      const existingSignatures = new Set(
+        snapshot.records.npcs.flatMap((npc) =>
+          (npc.relationships ?? []).map(
+            (rel) =>
+              `${rel.relatedEntityType}:${rel.relatedEntityId}:${rel.relationshipType}:${rel.roleTitle ?? ""}`,
+          ),
+        ),
+      );
+      retainedGenerated = generatedNPCs.filter(
+        (npc) =>
+          !(npc.relationships ?? []).some((rel) =>
+            existingSignatures.has(
+              `${rel.relatedEntityType}:${rel.relatedEntityId}:${rel.relationshipType}:${rel.roleTitle ?? ""}`,
+            ),
+          ),
       );
       diagnostics.counts["NPC candidates prepared"] = generatedNPCs.length;
-      diagnostics.counts["Generated duplicates skipped"] = generatedNPCs.length - retainedGenerated.length;
+      diagnostics.counts["Generated duplicates skipped"] =
+        generatedNPCs.length - retainedGenerated.length;
       uploadPhase(diagnostics, "Military leadership");
-      const population = await generateMilitaryLeadership({
-        ...populationMap, military: snapshot.records.military,
-      }, [...snapshot.records.npcs, ...retainedGenerated], {
-        supportingCategoryIds: generation.supportingCategoryIds,
-        supportingNPCsPerCategory: generation.supportingNPCsPerCategory,
-        onCount: (name, amount) => {
-          diagnostics.counts[name] = (diagnostics.counts[name] ?? 0) + amount;
+      const population = await generateMilitaryLeadership(
+        {
+          ...populationMap,
+          military: snapshot.records.military,
         },
-        onProgress: (progress) => onProgress?.({
-          section: "Military leadership", item: progress.message,
-          completed: progress.completed, total: progress.total, percent: 94, message: progress.message,
-        }),
-      });
+        [...snapshot.records.npcs, ...retainedGenerated],
+        {
+          supportingCategoryIds: generation.supportingCategoryIds,
+          supportingNPCsPerCategory: generation.supportingNPCsPerCategory,
+          onCount: (name, amount) => {
+            diagnostics.counts[name] = (diagnostics.counts[name] ?? 0) + amount;
+          },
+          onProgress: (progress) =>
+            onProgress?.({
+              section: "Military leadership",
+              item: progress.message,
+              completed: progress.completed,
+              total: progress.total,
+              percent: 94,
+              message: progress.message,
+            }),
+        },
+      );
       const existingIds = new Set(snapshot.records.npcs.map((npc) => npc._id));
       retainedGenerated = population.filter((npc) => !existingIds.has(npc._id));
       uploadPhase(diagnostics, "Saving NPC population transaction");
@@ -918,9 +964,12 @@ function UploadMap({
       diagnostics.npcCommitted = true;
       diagnostics.counts["NPC population records written"] = written;
       diagnostics.counts["New NPCs generated"] = retainedGenerated.length;
-      diagnostics.counts.NPCs = snapshot.records.npcs.length + retainedGenerated.length;
+      diagnostics.counts.NPCs =
+        snapshot.records.npcs.length + retainedGenerated.length;
       importSummary.generatedNPCs = summarizeGeneratedNPCs(retainedGenerated);
-      diagnostics.notes.push("NPC population transaction committed. NPC history generation follows separately.");
+      diagnostics.notes.push(
+        "NPC population transaction committed. NPC history generation follows separately.",
+      );
     } else {
       diagnostics.notes.push("NPC generation was disabled by the user.");
     }

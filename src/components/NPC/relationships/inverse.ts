@@ -11,7 +11,9 @@ export function createInverseNPCRelationship(
     id: `${relationship.id}:inverse`,
     relatedEntityType: "npc",
     relatedEntityId: ownerNPCId,
-    relationshipType: getInverseNPCRelationshipType(relationship.relationshipType),
+    relationshipType: getInverseNPCRelationshipType(
+      relationship.relationshipType,
+    ),
     primary: relationship.primary,
     source: relationship.source,
     createdAt: relationship.createdAt || now,

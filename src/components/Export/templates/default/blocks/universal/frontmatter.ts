@@ -7,8 +7,13 @@ export const defaultFrontmatterBlock: MarkdownBlock = {
   id: "default.frontmatter",
 
   render({ entity, sourceType, templateId, data }) {
-    if (templateId === "boti" && (sourceType === "poi" || sourceType === "military")) {
-      const country = data.Countries.find((entry) => entry._id === entity.countryId);
+    if (
+      templateId === "boti" &&
+      (sourceType === "poi" || sourceType === "military")
+    ) {
+      const country = data.Countries.find(
+        (entry) => entry._id === entity.countryId,
+      );
       const marker = entity.marker as { type?: string } | undefined;
       return [
         "---",
@@ -20,24 +25,31 @@ export const defaultFrontmatterBlock: MarkdownBlock = {
         marker?.type ? `Category: ${quoteYamlString(marker.type)}` : "",
         entity.kind ? `Kind: ${quoteYamlString(String(entity.kind))}` : "",
         "---",
-      ].filter(Boolean).join("\n");
+      ]
+        .filter(Boolean)
+        .join("\n");
     }
     const name =
       readString(entity, "name") ||
       readString(entity, "nameFull") ||
       readString(entity, "title");
 
-    const category = sourceType === "note" ? getNoteCategory(entity as TLNote) : undefined;
-    const isTravelNote = category?.id === "journey" ||
-      category?.id === "route" || category?.id.startsWith("route:");
-
-
+    const category =
+      sourceType === "note" ? getNoteCategory(entity as TLNote) : undefined;
+    const isTravelNote =
+      category?.id === "journey" ||
+      category?.id === "route" ||
+      category?.id.startsWith("route:");
 
     const lines = [
       "---",
       `type: ${sourceType}`,
-      isTravelNote && category ? `note_type: ${quoteYamlString(category.label)}` : "",
-      isTravelNote ? `source_note_id: ${quoteYamlString(readString(entity, "id"))}` : "",
+      isTravelNote && category
+        ? `note_type: ${quoteYamlString(category.label)}`
+        : "",
+      isTravelNote
+        ? `source_note_id: ${quoteYamlString(readString(entity, "id"))}`
+        : "",
       name ? `name: ${quoteYamlString(name)}` : "",
       "---",
     ].filter(Boolean);

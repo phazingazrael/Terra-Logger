@@ -37,7 +37,7 @@ export const createEmptyCountry = (): TLCountry => ({
     layout: {
       preset: "content-grid",
     },
-    sections: []
+    sections: [],
   },
   culture: {
     _id: "",

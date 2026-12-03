@@ -4,9 +4,9 @@ import { botiCityInfoboxBlock } from "./infobox";
 import { botiCityMainContentBlock } from "./mainContent";
 
 export function getBotiCityBlocks(): MarkdownBlock[] {
-	return [
-		botiCityFrontmatterBlock,
-		botiCityInfoboxBlock,
-		botiCityMainContentBlock,
-	];
+  return [
+    botiCityFrontmatterBlock,
+    botiCityInfoboxBlock,
+    botiCityMainContentBlock,
+  ];
 }

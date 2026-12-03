@@ -16,29 +16,29 @@ import { initializeGeneratorCatalogs } from "./generators/defaults";
 import "./index.css";
 
 void initializeGeneratorCatalogs()
-	.then(() =>
-		Promise.all([
-			refreshGovernmentDefinitionCatalog(),
-			refreshGenderCatalog(),
-			refreshAncestryCatalog(),
-			refreshNamePoolCatalog(),
-			refreshNPCProfessionCatalog(),
-			refreshNPCAppearanceCatalog(),
-			refreshNPCProfileGenerationCatalog(),
-		]),
-	)
-	.catch((error: unknown) => {
-		console.error("Failed to initialize generator catalogs.", error);
-	});
+  .then(() =>
+    Promise.all([
+      refreshGovernmentDefinitionCatalog(),
+      refreshGenderCatalog(),
+      refreshAncestryCatalog(),
+      refreshNamePoolCatalog(),
+      refreshNPCProfessionCatalog(),
+      refreshNPCAppearanceCatalog(),
+      refreshNPCProfileGenerationCatalog(),
+    ]),
+  )
+  .catch((error: unknown) => {
+    console.error("Failed to initialize generator catalogs.", error);
+  });
 
 const root = document.getElementById("root");
 if (root) {
-	ReactDOM.createRoot(root).render(
-		<React.StrictMode>
-			<DBProvider>
-				<App />
-				<PreviousEraDialog />
-			</DBProvider>
-		</React.StrictMode>,
-	);
+  ReactDOM.createRoot(root).render(
+    <React.StrictMode>
+      <DBProvider>
+        <App />
+        <PreviousEraDialog />
+      </DBProvider>
+    </React.StrictMode>,
+  );
 }

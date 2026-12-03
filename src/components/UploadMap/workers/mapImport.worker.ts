@@ -35,7 +35,12 @@ function postError(requestId: string, error: unknown) {
 
 function parseLoadedResultInWorker(
   result: ArrayBuffer,
-): [mapFile: string[], mapVersion: number, versionString: string, version: string] {
+): [
+  mapFile: string[],
+  mapVersion: number,
+  versionString: string,
+  version: string,
+] {
   const resultAsString = new TextDecoder().decode(result);
   const isDelimited = resultAsString.substring(0, 10).includes("|");
   const decoded = isDelimited
@@ -57,7 +62,9 @@ function parseLoadedResultInWorker(
 
   const version = `${versionparts[0]}.${versionparts[1]}.${patchVersion}`;
   const versionString = JSON.stringify(version);
-  const mapVersion = Number(`${versionparts[0]}${versionparts[1]}${patchVersion}`);
+  const mapVersion = Number(
+    `${versionparts[0]}${versionparts[1]}${patchVersion}`,
+  );
 
   return [mapFile, mapVersion, versionString, version];
 }
@@ -197,7 +204,6 @@ ctx.onmessage = async (event: MessageEvent<MapImportWorkerRequest>) => {
   }
 };
 
-
 function repairMultilineMapSections(parts: string[]): string[] {
   const svgRepaired = repairSvgLineBreakSplit(parts);
   return repairNameBasesLineBreakSplit(svgRepaired);
@@ -209,7 +215,9 @@ function repairNameBasesLineBreakSplit(parts: string[]): string[] {
   // Newer files append icons, measurers, labels, styles, relief, layer state
   // graph overrides, journeys, legends and Chronicle events. Locate
   // rivers against each supported ending before rejoining split name bases.
-  for (const expectedSectionCount of [57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 40, 39]) {
+  for (const expectedSectionCount of [
+    57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 40, 39,
+  ]) {
     if (parts.length < expectedSectionCount) continue;
 
     const trailingSectionCount = expectedSectionCount - (nameBasesIndex + 1);
@@ -220,12 +228,24 @@ function repairNameBasesLineBreakSplit(parts: string[]): string[] {
       const routes: unknown = JSON.parse(parts[riversIndex + 5] ?? "");
       // Empty river lists are valid. Adjacent route sections distinguish them
       // from unrelated empty lists elsewhere in the file.
-      if (!Array.isArray(rivers) || !rivers.every((river) =>
-        river && typeof river === "object" &&
-        typeof river.source === "number" && Array.isArray(river.cells)) ||
-        !cellRoutes || typeof cellRoutes !== "object" || Array.isArray(cellRoutes) ||
-        !Array.isArray(routes) || !routes.every((route) =>
-          route && typeof route === "object" && Array.isArray(route.points))) {
+      if (
+        !Array.isArray(rivers) ||
+        !rivers.every(
+          (river) =>
+            river &&
+            typeof river === "object" &&
+            typeof river.source === "number" &&
+            Array.isArray(river.cells),
+        ) ||
+        !cellRoutes ||
+        typeof cellRoutes !== "object" ||
+        Array.isArray(cellRoutes) ||
+        !Array.isArray(routes) ||
+        !routes.every(
+          (route) =>
+            route && typeof route === "object" && Array.isArray(route.points),
+        )
+      ) {
         continue;
       }
     } catch {

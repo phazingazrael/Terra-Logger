@@ -1,5 +1,5 @@
 export { default as GuidedNPCCreationDialog } from "./GuidedNPCCreationDialog";
 export type {
-	GuidedNPCCreationContext,
-	GuidedNPCCreationDialogProps,
+  GuidedNPCCreationContext,
+  GuidedNPCCreationDialogProps,
 } from "./GuidedNPCCreationDialog";
