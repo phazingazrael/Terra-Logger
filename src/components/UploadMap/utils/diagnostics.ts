@@ -64,36 +64,63 @@ export function addUploadIssue(diagnostics: MapUploadDiagnostics, issue: MapUplo
 	diagnostics.issues.push(issue);
 }
 
-export function finishMapUploadDiagnostics(diagnostics: MapUploadDiagnostics): void {
-	diagnostics.completedAt = new Date().toISOString();
-	const errors = diagnostics.issues.filter((issue) => issue.severity === "error").length;
-	const warnings = diagnostics.issues.filter((issue) => issue.severity === "warning").length;
-	const fatal = diagnostics.issues.some((issue) => issue.severity === "error" && !issue.continued);
-	closeUploadPhase(diagnostics, fatal ? "failed" : "completed");
-	diagnostics.status = fatal && !diagnostics.committed ? "failed" : errors > 0 ? "partial" : warnings > 0 ? "warning" : "success";
+function currentUploadPhase(diagnostics: MapUploadDiagnostics) {
+	return diagnostics.phases[diagnostics.phases.length - 1];
 }
 
 function closeUploadPhase(diagnostics: MapUploadDiagnostics, status: "completed" | "failed"): void {
-  const phase = diagnostics.phases[diagnostics.phases.length - 1];
-  if (!phase || phase.completedAt) return;
-  phase.completedAt = new Date().toISOString();
-  phase.durationMs = Date.parse(phase.completedAt) - Date.parse(phase.startedAt);
-  phase.status = status;
+	const phase = currentUploadPhase(diagnostics);
+	if (!phase || phase.completedAt) return;
+
+	phase.completedAt = new Date().toISOString();
+	phase.durationMs = Date.parse(phase.completedAt) - Date.parse(phase.startedAt);
+	phase.status = status;
 }
 
 export function uploadPhase(diagnostics: MapUploadDiagnostics, name: string, context?: string): void {
-  diagnostics.context = context;
-  if (diagnostics.phases[diagnostics.phases.length - 1]?.name === name) return;
-  closeUploadPhase(diagnostics, "completed");
-  diagnostics.phases.push({ name, startedAt: new Date().toISOString() });
+	diagnostics.context = context;
+	if (currentUploadPhase(diagnostics)?.name === name) return;
+
+	closeUploadPhase(diagnostics, "completed");
+	diagnostics.phases.push({ name, startedAt: new Date().toISOString() });
 }
 
 export function recordUploadError(diagnostics: MapUploadDiagnostics, error: unknown): void {
-  const details = errorDetails(error);
-  addUploadIssue(diagnostics, {
-    severity: "error", phase: diagnostics.phases[diagnostics.phases.length - 1]?.name ?? "Upload",
-    message: details.message, entityName: diagnostics.context, continued: false, error: details,
-  });
+	const details = errorDetails(error);
+	addUploadIssue(diagnostics, {
+		severity: "error",
+		phase: currentUploadPhase(diagnostics)?.name ?? "Upload",
+		message: details.message,
+		entityName: diagnostics.context,
+		continued: false,
+		error: details,
+	});
+}
+
+function uploadStatus(diagnostics: MapUploadDiagnostics): MapUploadDiagnostics["status"] {
+	const errorCount = diagnostics.issues.filter(
+		(issue) => issue.severity === "error",
+	).length;
+	const warningCount = diagnostics.issues.filter(
+		(issue) => issue.severity === "warning",
+	).length;
+	const hasFatalError = diagnostics.issues.some(
+		(issue) => issue.severity === "error" && !issue.continued,
+	);
+
+	if (hasFatalError && !diagnostics.committed) return "failed";
+	if (errorCount > 0) return "partial";
+	if (warningCount > 0) return "warning";
+	return "success";
+}
+
+export function finishMapUploadDiagnostics(diagnostics: MapUploadDiagnostics): void {
+	diagnostics.completedAt = new Date().toISOString();
+	const hasFatalError = diagnostics.issues.some(
+		(issue) => issue.severity === "error" && !issue.continued,
+	);
+	closeUploadPhase(diagnostics, hasFatalError ? "failed" : "completed");
+	diagnostics.status = uploadStatus(diagnostics);
 }
 
 function diagnosticsMarkdown(diagnostics: MapUploadDiagnostics): string {

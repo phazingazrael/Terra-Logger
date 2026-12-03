@@ -18,45 +18,135 @@ export function buildExportDocument({
   template: MarkdownDocumentTemplate;
   context: ExportContext;
 }): string {
-  // Reuse Atlas defaults only when no saved document exists.
-  if (context.entity.content == null &&
-    (context.sourceType === "npc" || context.sourceType === "poi" || context.sourceType === "military")) {
-    const content = createDefaultAtlasContent(context.sourceType,
-      context.entity as unknown as AtlasEntityBySource["npc" | "poi" | "military"]);
-    context = { ...context, entity: { ...context.entity, content } };
-  }
-  const blocks = template.getBlocks(context.sourceType);
+  const exportContext = withDefaultAtlasContent(context);
+  const blocks = template.getBlocks(exportContext.sourceType);
 
   // Historical Event documents merge their structured Chronicle details with
   // authored Atlas sections in their dedicated builder.
-  const saved = context.sourceType === "historicalEvent" ? null : renderSavedAtlasContent(context);
-  if (saved !== null) {
-    // Keep template metadata, but never render template body defaults over saved Atlas content.
-    // Notes and developmental eras currently package their metadata and body in one block.
-    const metadataBlock = blocks.find((block) => block.id.endsWith(".frontmatter")) ?? blocks[0];
-    const metadata = metadataBlock?.render(context).match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/)?.[0].trim() ?? "";
-    const title = `# ${String(context.entity.fullName || context.entity.name || "").replace(/[\r\n]/g, " ")}`;
-    const infobox = template.id === "boti" ? renderBotiInfobox(context) : "";
-    const assets: string[] = [];
-    if (template.id !== "boti" && (context.sourceType === "city" || context.sourceType === "country") &&
-      typeof context.entity.coaSVG === "string" && context.entity.coaSVG.trim() &&
-      typeof context.entity.coaFilename === "string" && context.entity.coaFilename) {
-      const root = "../".repeat((context.documentPath ?? "").split("/").length - 1);
-      const path = (root + context.entity.coaFilename).split("/").map((part) =>
-        part === ".." ? part : encodeURIComponent(part)).join("/");
-      assets.push(`![Coat of arms](${path})`);
-    }
-    if (template.id !== "boti" && context.sourceType === "npc") {
-      const npc = context.entity as unknown as TLNPC;
-      const path = getNPCExportPortraitPath(npc, context.documentPath,
-        context.templateId === "boti" ? getBotiExportPath : undefined);
-      assets.push(`![Portrait](${path})`);
-    }
-    const markdown = withExportTags(`${[metadata, infobox, title, ...assets, saved, renderDevelopmentSummary(context)]
-      .filter(Boolean).join("\n\n")}\n`, context.entity.tags);
-    return template.id === "boti" ? finishBotiCallouts(markdown) : markdown;
+  const savedContent =
+    exportContext.sourceType === "historicalEvent"
+      ? null
+      : renderSavedAtlasContent(exportContext);
+
+  if (savedContent !== null) {
+    return renderSavedExportDocument(template, exportContext, blocks, savedContent);
   }
 
+  return renderTemplateExportDocument(template, exportContext, blocks);
+}
+
+function withDefaultAtlasContent(context: ExportContext): ExportContext {
+  // Reuse Atlas defaults only when no saved document exists.
+  if (
+    context.entity.content != null ||
+    (context.sourceType !== "npc" &&
+      context.sourceType !== "poi" &&
+      context.sourceType !== "military")
+  ) {
+    return context;
+  }
+
+  const content = createDefaultAtlasContent(
+    context.sourceType,
+    context.entity as unknown as AtlasEntityBySource["npc" | "poi" | "military"],
+  );
+
+  return {
+    ...context,
+    entity: {
+      ...context.entity,
+      content,
+    },
+  };
+}
+
+function renderSavedExportDocument(
+  template: MarkdownDocumentTemplate,
+  context: ExportContext,
+  blocks: ReturnType<MarkdownDocumentTemplate["getBlocks"]>,
+  savedContent: string,
+): string {
+  const markdown = withExportTags(
+    `${[
+      renderExportMetadata(blocks, context),
+      template.id === "boti" ? renderBotiInfobox(context) : "",
+      `# ${String(context.entity.fullName || context.entity.name || "").replace(/[\r\n]/g, " ")}`,
+      ...renderExportAssets(template, context),
+      savedContent,
+      renderDevelopmentSummary(context),
+    ]
+      .filter(Boolean)
+      .join("\n\n")}\n`,
+    context.entity.tags,
+  );
+
+  return template.id === "boti" ? finishBotiCallouts(markdown) : markdown;
+}
+
+function renderExportMetadata(
+  blocks: ReturnType<MarkdownDocumentTemplate["getBlocks"]>,
+  context: ExportContext,
+): string {
+  // Keep template metadata, but never render template body defaults over saved
+  // Atlas content. Notes and developmental eras package their metadata and body
+  // in one block.
+  const metadataBlock =
+    blocks.find((block) => block.id.endsWith(".frontmatter")) ?? blocks[0];
+
+  return (
+    metadataBlock
+      ?.render(context)
+      .match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/)?.[0]
+      .trim() ?? ""
+  );
+}
+
+function renderExportAssets(
+  template: MarkdownDocumentTemplate,
+  context: ExportContext,
+): string[] {
+  if (template.id === "boti") return [];
+
+  const assets: string[] = [];
+  const { entity } = context;
+
+  if (
+    (context.sourceType === "city" || context.sourceType === "country") &&
+    typeof entity.coaSVG === "string" &&
+    entity.coaSVG.trim() &&
+    typeof entity.coaFilename === "string" &&
+    entity.coaFilename
+  ) {
+    const root = "../".repeat(
+      (context.documentPath ?? "").split("/").length - 1,
+    );
+    const path = (root + entity.coaFilename)
+      .split("/")
+      .map((part) => (part === ".." ? part : encodeURIComponent(part)))
+      .join("/");
+
+    assets.push(`![Coat of arms](${path})`);
+  }
+
+  if (context.sourceType === "npc") {
+    const npc = entity as unknown as TLNPC;
+    const path = getNPCExportPortraitPath(
+      npc,
+      context.documentPath,
+      context.templateId === "boti" ? getBotiExportPath : undefined,
+    );
+
+    assets.push(`![Portrait](${path})`);
+  }
+
+  return assets;
+}
+
+function renderTemplateExportDocument(
+  template: MarkdownDocumentTemplate,
+  context: ExportContext,
+  blocks: ReturnType<MarkdownDocumentTemplate["getBlocks"]>,
+): string {
   const renderedBlocks = blocks.flatMap((block) => {
     const rendered = block.render(context).trim();
     return rendered ? [rendered] : [];
@@ -69,6 +159,7 @@ export function buildExportDocument({
     ? body.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, (metadata) =>
       `${metadata}\n\n${renderBotiInfobox(context)}\n\n`) : body;
   const markdown = withExportTags(`${designed}\n`, context.entity.tags);
+
   return template.id === "boti" ? finishBotiCallouts(markdown) : markdown;
 }
 

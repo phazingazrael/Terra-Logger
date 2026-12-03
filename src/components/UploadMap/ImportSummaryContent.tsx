@@ -9,11 +9,44 @@ import {
 	Typography,
 } from "@mui/material";
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
+import type { JSX } from "react";
 import type { MapImportSummary } from "./utils";
 
 type ImportSummaryContentProps = {
 	summary: MapImportSummary | null;
 };
+
+function SummaryCountList({
+	entries,
+	emptyMessage,
+}: {
+	entries: MapImportSummary["imported"];
+	emptyMessage?: string;
+}): JSX.Element | null {
+	if (entries.length === 0) {
+		return emptyMessage ? (
+			<Typography color="text.secondary">{emptyMessage}</Typography>
+		) : null;
+	}
+
+	return (
+		<Stack spacing={0.75}>
+			{entries.map((entry) => (
+				<Stack
+					key={entry.label}
+					direction="row"
+					justifyContent="space-between"
+					spacing={2}
+				>
+					<Typography>{entry.label}</Typography>
+					<Typography fontWeight={600}>
+						{entry.count.toLocaleString()}
+					</Typography>
+				</Stack>
+			))}
+		</Stack>
+	);
+}
 
 export default function ImportSummaryContent({
 	summary,
@@ -29,46 +62,17 @@ export default function ImportSummaryContent({
 					<Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
 						Imported
 					</Typography>
-					<Stack spacing={0.75}>
-						{summary?.imported.map((entry) => (
-							<Stack
-								key={entry.label}
-								direction="row"
-								justifyContent="space-between"
-								spacing={2}
-							>
-								<Typography>{entry.label}</Typography>
-								<Typography fontWeight={600}>
-									{entry.count.toLocaleString()}
-								</Typography>
-							</Stack>
-						))}
-					</Stack>
+					<SummaryCountList entries={summary?.imported ?? []} />
 				</Grid>
 
 				<Grid size={{ xs: 12, md: 6 }}>
 					<Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
 						Generated NPCs
 					</Typography>
-					{summary && summary.generatedNPCs.length > 0 ? (
-						<Stack spacing={0.75}>
-							{summary.generatedNPCs.map((entry) => (
-								<Stack
-									key={entry.label}
-									direction="row"
-									justifyContent="space-between"
-									spacing={2}
-								>
-									<Typography>{entry.label}</Typography>
-									<Typography fontWeight={600}>
-										{entry.count.toLocaleString()}
-									</Typography>
-								</Stack>
-							))}
-						</Stack>
-					) : (
-						<Typography color="text.secondary">No NPCs generated.</Typography>
-					)}
+					<SummaryCountList
+						entries={summary?.generatedNPCs ?? []}
+						emptyMessage="No NPCs generated."
+					/>
 				</Grid>
 			</Grid>
 

@@ -55,7 +55,7 @@ function LinearProgressWithLabel(props: { value: number }) {
 	);
 }
 
-const defaultExports: Array<string> = [
+const DEFAULT_EXPORTS: string[] = [
 	"Cities",
 	"Countries",
 	"Cultures",
@@ -70,6 +70,52 @@ const defaultExports: Array<string> = [
 	"Military",
 ];
 
+type ExportCounts = {
+	cities: number | undefined;
+	countries: number | undefined;
+	cultures: number | undefined;
+	notes: number | undefined;
+	religions: number | undefined;
+	npcs: number | undefined;
+	eras: number | undefined;
+	historicalEvents: number;
+	developmentalEras: number | undefined;
+	pointsOfInterest: number;
+	military: number;
+};
+
+function getExportCounts(data: DataSets): ExportCounts {
+	return {
+		cities: data.Cities?.length,
+		countries: data.Countries?.length,
+		cultures: data.Cultures?.length,
+		notes: data.Notes?.length,
+		religions: data.Religions?.length,
+		npcs: data.NPCs?.length,
+		eras: data.Eras?.length,
+		historicalEvents:
+			data.ChronicleEvents?.filter(
+				(event) => !event.deleted && !event.source?.deleted,
+			).length ?? 0,
+		developmentalEras: data.DevelopmentalEras?.length,
+		pointsOfInterest: data.PointsOfInterest?.length ?? 0,
+		military: data.Military?.length ?? 0,
+	};
+}
+
+function selectedCountLog(
+	selectedExports: readonly string[],
+	counts: ExportCounts,
+): string {
+	const selectedCount = (
+		selection: string,
+		label: string,
+		count: number | undefined,
+	) => (selectedExports.includes(selection) ? `${label}=${count}, ` : "");
+
+	return `• counts:${selectedCount("Cities", "cities", counts.cities)}${selectedCount("Countries", "countries", counts.countries)}${selectedCount("Cultures", "cultures", counts.cultures)}${selectedCount("Notes", "notes", counts.notes)}${selectedCount("Religions", "religions", counts.religions)}${selectedCount("NPCs", "npcs", counts.npcs)}${selectedExports.includes("Eras") ? `eras=${counts.eras}` : ""}`;
+}
+
 function useMarkdownExportPanelModel(props: {
 	data: DataSets;
 	templates?: PartialTemplates;
@@ -80,14 +126,13 @@ function useMarkdownExportPanelModel(props: {
 
 	// State
 	const [showExportOptions, setShowExportOptions] = useState(false);
-	const [defaultexports, setDefaultexports] =
-		useState<Array<string>>(defaultExports);
+	const [selectedExports, setSelectedExports] = useState<string[]>(DEFAULT_EXPORTS);
 	const [status, setStatus] = useState<string>("Idle");
 	const [percent, setPercent] = useState<number>(0);
 	const [logs, setLogs] = useState<string[]>([]);
 	const exportingRef = useRef(false);
 	const exported = useRef(false);
-	const [zipDownloaded, setZipDownloaded] = useState(false);
+	const [_zipDownloaded, setZipDownloaded] = useState(false);
 
 	const [hideBotiWarning, setHideBotiWarning] = useState(false);
 
@@ -100,48 +145,49 @@ function useMarkdownExportPanelModel(props: {
 
 	const defaultTemplateId = markdownTemplates[0]?.id ?? "default";
 
-	const [tplId, setTplId] = useState<string>(defaultTemplateId);
+	const [selectedTemplateId, setSelectedTemplateId] =
+		useState<string>(defaultTemplateId);
 
 	const legacyTemplateConfigs = LegacyTemplates as LegacyTemplateConfig[];
 
 	const selectedMarkdownTemplate =
-		markdownTemplates.find((template) => template.id === tplId) ??
+		markdownTemplates.find((template) => template.id === selectedTemplateId) ??
 		markdownTemplates[0];
 
-	const tplName = selectedMarkdownTemplate?.label ?? "Default";
+	const templateName = selectedMarkdownTemplate?.label ?? "Default";
 
-	const tplCfg =
-		legacyTemplateConfigs.find((template) => template.Name === tplName) ??
+	const legacyTemplateConfig =
+		legacyTemplateConfigs.find((template) => template.Name === templateName) ??
 		legacyTemplateConfigs[0] ??
 		null;
 
-	const isBOTI =
+	const isBoti =
 		isBotiTemplate(selectedMarkdownTemplate?.id) ||
 		isBotiTemplate(selectedMarkdownTemplate?.label) ||
-		isBotiTemplate(tplName);
+		isBotiTemplate(templateName);
 
 	type LegacyTemplateConfig = {
 		Name: string;
 		Files: PartialTemplates;
 	};
 
-	const allDefaultsSelected = defaultExports.every((option) =>
-		defaultexports.includes(option),
+	const allDefaultsSelected = DEFAULT_EXPORTS.every((option) =>
+		selectedExports.includes(option),
 	);
 
 	const someDefaultsSelected =
-		defaultexports.length > 0 && !allDefaultsSelected;
+		selectedExports.length > 0 && !allDefaultsSelected;
 
 	const handleSelectAllDefaults = () => {
-		setDefaultexports(allDefaultsSelected ? [] : [...defaultExports]);
+		setSelectedExports(allDefaultsSelected ? [] : [...DEFAULT_EXPORTS]);
 	};
 
 	const handleSelectDefault = (option: string) => {
-		const updatedDefaults = defaultexports.includes(option)
-			? defaultexports.filter((item) => item !== option)
-			: [...defaultexports, option];
+		const nextSelectedExports = selectedExports.includes(option)
+			? selectedExports.filter((item) => item !== option)
+			: [...selectedExports, option];
 
-		setDefaultexports(updatedDefaults);
+		setSelectedExports(nextSelectedExports);
 	};
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Must update each time logs change
@@ -150,13 +196,13 @@ function useMarkdownExportPanelModel(props: {
 		if (el) el.scrollTo({ top: el.scrollHeight });
 	}, [logs]);
 
-	const log = (type: string, line: string) => {
+	const appendLog = (type: string, line: string) => {
 		const entries = formatExportLogLines(type, line);
 		setLogs((previous) => [...previous, ...entries]);
 	};
 
 	// Main export
-	const run = async () => {
+	const runExport = async () => {
 		setShowExportOptions(false);
 		if (exportingRef.current) return;
 		exportingRef.current = true;
@@ -170,10 +216,10 @@ function useMarkdownExportPanelModel(props: {
 		let warningCount = 0;
 		const reportPhase = (next: string) => {
 			if (phase === next) return;
-			log("PHASE", `${phase}: completed in ${Date.now() - phaseStartedAt} ms`);
+			appendLog("PHASE", `${phase}: completed in ${Date.now() - phaseStartedAt} ms`);
 			phase = next;
 			phaseStartedAt = Date.now();
-			log("PHASE", `${phase}: started`);
+			appendLog("PHASE", `${phase}: started`);
 		};
 		const reportProgress = (next: number) => {
 			const value = Math.max(lastPctRef.current, Math.min(100, Math.round(next)));
@@ -184,45 +230,35 @@ function useMarkdownExportPanelModel(props: {
 		lastPctRef.current = 0;
 		lastFileRef.current = undefined;
 
-		const counts = {
-			cities: data.Cities?.length,
-			countries: data.Countries?.length,
-			cultures: data.Cultures?.length,
-			notes: data.Notes?.length,
-			religions: data.Religions?.length,
-			npcs: data.NPCs?.length,
-			eras: data.Eras?.length,
-			historicalEvents: data.ChronicleEvents?.filter((event) => !event.deleted && !event.source?.deleted).length ?? 0,
-			developmentalEras: data.DevelopmentalEras?.length,
-			pointsOfInterest: data.PointsOfInterest?.length ?? 0,
-			military: data.Military?.length ?? 0,
-		};
+		const counts = getExportCounts(data);
 
 		try {
-			lastZipNameRef.current = makeZipName(isBOTI ? "" : zipName, isBOTI ? "boti" : tplName, data.MapInfo.info.name, new Date());
-			log("INFO", `Map: ${data.MapInfo.mapId}; selections: ${defaultexports.join(", ")}; archive: ${lastZipNameRef.current}`);
-			log("INFO", "▶ export started");
-			log("INFO", `• Selected Template: ${tplName}`);
-			log(
-				"INFO",
-				`• counts:${defaultexports.includes("Cities") ? `cities=${counts.cities}, ` : ""}${defaultexports.includes("Countries") ? `countries=${counts.countries}, ` : ""}${defaultexports.includes("Cultures") ? `cultures=${counts.cultures}, ` : ""}${defaultexports.includes("Notes") ? `notes=${counts.notes}, ` : ""}${defaultexports.includes("Religions") ? `religions=${counts.religions}, ` : ""}${defaultexports.includes("NPCs") ? `npcs=${counts.npcs}, ` : ""}${defaultexports.includes("Eras") ? `eras=${counts.eras}` : ""}`,
+			lastZipNameRef.current = makeZipName(
+				isBoti ? "" : zipName,
+				isBoti ? "boti" : templateName,
+				data.MapInfo.info.name,
+				new Date(),
 			);
+			appendLog("INFO", `Map: ${data.MapInfo.mapId}; selections: ${selectedExports.join(", ")}; archive: ${lastZipNameRef.current}`);
+			appendLog("INFO", "▶ export started");
+			appendLog("INFO", `• Selected Template: ${templateName}`);
+			appendLog("INFO", selectedCountLog(selectedExports, counts));
 
-			if (defaultexports.includes("Points of Interest")) log("INFO", `Points of Interest selected: ${counts.pointsOfInterest}`);
-			if (defaultexports.includes("Military")) log("INFO", `Military entities selected: ${counts.military}`);
-			if (defaultexports.includes("Historical Events")) log("INFO", `Historical Events selected: ${counts.historicalEvents}`);
-			if (defaultexports.includes("Developmental Eras")) log("INFO", `Developmental eras selected: ${counts.developmentalEras}`);
+			if (selectedExports.includes("Points of Interest")) appendLog("INFO", `Points of Interest selected: ${counts.pointsOfInterest}`);
+			if (selectedExports.includes("Military")) appendLog("INFO", `Military entities selected: ${counts.military}`);
+			if (selectedExports.includes("Historical Events")) appendLog("INFO", `Historical Events selected: ${counts.historicalEvents}`);
+			if (selectedExports.includes("Developmental Eras")) appendLog("INFO", `Developmental eras selected: ${counts.developmentalEras}`);
 
 			setStatus("Preparing templates…");
 			reportProgress(2);
-			const loadedFiles = tplCfg?.Files
-				? await resolveTemplateFilesFromJson(tplCfg.Files)
+			const loadedFiles = legacyTemplateConfig?.Files
+				? await resolveTemplateFilesFromJson(legacyTemplateConfig.Files)
 				: {};
 			const tpls = fillMissingTemplates({
 				...loadedFiles,
 				...(templates || {}),
 			});
-			log("INFO", `✔ templates ready (${tplCfg?.Name ?? "Defaults"})`);
+			appendLog("INFO", `✔ templates ready (${legacyTemplateConfig?.Name ?? "Defaults"})`);
 			reportProgress(5);
 
 			reportPhase("Starting export worker");
@@ -232,10 +268,10 @@ function useMarkdownExportPanelModel(props: {
 				data,
 				templates: tpls,
 				renderOptions: {
-					templateName: tplName,
+					templateName,
 				},
-				selectedExports: defaultexports,
-				isBOTI,
+				selectedExports,
+				isBOTI: isBoti,
 				finalZipName: lastZipNameRef.current,
 				botiBaseZipPath: BOTI_BASE_ZIP,
 
@@ -243,14 +279,14 @@ function useMarkdownExportPanelModel(props: {
 					reportPhase(message);
 					if (details) {
 						warningCount += details.filter((line) => line.startsWith("WARNING:")).length;
-						log("REPORT", details.join("\n"));
+						appendLog("REPORT", details.join("\n"));
 					}
 					const displayedPercent = percent != null ? reportProgress(percent) : undefined;
 					setStatus(displayedPercent != null ? `${message} ${displayedPercent}%` : message);
 
 					if (currentFile && currentFile !== lastFileRef.current) {
 						lastFileRef.current = currentFile;
-						log("FILE", `… writing ${currentFile}`);
+						appendLog("FILE", `… writing ${currentFile}`);
 					}
 				},
 			});
@@ -262,19 +298,19 @@ function useMarkdownExportPanelModel(props: {
 			setStatus("Archive ready. Preparing download...");
 			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-			log("INFO", `✔ rendered ${result.fileCount} files`);
+			appendLog("INFO", `✔ rendered ${result.fileCount} files`);
 
-			log(
+			appendLog(
 				"INFO",
-				`• Filename debug: id="${selectedMarkdownTemplate?.id}", label="${selectedMarkdownTemplate?.label}", tplName="${tplName}", isBOTI=${String(isBOTI)}, propZipName="${zipName}", finalZipName="${finalZipName}"`,
+				`• Filename debug: id="${selectedMarkdownTemplate?.id}", label="${selectedMarkdownTemplate?.label}", tplName="${templateName}", isBOTI=${String(isBoti)}, propZipName="${zipName}", finalZipName="${finalZipName}"`,
 			);
 
 			reportPhase("Triggering archive download");
 			downloadBlob(result.blob, finalZipName);
 			reportPhase("Complete");
-			log(warningCount ? "WARNING" : "SUCCESS", `Export ${warningCount ? "completed with warnings" : "succeeded"}; ${warningCount} warnings; ${Date.now() - startedAt} ms. Browser download triggered; saving to disk is controlled by the browser.`);
+			appendLog(warningCount ? "WARNING" : "SUCCESS", `Export ${warningCount ? "completed with warnings" : "succeeded"}; ${warningCount} warnings; ${Date.now() - startedAt} ms. Browser download triggered; saving to disk is controlled by the browser.`);
 
-			log(
+			appendLog(
 				"INFO",
 				`✔ zip generated (${(result.blob.size / (1024 * 1024)).toFixed(
 					2,
@@ -287,7 +323,7 @@ function useMarkdownExportPanelModel(props: {
 			// biome-ignore lint/suspicious/noExplicitAny: error could be of any type
 		} catch (e: any) {
 			const msg = e?.message ?? String(e);
-			log("ERROR", `FAILED during ${phase} after ${Date.now() - startedAt} ms. No successful download was confirmed.\n${JSON.stringify(errorDetails(e), null, 2)}`);
+			appendLog("ERROR", `FAILED during ${phase} after ${Date.now() - startedAt} ms. No successful download was confirmed.\n${JSON.stringify(errorDetails(e), null, 2)}`);
 			setStatus(`Error: ${msg}`);
 		} finally {
 			exportingRef.current = false;
@@ -306,11 +342,57 @@ function useMarkdownExportPanelModel(props: {
 		a.remove();
 		URL.revokeObjectURL(url);
 	};
-	return { className, showExportOptions, setShowExportOptions, defaultexports, status, percent, logs, exportingRef, exported, zipDownloaded, hideBotiWarning, setHideBotiWarning, termRef, markdownTemplates, tplId, setTplId, isBOTI, allDefaultsSelected, someDefaultsSelected, handleSelectAllDefaults, handleSelectDefault, run, downloadLogs };
+	return {
+		className,
+		showExportOptions,
+		setShowExportOptions,
+		selectedExports,
+		status,
+		percent,
+		logs,
+		exportingRef,
+		exported,
+		hideBotiWarning,
+		setHideBotiWarning,
+		termRef,
+		markdownTemplates,
+		selectedTemplateId,
+		setSelectedTemplateId,
+		isBoti,
+		allDefaultsSelected,
+		someDefaultsSelected,
+		handleSelectAllDefaults,
+		handleSelectDefault,
+		runExport,
+		downloadLogs,
+	};
 }
 
 function MarkdownExportPanelView(model: ReturnType<typeof useMarkdownExportPanelModel>) {
-	const { className, showExportOptions, setShowExportOptions, defaultexports, status, percent, logs, exportingRef, exported, hideBotiWarning, setHideBotiWarning, termRef, markdownTemplates, tplId, setTplId, isBOTI, allDefaultsSelected, someDefaultsSelected, handleSelectAllDefaults, handleSelectDefault, run, downloadLogs } = model;
+	const {
+		className,
+		showExportOptions,
+		setShowExportOptions,
+		selectedExports,
+		status,
+		percent,
+		logs,
+		exportingRef,
+		exported,
+		hideBotiWarning,
+		setHideBotiWarning,
+		termRef,
+		markdownTemplates,
+		selectedTemplateId,
+		setSelectedTemplateId,
+		isBoti,
+		allDefaultsSelected,
+		someDefaultsSelected,
+		handleSelectAllDefaults,
+		handleSelectDefault,
+		runExport,
+		downloadLogs,
+	} = model;
 	return (
 		<div className={className ?? "p-2 border rounded"}>
 			<FormControl size="small" sx={{ minWidth: 240, mr: 2 }}>
@@ -318,12 +400,12 @@ function MarkdownExportPanelView(model: ReturnType<typeof useMarkdownExportPanel
 				<Select
 					labelId="tpl-label"
 					label="Template"
-					value={tplId}
+					value={selectedTemplateId}
 					disabled={exportingRef.current}
 					onChange={(event: SelectChangeEvent<string>) => {
 						exported.current = false;
 						setHideBotiWarning(false);
-						setTplId(event.target.value);
+						setSelectedTemplateId(event.target.value);
 					}}
 				>
 					{markdownTemplates.map((template) => (
@@ -348,7 +430,7 @@ function MarkdownExportPanelView(model: ReturnType<typeof useMarkdownExportPanel
 			<FormControl size="small" sx={{ minWidth: 240, mr: 2 }}>
 				<Button
 					type="button"
-					onClick={run}
+					onClick={runExport}
 					variant="contained"
 					color="success"
 					disabled={exportingRef.current}
@@ -388,12 +470,12 @@ function MarkdownExportPanelView(model: ReturnType<typeof useMarkdownExportPanel
 								},
 							}}
 						>
-							{defaultExports.map((option) => (
+							{DEFAULT_EXPORTS.map((option) => (
 								<FormControlLabel
 									key={option}
 									control={
 										<Checkbox
-											checked={defaultexports.includes(option)}
+											checked={selectedExports.includes(option)}
 											onChange={() => handleSelectDefault(option)}
 										/>
 									}
@@ -406,7 +488,7 @@ function MarkdownExportPanelView(model: ReturnType<typeof useMarkdownExportPanel
 			)}
 
 			{/* Warning box shown BEFORE export when BOTI is selected */}
-			{isBOTI &&
+			{isBoti &&
 				!exportingRef.current &&
 				!exported.current &&
 				!hideBotiWarning && (

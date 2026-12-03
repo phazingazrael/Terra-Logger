@@ -22,12 +22,13 @@ function Settings(): JSX.Element {
 
 	const { mapsList, setThemeName }: Context = useOutletContext();
 
-	// Load current app settings from IndexedDB
 	useEffect(() => {
-		(async () => {
-			const s = await getAppSettings();
-			setApp(s);
-		})();
+		async function loadAppSettings(): Promise<void> {
+			const appSettings = await getAppSettings();
+			setApp(appSettings);
+		}
+
+		void loadAppSettings();
 	}, []);
 
 
@@ -50,19 +51,17 @@ function Settings(): JSX.Element {
 	};
 
 	const updateTheme = (newTheme: "light" | "dark") => {
-		setApp((prev) => {
-			if (!prev) return prev;
-			const next = {
-				...prev,
-				userSettings: { ...prev.userSettings, theme: newTheme },
+		setApp((currentApp) => {
+			if (!currentApp) return currentApp;
+			const updatedApp = {
+				...currentApp,
+				userSettings: { ...currentApp.userSettings, theme: newTheme },
 			} as AppInfo;
-			// persist using the same object we just committed to state (no stale reads)
-			void setTheme(newTheme);
 
-			// tell the layout to swap themes immediately (no global events)
+			void setTheme(newTheme);
 			setThemeName(newTheme);
 
-			return next;
+			return updatedApp;
 		});
 	};
 
