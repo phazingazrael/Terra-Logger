@@ -40,9 +40,9 @@ coverage/
 *.sw?
 
 # Project-local references, fixtures and working files
-/misc
-/temp
-/TestMaps
+misc/
+temp/
+TestMaps/
 biome.json
 
 # Existing lockfile policy
