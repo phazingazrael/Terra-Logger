@@ -6,18 +6,11 @@ import { deleteEntireMapData } from "../../db/interactions";
 import "./index.css";
 import { useOutletContext } from "react-router-dom";
 import type { Context } from "../../definitions/Common";
-import UploadMap, {
-  type MapImportMode,
-  type MapImportSummary,
-} from "../UploadMap/UploadMap";
+import UploadMap, { type MapImportMode } from "../UploadMap/UploadMap";
 
 const MapsCard = lazy(() => import("../../components/Cards/maps"));
 
-type MapManagerProps = {
-  onImportSummary: (summary: MapImportSummary) => void | Promise<void>;
-};
-
-const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
+const MapManager: React.FC = () => {
   const { activeMapId, setActive } = useDB();
   const { mapsList, reloadMapsList }: Context = useOutletContext();
   const [selectedMaps, setSelectedMaps] = useState<string[]>([]);
@@ -33,12 +26,6 @@ const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
   function closeUploadDialog(): void {
     setUploadDialogOpen(false);
   }
-
-  const handleImportSummary = async (summary: MapImportSummary) => {
-    setSelectedMaps([]);
-    closeUploadDialog();
-    await onImportSummary(summary);
-  };
 
   const openCreateUpload = () => {
     setUploadMode({ kind: "create" });
@@ -154,7 +141,7 @@ const MapManager: React.FC<MapManagerProps> = ({ onImportSummary }) => {
           <UploadMap
             mode={uploadMode}
             showDemoButton={uploadMode.kind === "create"}
-            onImportSummary={handleImportSummary}
+            onComplete={closeUploadDialog}
           />
         </DialogContent>
       </Dialog>

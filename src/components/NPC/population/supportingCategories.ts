@@ -10,7 +10,13 @@ export type SupportingNPCCategoryId =
   | "scholars"
   | "couriers"
   | "sailors"
-  | "religious-attendants";
+  | "religious-attendants"
+  | "civic-officials"
+  | "court-nobility"
+  | "guild-leadership"
+  | "diplomats"
+  | "travel-workers"
+  | "frontier-workers";
 
 export type SupportingNPCCategory = {
   id: SupportingNPCCategoryId;
@@ -115,6 +121,59 @@ export const SUPPORTING_NPC_CATEGORIES: readonly SupportingNPCCategory[] = [
     label: "Religious Attendants",
     roleTitle: "Religious Attendant",
     professionNames: ["Acolyte", "Shrine Keeper", "Cleric"],
+    relationshipType: "serves",
+    enabledByDefault: false,
+  },
+  {
+    id: "civic-officials",
+    label: "Civic Officials",
+    roleTitle: "Civic Official",
+    professionNames: ["Clerk", "Tax Collector"],
+    relationshipType: "serves",
+    enabledByDefault: false,
+  },
+  {
+    id: "court-nobility",
+    label: "Court & Nobility",
+    roleTitle: "Courtier",
+    professionNames: ["Courtier", "Steward / Majordomo"],
+    relationshipType: "advises",
+    enabledByDefault: false,
+  },
+  {
+    id: "guild-leadership",
+    label: "Guild Leadership",
+    roleTitle: "Guild Representative",
+    professionNames: ["Artisan Guildmaster", "Apprentice"],
+    relationshipType: "works-in",
+    enabledByDefault: false,
+  },
+  {
+    id: "diplomats",
+    label: "Diplomats",
+    roleTitle: "Diplomat",
+    professionNames: ["Envoy"],
+    relationshipType: "represents",
+    enabledByDefault: false,
+  },
+  {
+    id: "travel-workers",
+    label: "Travel Workers",
+    roleTitle: "Travel Worker",
+    professionNames: ["Guide"],
+    relationshipType: "works-in",
+    enabledByDefault: false,
+  },
+  {
+    id: "frontier-workers",
+    label: "Frontier Workers",
+    roleTitle: "Frontier Worker",
+    professionNames: [
+      "Hunter or Fowler",
+      "Monster Trapper",
+      "Scout",
+      "Trapper",
+    ],
     relationshipType: "serves",
     enabledByDefault: false,
   },

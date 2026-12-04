@@ -1,19 +1,12 @@
 import {
   Alert,
   AlertTitle,
-  Backdrop,
   Button,
   Checkbox,
-  Collapse,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Divider,
   FormControlLabel,
   FormGroup,
   Stack,
-  TextField,
   Typography,
 } from "@mui/material";
 import { useRef, useState } from "react";
@@ -39,13 +32,8 @@ import {
 } from "../NPC/population/generatePopulation";
 import { generateAndPersistNPCHistory } from "../NPC/history/generation";
 import type { MapInf } from "../../definitions/TerraLogger";
-import BookLoader from "../Util/bookLoader";
 import mutateData, { type MutateProgressHandler } from "./Mutate";
-import {
-  DEFAULT_SUPPORTING_NPC_CATEGORY_IDS,
-  SUPPORTING_NPC_CATEGORIES,
-  type SupportingNPCCategoryId,
-} from "../NPC/population/supportingCategories";
+import { DEFAULT_SUPPORTING_NPC_CATEGORY_IDS } from "../NPC/population/supportingCategories";
 import {
   addUploadIssue,
   createMapUploadDiagnostics,
@@ -64,7 +52,11 @@ import {
 import { parseLoadedData } from "./Parse";
 import { runMapImportWorker } from "./workers/mapImportClient";
 import type { MapImportWorkerResult } from "./workers/mapImportTypes";
-import ImportSummaryContent from "./ImportSummaryContent";
+import GuidedMapImportDialog, {
+  type GuidedImportProgress,
+  type GuidedMapImportSession,
+  type GuidedNPCImportOptions,
+} from "./GuidedMapImportDialog";
 
 import "./UploadMap.css";
 import "react-toastify/dist/ReactToastify.css";
@@ -74,6 +66,75 @@ export type MapImportMode =
   | { kind: "update"; expectedMapId: string };
 
 export type { MapImportSummary } from "./utils";
+
+const DEFAULT_GUIDED_NPC_OPTIONS: GuidedNPCImportOptions = {
+  generateNPCs: false,
+  limitNPCsToEraYear: false,
+  minimumSupportingNPCsPerCategory: 1,
+  maximumSupportingNPCsPerCategory: 1,
+  supportingCategoryIds: [...DEFAULT_SUPPORTING_NPC_CATEGORY_IDS],
+};
+
+const GUIDED_IMPORT_ENTITY_COUNTS = [
+  { label: "Cities", source: "Cities" },
+  { label: "Countries", source: "Countries" },
+  { label: "Cultures", source: "Cultures" },
+  { label: "Religions", source: "Religions" },
+  { label: "Points of Interest", source: "Present Points of Interest" },
+  { label: "Military", source: "Present Military entities" },
+  { label: "Notes", source: "Notes" },
+  { label: "Name Bases", source: "Name Bases" },
+  { label: "Eras", source: "Eras" },
+  { label: "Developmental eras", source: "Developmental eras" },
+] as const;
+
+const GUIDED_NPC_COUNT_LABELS = ["New NPCs generated"] as const;
+
+function guidedImportPhase(diagnostics: MapUploadDiagnostics): string {
+  const phase = diagnostics.phases[diagnostics.phases.length - 1]?.name ?? "";
+
+  if (phase.startsWith("Reading map") || phase.startsWith("Worker:")) {
+    return "Reading map";
+  }
+
+  if (phase.startsWith("Validating") || phase.startsWith("Parsing map")) {
+    return "Preparing map";
+  }
+
+  if (
+    phase.startsWith("Loading existing") ||
+    phase.startsWith("Converting") ||
+    phase.startsWith("Preparing database")
+  ) {
+    return "Preparing Atlas records";
+  }
+
+  if (phase.startsWith("Saving map transaction")) return "Saving map";
+
+  if (
+    phase.startsWith("Saving developmental") ||
+    phase.startsWith("Reading final Era")
+  ) {
+    return "Preparing history";
+  }
+
+  if (
+    phase.startsWith("Reading completed map") ||
+    phase.startsWith("NPC Population") ||
+    phase.startsWith("Military leadership") ||
+    phase.startsWith("Saving NPC population")
+  ) {
+    return "Generating NPCs";
+  }
+
+  if (phase.startsWith("NPC History")) return "Creating NPC history";
+
+  if (phase.startsWith("Finalizing") || phase.startsWith("Presenting")) {
+    return "Finalizing import";
+  }
+
+  return "Preparing map";
+}
 
 function withBase(pathLike: string) {
   const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
@@ -132,14 +193,12 @@ function isMapFile(file: File): boolean {
 type UploadMapProps = {
   mode?: MapImportMode;
   onComplete?: () => void | Promise<void>;
-  onImportSummary?: (summary: MapImportSummary) => void | Promise<void>;
   showDemoButton?: boolean;
 };
 
 function UploadMap({
   mode = { kind: "create" },
   onComplete,
-  onImportSummary,
   showDemoButton = true,
 }: UploadMapProps) {
   const { setActive } = useDB();
@@ -147,20 +206,14 @@ function UploadMap({
   const [isLoading, setLoading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDraggingFile, setDraggingFile] = useState(false);
-  const [importSummary, setImportSummary] = useState<MapImportSummary | null>(
-    null,
-  );
-  const [isCompletingImport, setCompletingImport] = useState(false);
-  const [generateNPCs, setGenerateNPCs] = useState(false);
   const [downloadLogs, setDownloadLogs] = useState(false);
   const [lastDiagnostics, setLastDiagnostics] =
     useState<MapUploadDiagnostics | null>(null);
-  const [supportingNPCsPerCategory, setSupportingNPCsPerCategory] = useState(1);
-  const [supportingCategoryIds, setSupportingCategoryIds] = useState<
-    SupportingNPCCategoryId[]
-  >([...DEFAULT_SUPPORTING_NPC_CATEGORY_IDS]);
-  const [, setUploadStatus] = useState("Idle");
-  const [, setUploadPercent] = useState(0);
+  const [guidedImport, setGuidedImport] =
+    useState<GuidedMapImportSession | null>(null);
+  const [guidedNPCOptions, setGuidedNPCOptions] =
+    useState<GuidedNPCImportOptions>(DEFAULT_GUIDED_NPC_OPTIONS);
+  const [isOpeningMap, setOpeningMap] = useState(false);
 
   const { reloadMapsList } = useOutletContext<Context>();
 
@@ -170,6 +223,33 @@ function UploadMap({
 
   const uploadToastIdRef = useRef<Id | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const generationResolverRef = useRef<
+    ((options: GuidedNPCImportOptions) => void) | undefined
+  >(undefined);
+  const diagnosticsRef = useRef<MapUploadDiagnostics | null>(null);
+
+  function updateGuidedImportProgress(): void {
+    const diagnostics = diagnosticsRef.current;
+    if (!diagnostics) return;
+
+    const progress: GuidedImportProgress = {
+      phase: guidedImportPhase(diagnostics),
+      imported: GUIDED_IMPORT_ENTITY_COUNTS.flatMap(({ label, source }) => {
+        const count = diagnostics.counts[source];
+        return count === undefined ? [] : [{ label, count }];
+      }),
+      generatedNPCs: GUIDED_NPC_COUNT_LABELS.flatMap((label) => {
+        const count = diagnostics.counts[label];
+        return count === undefined || count === 0
+          ? []
+          : [{ label: "NPCs", count }];
+      }),
+    };
+
+    setGuidedImport((current) =>
+      current?.stage === "loading" ? { ...current, progress } : current,
+    );
+  }
 
   function startUploadToast(message = "Starting map upload..."): Id {
     const existingId = uploadToastIdRef.current;
@@ -213,6 +293,19 @@ function UploadMap({
       draggable: false,
       progress: percent == null ? undefined : clampToastProgress(percent),
     });
+
+    setGuidedImport((current) =>
+      current?.stage === "loading"
+        ? {
+            ...current,
+            status: diagnosticsRef.current
+              ? guidedImportPhase(diagnosticsRef.current)
+              : message,
+            percent: percent ?? current.percent,
+          }
+        : current,
+    );
+    updateGuidedImportProgress();
   }
 
   function finishUploadToast(
@@ -271,21 +364,92 @@ function UploadMap({
 
   function currentGenerationOptions(): MapUploadGenerationOptions {
     return {
-      generateNPCs,
+      generateNPCs: false,
       downloadLogs,
-      supportingNPCsPerCategory: Math.max(
-        0,
-        Math.min(100, Math.floor(supportingNPCsPerCategory || 0)),
-      ),
-      supportingCategoryIds: [...supportingCategoryIds],
+      limitNPCsToEraYear: false,
+      minimumSupportingNPCsPerCategory:
+        DEFAULT_GUIDED_NPC_OPTIONS.minimumSupportingNPCsPerCategory,
+      maximumSupportingNPCsPerCategory:
+        DEFAULT_GUIDED_NPC_OPTIONS.maximumSupportingNPCsPerCategory,
+      supportingCategoryIds: [
+        ...DEFAULT_GUIDED_NPC_OPTIONS.supportingCategoryIds,
+      ],
     };
   }
 
-  function toggleSupportingCategory(id: SupportingNPCCategoryId) {
-    setSupportingCategoryIds((current) =>
-      current.includes(id)
-        ? current.filter((entry) => entry !== id)
-        : [...current, id],
+  function beginGuidedImport(fileName: string, isDemo: boolean): void {
+    const status = isDemo ? "Fetching demo map..." : `Reading ${fileName}...`;
+
+    setGuidedNPCOptions({
+      ...DEFAULT_GUIDED_NPC_OPTIONS,
+      supportingCategoryIds: [
+        ...DEFAULT_GUIDED_NPC_OPTIONS.supportingCategoryIds,
+      ],
+    });
+    setGuidedImport({
+      fileName,
+      isDemo,
+      stage: "loading",
+      status,
+      percent: 0,
+    });
+  }
+
+  function requestNPCGenerationOptions(
+    context: Pick<
+      GuidedMapImportSession,
+      "mapName" | "eraName" | "eraYear" | "isDemo"
+    >,
+  ): Promise<GuidedNPCImportOptions> {
+    return new Promise((resolve) => {
+      generationResolverRef.current = resolve;
+      setGuidedImport((current) =>
+        current
+          ? {
+              ...current,
+              ...context,
+              stage: "npc-options",
+              status: "Choose NPC generation options.",
+              percent: 76,
+            }
+          : current,
+      );
+    });
+  }
+
+  function continueNPCGeneration(options: GuidedNPCImportOptions): void {
+    const minimumSupportingNPCsPerCategory = Math.max(
+      0,
+      Math.min(100, Math.floor(options.minimumSupportingNPCsPerCategory || 0)),
+    );
+    const maximumSupportingNPCsPerCategory = Math.max(
+      minimumSupportingNPCsPerCategory,
+      Math.min(100, Math.floor(options.maximumSupportingNPCsPerCategory || 0)),
+    );
+    const selectedOptions = {
+      ...options,
+      limitNPCsToEraYear:
+        options.generateNPCs && guidedImport?.isDemo
+          ? true
+          : options.limitNPCsToEraYear,
+      minimumSupportingNPCsPerCategory,
+      maximumSupportingNPCsPerCategory,
+    };
+
+    setGuidedNPCOptions(selectedOptions);
+    generationResolverRef.current?.(selectedOptions);
+    generationResolverRef.current = undefined;
+    setGuidedImport((current) =>
+      current
+        ? {
+            ...current,
+            stage: "loading",
+            status: selectedOptions.generateNPCs
+              ? "Preparing NPC generation..."
+              : "Skipping NPC generation...",
+            percent: 76,
+          }
+        : current,
     );
   }
 
@@ -293,6 +457,7 @@ function UploadMap({
     mode?: MapImportMode;
     initialMessage?: string;
     diagnostics?: MapUploadDiagnostics;
+    isDemo?: boolean;
   };
 
   async function importMapFile(file: File, options: ImportMapFileOptions = {}) {
@@ -306,8 +471,10 @@ function UploadMap({
         options: generation,
       });
 
+    diagnosticsRef.current = diagnostics;
     diagnostics.fileSize = file.size;
     uploadPhase(diagnostics, "Reading map");
+    updateGuidedImportProgress();
     try {
       startUploadToast(options.initialMessage ?? `Reading ${file.name}...`);
 
@@ -347,6 +514,7 @@ function UploadMap({
         importMode,
         generation,
         diagnostics,
+        options.isDemo ?? false,
       );
     } catch (error) {
       const failure = diagnostics.committed
@@ -370,6 +538,7 @@ function UploadMap({
           console.error("Could not download upload diagnostics", error);
         }
       }
+      diagnosticsRef.current = null;
     }
   }
 
@@ -378,11 +547,13 @@ function UploadMap({
     importMode: MapImportMode,
     generation: MapUploadGenerationOptions,
     diagnostics: MapUploadDiagnostics,
+    isDemo: boolean,
   ) {
     const { mapFile, mapVersion, versionString, validation } = result;
     const { isUpdated, isNewer, isInvalid, isAncient, isOutdated } = validation;
 
     uploadPhase(diagnostics, "Validating map version");
+    updateGuidedImportProgress();
     if (isInvalid) {
       throw new Error("Invalid map file. Please upload a valid map file.");
     }
@@ -400,6 +571,7 @@ function UploadMap({
     updateUploadToast("Parsing map data...", 25);
 
     uploadPhase(diagnostics, "Parsing map sections");
+    updateGuidedImportProgress();
     const parsedMap = await parseLoadedData(mapFile);
     const sourceEvents = parsedMap.parsedMap.chronicle ?? [];
     diagnostics.counts["Chronicle source events retained"] =
@@ -411,6 +583,7 @@ function UploadMap({
       sourceEvents.filter((event) => event.type === "battle").length;
     diagnostics.counts["Chronicle source replays retained"] =
       sourceEvents.filter((event) => event.replay !== undefined).length;
+    updateGuidedImportProgress();
     for (const message of parsedMap.chronicleIssues) {
       addUploadIssue(diagnostics, {
         severity: "warning",
@@ -436,6 +609,7 @@ function UploadMap({
       importMode,
       generation,
       diagnostics,
+      isDemo,
     );
 
     uploadPhase(diagnostics, "Presenting import summary");
@@ -449,14 +623,17 @@ function UploadMap({
       );
     }
 
-    // MapManager can own the completion summary so it survives this upload
-    // component being unmounted when the maps list refreshes. Standalone uses
-    // retain the local dialog as a fallback.
-    if (onImportSummary) {
-      await onImportSummary(summary);
-    } else {
-      setImportSummary(summary);
-    }
+    setGuidedImport((current) =>
+      current
+        ? {
+            ...current,
+            stage: "summary",
+            status: "Map import complete.",
+            percent: 100,
+            summary,
+          }
+        : current,
+    );
     finishUploadToast(
       importMode.kind === "update"
         ? "Map update complete. The map is ready."
@@ -473,6 +650,7 @@ function UploadMap({
     mode: MapImportMode,
     generation: MapUploadGenerationOptions,
     diagnostics: MapUploadDiagnostics,
+    isDemo: boolean,
   ): Promise<MapImportSummary> {
     const forwardProgress = onProgress;
     let stage = "Converting";
@@ -485,8 +663,7 @@ function UploadMap({
       forwardProgress?.(progress);
     };
     uploadPhase(diagnostics, "Loading existing map data");
-    setUploadStatus("Converting to Terra-Logger data...");
-    setUploadPercent(30);
+    updateGuidedImportProgress();
 
     let previousEntities: ReimportEntities | undefined;
     if (mode.kind === "update") {
@@ -638,6 +815,7 @@ function UploadMap({
     diagnostics.counts.Religions = religions.length;
     diagnostics.counts.Notes = notes.length;
     diagnostics.counts.NPCs = npcs.length;
+    updateGuidedImportProgress();
 
     const importSummary: MapImportSummary = {
       mapId,
@@ -656,6 +834,7 @@ function UploadMap({
 
     stage = "Preparing";
     uploadPhase(diagnostics, "Preparing database records");
+    updateGuidedImportProgress();
     const totalRecords =
       1 +
       cities.length +
@@ -673,7 +852,7 @@ function UploadMap({
         return 95;
       }
 
-      const limit = generation.generateNPCs ? 80 : 95;
+      const limit = 76;
       return Math.min(
         limit,
         60 + Math.round((completed / totalRecords) * (limit - 60)),
@@ -799,6 +978,7 @@ function UploadMap({
 
     stage = "Saving";
     uploadPhase(diagnostics, "Saving map transaction");
+    updateGuidedImportProgress();
     const saved = await saveImportedMapRecords(
       mapId,
       mode.kind === "update",
@@ -822,6 +1002,7 @@ function UploadMap({
     diagnostics.counts["Present Military entities"] = saved.military;
     diagnostics.counts["Entity Notes retired"] = saved.entityNotesRetired;
     diagnostics.counts.Notes = saved.remainingNotes;
+    updateGuidedImportProgress();
     importSummary.imported = importSummary.imported
       .map((entry) =>
         entry.label === "Notes"
@@ -850,6 +1031,7 @@ function UploadMap({
     );
     stage = "Finalizing";
     uploadPhase(diagnostics, "Saving developmental eras and summaries");
+    updateGuidedImportProgress();
     const developmentalEras = await refreshImportedDevelopmentalEras(mapId);
     diagnostics.counts["Developmental eras"] = developmentalEras.length;
     diagnostics.counts["Classification-enabled developmental eras"] =
@@ -865,13 +1047,38 @@ function UploadMap({
           era.placements.filter((placement) => placement.estimated).length,
         0,
       );
+    updateGuidedImportProgress();
     importSummary.imported.push({
       label: "Developmental eras",
       count: developmentalEras.length,
     });
 
+    const importedEraYear = Number(settings.options.year);
+    const selectedGeneration = await requestNPCGenerationOptions({
+      mapName: info.name,
+      eraName: settings.options.era,
+      eraYear: Number.isFinite(importedEraYear)
+        ? Math.max(0, Math.floor(importedEraYear))
+        : undefined,
+      isDemo,
+    });
+    Object.assign(generation, selectedGeneration);
+    diagnostics.options = generation;
+    const maximumAge =
+      generation.limitNPCsToEraYear && Number.isFinite(importedEraYear)
+        ? Math.max(0, Math.floor(importedEraYear))
+        : undefined;
+
+    if (maximumAge !== undefined) {
+      diagnostics.counts["Generated NPC maximum age"] = maximumAge;
+      diagnostics.notes.push(
+        `Generated NPC ages are limited to the imported era year (${maximumAge}).`,
+      );
+    }
+
     if (generation.generateNPCs) {
       uploadPhase(diagnostics, "Reading completed map for NPC generation");
+      updateGuidedImportProgress();
       diagnostics.npcCommitted = false;
       const snapshot = await getNPCPopulationSnapshot(mapId);
       const populationMap: TLMapInfo = structuredClone({
@@ -883,10 +1090,15 @@ function UploadMap({
         snapshot.records.npcs.length;
       diagnostics.counts.NPCs = snapshot.records.npcs.length;
       uploadPhase(diagnostics, "NPC Population");
+      updateGuidedImportProgress();
       const generatedNPCs = trimImportedStrings(
         await generateNPCPopulation(populationMap, {
           supportingCategoryIds: generation.supportingCategoryIds,
-          supportingNPCsPerCategory: generation.supportingNPCsPerCategory,
+          minimumSupportingNPCsPerCategory:
+            generation.minimumSupportingNPCsPerCategory,
+          maximumSupportingNPCsPerCategory:
+            generation.maximumSupportingNPCsPerCategory,
+          maximumAge,
           onIssue: (issue) => addUploadIssue(diagnostics, issue),
           onCount: (name, amount) => {
             diagnostics.counts[name] = (diagnostics.counts[name] ?? 0) + amount;
@@ -934,6 +1146,7 @@ function UploadMap({
       diagnostics.counts["Generated duplicates skipped"] =
         generatedNPCs.length - retainedGenerated.length;
       uploadPhase(diagnostics, "Military leadership");
+      updateGuidedImportProgress();
       const population = await generateMilitaryLeadership(
         {
           ...populationMap,
@@ -942,7 +1155,11 @@ function UploadMap({
         [...snapshot.records.npcs, ...retainedGenerated],
         {
           supportingCategoryIds: generation.supportingCategoryIds,
-          supportingNPCsPerCategory: generation.supportingNPCsPerCategory,
+          minimumSupportingNPCsPerCategory:
+            generation.minimumSupportingNPCsPerCategory,
+          maximumSupportingNPCsPerCategory:
+            generation.maximumSupportingNPCsPerCategory,
+          maximumAge,
           onCount: (name, amount) => {
             diagnostics.counts[name] = (diagnostics.counts[name] ?? 0) + amount;
           },
@@ -960,6 +1177,7 @@ function UploadMap({
       const existingIds = new Set(snapshot.records.npcs.map((npc) => npc._id));
       retainedGenerated = population.filter((npc) => !existingIds.has(npc._id));
       uploadPhase(diagnostics, "Saving NPC population transaction");
+      updateGuidedImportProgress();
       const written = await saveNPCPopulation(snapshot, population);
       diagnostics.npcCommitted = true;
       diagnostics.counts["NPC population records written"] = written;
@@ -986,6 +1204,18 @@ function UploadMap({
       const historyDiagnostics = await generateAndPersistNPCHistory(mapId, {
         npcIds: generatedIds,
         replaceGenerated: true,
+        onEraCoverageRequired: (drafts) => {
+          setGuidedImport((current) =>
+            current
+              ? {
+                  ...current,
+                  stage: "loading",
+                  status: `Era coverage is needed for ${drafts.length} generated NPC${drafts.length === 1 ? "" : "s"}.`,
+                  percent: 95,
+                }
+              : current,
+          );
+        },
         onProgress: (historyCompleted, historyTotal, message) =>
           onProgress?.({
             section: "NPC History",
@@ -1013,6 +1243,7 @@ function UploadMap({
     });
 
     uploadPhase(diagnostics, "Reading final Era records");
+    updateGuidedImportProgress();
     const eras = await queryDataFromStore<TLMapEra>(
       "eras",
       "mapIdIndex",
@@ -1040,9 +1271,6 @@ function UploadMap({
     );
     importSummary.imported.push({ label: "Eras", count: eras.length });
     importSummary.issues = summarizeUploadIssues(diagnostics.issues);
-    uploadPhase(diagnostics, "Refreshing maps list");
-    await reloadMapsList();
-
     onProgress?.({
       section: "Complete",
       completed,
@@ -1054,16 +1282,17 @@ function UploadMap({
     return importSummary;
   }
 
-  async function closeImportSummary() {
-    if (!importSummary || isCompletingImport) return;
+  async function openImportedMap() {
+    if (!guidedImport?.summary || isOpeningMap) return;
 
-    setCompletingImport(true);
-    const completedSummary = importSummary;
+    setOpeningMap(true);
+    const completedSummary = guidedImport.summary;
 
     try {
       await setActive(completedSummary.mapId);
-      setImportSummary(null);
+      setGuidedImport(null);
       await onComplete?.();
+      await reloadMapsList();
     } catch (error) {
       console.error(error);
       toast.error(
@@ -1072,7 +1301,7 @@ function UploadMap({
           : "Map imported, but it could not be opened.",
       );
     } finally {
-      setCompletingImport(false);
+      setOpeningMap(false);
     }
   }
 
@@ -1122,6 +1351,7 @@ function UploadMap({
   const uploadSelectedMap = async () => {
     if (!selectedFile || isLoading) return;
 
+    beginGuidedImport(selectedFile.name, false);
     setLoading(true);
 
     try {
@@ -1130,6 +1360,8 @@ function UploadMap({
       // biome-ignore lint/suspicious/noExplicitAny: error could be of any type
     } catch (err: any) {
       console.error(err);
+      generationResolverRef.current = undefined;
+      setGuidedImport(null);
       failUploadToast(`Failed to load map: ${err?.message ?? String(err)}`);
     } finally {
       setLoading(false);
@@ -1137,6 +1369,7 @@ function UploadMap({
   };
 
   const loadDemoMap = async () => {
+    beginGuidedImport("demo.map", true);
     setLoading(true);
     startUploadToast("Fetching demo map...");
     const diagnostics = createMapUploadDiagnostics({
@@ -1159,10 +1392,12 @@ function UploadMap({
         type: "application/octet-stream",
       });
 
-      await importMapFile(demoFile, { diagnostics });
+      await importMapFile(demoFile, { diagnostics, isDemo: true });
       // biome-ignore lint/suspicious/noExplicitAny: error could be of any type
     } catch (err: any) {
       console.error(err);
+      generationResolverRef.current = undefined;
+      setGuidedImport(null);
       if (!diagnostics.completedAt) {
         recordUploadError(diagnostics, err);
         finishMapUploadDiagnostics(diagnostics);
@@ -1182,17 +1417,6 @@ function UploadMap({
     <div className="uploadForm">
       <div>
         <div className="custom-card" data-v0-t="card">
-          <Backdrop
-            open={isLoading}
-            sx={{
-              position: "absolute",
-              inset: 0,
-              zIndex: 3,
-              backgroundColor: "rgba(0, 0, 0, 0.72)",
-            }}
-          >
-            <BookLoader />
-          </Backdrop>
           <div className="card-header">
             <h5 className="card-title">
               Uh Oh, Looks like there isn&apos;t anything loaded, Want to load
@@ -1208,17 +1432,6 @@ function UploadMap({
                   <FormControlLabel
                     control={
                       <Checkbox
-                        checked={generateNPCs}
-                        onChange={(event) =>
-                          setGenerateNPCs(event.target.checked)
-                        }
-                      />
-                    }
-                    label="Generate NPCs"
-                  />
-                  <FormControlLabel
-                    control={
-                      <Checkbox
                         checked={downloadLogs}
                         onChange={(event) =>
                           setDownloadLogs(event.target.checked)
@@ -1228,83 +1441,6 @@ function UploadMap({
                     label="Download Map Upload Logs"
                   />
                 </FormGroup>
-                <Collapse in={generateNPCs}>
-                  <Stack
-                    spacing={1.5}
-                    sx={{
-                      marginBottom: 2,
-                      padding: 1.5,
-                      border: "1px solid",
-                      borderColor: "divider",
-                      borderRadius: 1,
-                    }}
-                  >
-                    <Typography variant="subtitle2">
-                      Required leadership generation
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Leadership NPCs are always generated when NPC generation
-                      is enabled.
-                    </Typography>
-                    <FormGroup row>
-                      <FormControlLabel
-                        disabled
-                        control={<Checkbox checked />}
-                        label="Country government roles"
-                      />
-                      <FormControlLabel
-                        disabled
-                        control={<Checkbox checked />}
-                        label="City leadership roles"
-                      />
-                      <FormControlLabel
-                        disabled
-                        control={<Checkbox checked />}
-                        label="Religion leadership roles"
-                      />
-                      <FormControlLabel
-                        disabled
-                        control={<Checkbox checked />}
-                        label="Culture elder roles"
-                      />
-                    </FormGroup>
-
-                    <Divider />
-                    <Typography variant="subtitle2">
-                      Optional supporting NPC generation
-                    </Typography>
-                    <TextField
-                      type="number"
-                      size="small"
-                      label="NPCs per supporting category"
-                      value={supportingNPCsPerCategory}
-                      onChange={(event) =>
-                        setSupportingNPCsPerCategory(Number(event.target.value))
-                      }
-                      slotProps={{
-                        htmlInput: { min: 0, max: 100, step: 1 },
-                      }}
-                    />
-                    <FormGroup row>
-                      {SUPPORTING_NPC_CATEGORIES.map((category) => (
-                        <FormControlLabel
-                          key={category.id}
-                          control={
-                            <Checkbox
-                              checked={supportingCategoryIds.includes(
-                                category.id,
-                              )}
-                              onChange={() =>
-                                toggleSupportingCategory(category.id)
-                              }
-                            />
-                          }
-                          label={category.label}
-                        />
-                      ))}
-                    </FormGroup>
-                  </Stack>
-                </Collapse>
                 <label htmlFor="map-file-upload">Select a MAP file</label>
                 {/** biome-ignore lint/a11y/noStaticElementInteractions: why */}
                 <div
@@ -1425,30 +1561,13 @@ function UploadMap({
         <p className="alertMessage">Warning!</p>
       </div>
 
-      <Dialog
-        open={importSummary !== null}
-        onClose={(_, reason) => {
-          if (reason !== "backdropClick" && !isCompletingImport)
-            void closeImportSummary();
-        }}
-        disableEscapeKeyDown={isCompletingImport}
-        fullWidth
-        maxWidth="md"
-      >
-        <DialogTitle>Map Import Complete</DialogTitle>
-        <DialogContent dividers>
-          <ImportSummaryContent summary={importSummary} />
-        </DialogContent>
-        <DialogActions>
-          <Button
-            variant="contained"
-            onClick={() => void closeImportSummary()}
-            disabled={isCompletingImport}
-          >
-            {isCompletingImport ? "Opening Map..." : "Close"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <GuidedMapImportDialog
+        session={guidedImport}
+        npcOptions={guidedNPCOptions}
+        isOpeningMap={isOpeningMap}
+        onContinueNPCs={continueNPCGeneration}
+        onOpenMap={() => void openImportedMap()}
+      />
     </div>
   );
 }

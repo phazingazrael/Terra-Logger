@@ -10,10 +10,12 @@ import {
 } from "@mui/material";
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import type { JSX } from "react";
+import type { GuidedImportProgress } from "./GuidedMapImportDialog";
 import type { MapImportSummary } from "./utils";
 
 type ImportSummaryContentProps = {
-  summary: MapImportSummary | null;
+  summary?: MapImportSummary | null;
+  progress?: GuidedImportProgress;
 };
 
 function SummaryCountList({
@@ -50,7 +52,49 @@ function SummaryCountList({
 
 export default function ImportSummaryContent({
   summary,
+  progress,
 }: Readonly<ImportSummaryContentProps>) {
+  if (!summary && progress) {
+    return (
+      <Stack spacing={3}>
+        <Stack spacing={0.5}>
+          <Typography variant="h6" component="h2">
+            {progress.phase}
+          </Typography>
+          <Typography color="text.secondary">
+            Terra-Logger is preparing your map.
+          </Typography>
+        </Stack>
+        {progress.imported.length > 0 ? (
+          <Grid container spacing={3}>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
+                Imported
+              </Typography>
+              <SummaryCountList entries={progress.imported} />
+            </Grid>
+            {progress.generatedNPCs.length > 0 ? (
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
+                  Generated NPCs
+                </Typography>
+                <SummaryCountList entries={progress.generatedNPCs} />
+              </Grid>
+            ) : null}
+          </Grid>
+        ) : null}
+        {progress.imported.length === 0 && progress.generatedNPCs.length > 0 ? (
+          <Stack spacing={0.75}>
+            <Typography variant="h6" component="h2">
+              Generated NPCs
+            </Typography>
+            <SummaryCountList entries={progress.generatedNPCs} />
+          </Stack>
+        ) : null}
+      </Stack>
+    );
+  }
+
   return (
     <>
       <Typography variant="h5" component="p" sx={{ mb: 3 }}>

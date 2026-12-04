@@ -59,6 +59,7 @@ export async function generateNPCDraft(
     },
     profession.title,
     random,
+    options.constraints,
   );
 
   return {

@@ -95,6 +95,10 @@ export async function buildNPCHistoryMapContext(
 async function resolvePreviousErasForNPCs(
   mapId: string,
   npcs: readonly TLNPC[],
+  options: Pick<
+    PersistedNPCHistoryGenerationOptions,
+    "onEraCoverageRequired"
+  > = {},
 ): Promise<NPCHistoryMapContext> {
   let context = await buildNPCHistoryMapContext(mapId);
   const year = context.map?.settings.options.year;
@@ -107,7 +111,12 @@ async function resolvePreviousErasForNPCs(
     context.previousEras,
   );
   while (drafts.length) {
+    options.onEraCoverageRequired?.(drafts);
+    await promptForPreviousEra(
+      mapId,
+      drafts,
     await promptForPreviousEra(mapId, drafts);
+    );
     context = await buildNPCHistoryMapContext(mapId);
     drafts = collectPreviousEraDrafts(
       npcs,
@@ -127,7 +136,7 @@ export async function generateNPCHistoryForRecords(
     "npcIds" | "onProgress"
   > = {},
 ): Promise<HistoryRunDiagnostics> {
-  const context = await resolvePreviousErasForNPCs(mapId, npcs);
+  const context = await resolvePreviousErasForNPCs(mapId, npcs, options);
   const currentYear = Number.isFinite(context.map?.settings.options.year)
     ? context.map?.settings.options.year
     : undefined;
@@ -155,7 +164,7 @@ export async function generateAndPersistNPCHistory(
   const selected = selectedIds
     ? allNPCs.filter((npc) => selectedIds.has(npc._id))
     : allNPCs;
-  const context = await resolvePreviousErasForNPCs(mapId, selected);
+  const context = await resolvePreviousErasForNPCs(mapId, selected, options);
   const currentYear = Number.isFinite(context.map?.settings.options.year)
     ? context.map?.settings.options.year
     : undefined;

@@ -1,6 +1,10 @@
 import { listActiveNPCAgeRanges, listActiveNPCProfileValues } from "../profile";
 import { pickWeighted, randomInteger, type RandomSource } from "./random";
-import type { NPCGenerationSelection, NPCProfileField } from "../../types";
+import type {
+  NPCGenerationConstraints,
+  NPCGenerationSelection,
+  NPCProfileField,
+} from "../../types";
 
 export type GeneratedNPCProfile = {
   nickName: string;
@@ -65,6 +69,7 @@ export function generateNPCProfile(
   },
   professionTitle: string,
   random: RandomSource,
+  constraints: NPCGenerationConstraints = {},
 ): GeneratedNPCProfile {
   const heritage =
     selectValue("heritage", selection, random) || selection.ancestry.name;
@@ -73,9 +78,25 @@ export function generateNPCProfile(
     (record) => record.weight,
     random,
   );
-  const age = ageRange
-    ? randomInteger(ageRange.minimumAge, ageRange.maximumAge, random)
-    : randomInteger(18, 80, random);
+  const requestedMaximumAge = constraints.maximumAge;
+  const maximumAge =
+    typeof requestedMaximumAge === "number" &&
+    Number.isSafeInteger(requestedMaximumAge)
+      ? Math.max(0, requestedMaximumAge)
+      : undefined;
+  const minimumAge = ageRange?.minimumAge ?? 18;
+  const catalogMaximumAge = ageRange?.maximumAge ?? 80;
+  const effectiveMaximumAge =
+    maximumAge === undefined
+      ? catalogMaximumAge
+      : Math.min(catalogMaximumAge, maximumAge);
+  // The imported-era cap is authoritative. Very young maps may therefore
+  // generate younger NPCs than a catalog's normal lower bound.
+  const age = randomInteger(
+    Math.min(minimumAge, effectiveMaximumAge),
+    effectiveMaximumAge,
+    random,
+  );
   const context = {
     name: base.fullName,
     race: selection.ancestry.name,

@@ -17,7 +17,9 @@ export type MapUploadIssue = {
 export type MapUploadGenerationOptions = {
   generateNPCs: boolean;
   downloadLogs: boolean;
-  supportingNPCsPerCategory: number;
+  limitNPCsToEraYear: boolean;
+  minimumSupportingNPCsPerCategory: number;
+  maximumSupportingNPCsPerCategory: number;
   supportingCategoryIds: SupportingNPCCategoryId[];
 };
 
@@ -167,7 +169,8 @@ function diagnosticsMarkdown(diagnostics: MapUploadDiagnostics): string {
         ]),
     `- Map ID: ${diagnostics.mapId ?? "Unknown"}`,
     `- Generate NPCs: ${diagnostics.options.generateNPCs ? "Yes" : "No"}`,
-    `- Supporting NPCs per category: ${diagnostics.options.supportingNPCsPerCategory}`,
+    `- Limit generated NPC ages to imported era year: ${diagnostics.options.limitNPCsToEraYear ? "Yes" : "No"}`,
+    `- Supporting NPCs per category: ${diagnostics.options.minimumSupportingNPCsPerCategory}–${diagnostics.options.maximumSupportingNPCsPerCategory}`,
     `- Supporting categories: ${diagnostics.options.supportingCategoryIds.join(", ") || "None"}`,
     "",
     "## Phases",

@@ -51,10 +51,12 @@ export type NPCPopulationIssue = {
   error?: ErrorDetails;
 };
 export type NPCPopulationOptions = {
+  maximumAge?: number;
   random?: () => number;
   onProgress?: (progress: NPCPopulationProgress) => void;
   supportingCategoryIds?: SupportingNPCCategoryId[];
-  supportingNPCsPerCategory?: number;
+  minimumSupportingNPCsPerCategory?: number;
+  maximumSupportingNPCsPerCategory?: number;
   religionLeadersPerReligion?: number;
   cultureEldersPerCulture?: number;
   onIssue?: (issue: NPCPopulationIssue) => void;
@@ -111,6 +113,14 @@ type MilitaryCommandAssignment = {
   entityId: string;
   role: string;
 };
+
+function withMaximumAge(
+  constraints: NPCGenerationConstraints | undefined,
+  maximumAge: number | undefined,
+): NPCGenerationConstraints | undefined {
+  if (maximumAge === undefined) return constraints;
+  return { ...constraints, maximumAge };
+}
 
 async function createContextualNPC(
   options: ContextualNPCOptions,
@@ -328,6 +338,7 @@ async function generateCountryPopulation(
   mapId: string,
   country: TLCountry,
   random?: () => number,
+  maximumAge?: number,
 ): Promise<TLNPC[]> {
   const governmentType = countryGovernmentType(country);
   if (!governmentType) return [];
@@ -358,11 +369,14 @@ async function generateCountryPopulation(
           ? { id: headquarters._id, name: headquarters.name }
           : undefined,
         religions: religionsForCountry(map, country),
-        constraints: {
-          governmentDefinitionId: assignment.governmentDefinitionId,
-          governmentRoleId: assignment.governmentRoleId,
-          professionId: assignment.professionId,
-        },
+        constraints: withMaximumAge(
+          {
+            governmentDefinitionId: assignment.governmentDefinitionId,
+            governmentRoleId: assignment.governmentRoleId,
+            professionId: assignment.professionId,
+          },
+          maximumAge,
+        ),
         random,
       });
       result.push(npc);
@@ -376,6 +390,7 @@ async function generateCityLeadership(
   mapId: string,
   city: TLCity,
   random?: () => number,
+  maximumAge?: number,
 ): Promise<TLNPC[]> {
   if (city.country.id === 0) {
     assignNeutralCityGovernments([city], random);
@@ -405,11 +420,14 @@ async function generateCityLeadership(
           primary: assignment.primary,
           currentLocation: { id: city._id, name: city.name },
           religions: religionsForCity(map, city),
-          constraints: {
-            governmentDefinitionId: assignment.governmentDefinitionId,
-            governmentRoleId: assignment.governmentRoleId,
-            professionId: assignment.professionId,
-          },
+          constraints: withMaximumAge(
+            {
+              governmentDefinitionId: assignment.governmentDefinitionId,
+              governmentRoleId: assignment.governmentRoleId,
+              professionId: assignment.professionId,
+            },
+            maximumAge,
+          ),
           random,
         });
         result.push(npc);
@@ -455,10 +473,13 @@ async function generateCityLeadership(
       primary: role.primary ?? true,
       currentLocation: { id: city._id, name: city.name },
       religions: religionsForCity(map, city),
-      constraints: {
-        governmentDefinitionId: definition?.id,
-        professionId: role.professionId,
-      },
+      constraints: withMaximumAge(
+        {
+          governmentDefinitionId: definition?.id,
+          professionId: role.professionId,
+        },
+        maximumAge,
+      ),
       random,
     });
     result.push(npc);
@@ -595,6 +616,7 @@ export async function generateNPCPopulation(
             mapId,
             country,
             options.random,
+            options.maximumAge,
           );
           npcs.push(...created);
           addCount("Country leadership NPCs", created.length);
@@ -640,6 +662,7 @@ export async function generateNPCPopulation(
           mapId,
           city,
           options.random,
+          options.maximumAge,
         );
         npcs.push(...created);
         addCount("City leadership NPCs", created.length);
@@ -739,7 +762,10 @@ export async function generateNPCPopulation(
                 : undefined,
               religions: [{ id: religion._id, name: religion.name }],
               random: options.random,
-              constraints: { professionName: "Acolyte" },
+              constraints: withMaximumAge(
+                { professionName: "Acolyte" },
+                options.maximumAge,
+              ),
             }),
           );
         }
@@ -799,6 +825,7 @@ export async function generateNPCPopulation(
           "represents",
           "Cultural Elder",
           options.random,
+          withMaximumAge(undefined, options.maximumAge),
         );
         npcs.push(...created);
         addCount("Culture elder NPCs", created.length);
@@ -865,7 +892,10 @@ export async function generateNPCPopulation(
                   category.relationshipType,
                   category.roleTitle,
                   options.random,
-                  professionName ? { professionName } : undefined,
+                  withMaximumAge(
+                    professionName ? { professionName } : undefined,
+                    options.maximumAge,
+                  ),
                 )
               : await generateSimpleContextPopulation(
                   mapId,
@@ -875,7 +905,10 @@ export async function generateNPCPopulation(
                   category.relationshipType,
                   category.roleTitle,
                   options.random,
-                  professionName ? { professionName } : undefined,
+                  withMaximumAge(
+                    professionName ? { professionName } : undefined,
+                    options.maximumAge,
+                  ),
                   religions,
                 );
           npcs.push(...created);
@@ -1030,7 +1063,10 @@ export async function generateMilitaryLeadership(
           primary: slot === 0,
           currentLocation: city ? { id: city._id, name: city.name } : undefined,
           religions,
-          constraints: { professionId: profession?.id },
+          constraints: withMaximumAge(
+            { professionId: profession?.id },
+            options.maximumAge,
+          ),
           random: options.random,
         }));
       if (!npc.generation)

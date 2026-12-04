@@ -229,6 +229,7 @@ export interface GeneratedNPC {
 export type NPCCatalogSnapshot = NPCCatalogRecordSnapshot;
 
 export type NPCGenerationConstraints = {
+  maximumAge?: number;
   ancestryId?: string;
   ancestryName?: string;
   genderId?: string;
