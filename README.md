@@ -102,6 +102,7 @@ We have exciting plans for future versions of Terra-Logger:
 - [x] AFMG v1.158.0 Update Support.
 - [x] AFMG v1.159.0 [Battle Simulation] Update Support.
 - [x] AFMG v1.160.0 [Semantic Names] Update Support.
+- [ ] AFMG v1.161.0 Update Support.
 
 
 ### Version 1.2.0

@@ -5,7 +5,7 @@ export const createEmptyCulture = (): TLCulture => ({
   aliases: [],
   architecture: "",
   arts: "",
-  base: 0,
+  base: "",
   code: "",
   color: "",
   cuisine: "",

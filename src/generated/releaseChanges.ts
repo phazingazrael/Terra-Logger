@@ -2,120 +2,124 @@
 /* Do not edit manually. */
 
 export type ReleaseChangeCommit = {
-  hash: string;
-  shortHash: string;
-  date: string;
-  subject: string;
-  type: string;
-  scope: string | null;
-  details: string;
-  breaking: boolean;
-  url: string;
+	hash: string;
+	shortHash: string;
+	date: string;
+	subject: string;
+	type: string;
+	scope: string | null;
+	details: string;
+	breaking: boolean;
+	url: string;
 };
 
 export type ReleaseChanges = {
-  version: string;
-  previousTag: string | null;
-  currentTag: string | null;
-  compareUrl: string | null;
-  commitCount: number;
-  majorChanges: ReleaseChangeCommit[];
-  highlightedChange: ReleaseChangeCommit | null;
-  typeOptions: string[];
-  scopeOptions: string[];
-  commits: ReleaseChangeCommit[];
-  generatedAt: string;
+	version: string;
+	previousTag: string | null;
+	currentTag: string | null;
+	compareUrl: string | null;
+	commitCount: number;
+	majorChanges: ReleaseChangeCommit[];
+	highlightedChange: ReleaseChangeCommit | null;
+	typeOptions: string[];
+	scopeOptions: string[];
+	commits: ReleaseChangeCommit[];
+	generatedAt: string;
 };
 
 export const releaseChanges: ReleaseChanges = {
-  version: "1.0.18",
-  previousTag: "1.0.17",
-  currentTag: "1.0.18",
-  compareUrl:
-    "https://github.com/phazingazrael/Terra-Logger/compare/1.0.17...1.0.18",
-  commitCount: 3,
-  majorChanges: [
+  "version": "1.0.18",
+  "previousTag": "1.0.17",
+  "currentTag": "1.0.18",
+  "compareUrl": "https://github.com/phazingazrael/Terra-Logger/compare/1.0.17...1.0.18",
+  "commitCount": 3,
+  "majorChanges": [
     {
-      hash: "7e728e8cbad7d2191b307eae329efc97c68e3b2f",
-      shortHash: "7e728e8",
-      date: "2026-12-02T09:32:13-07:00",
-      subject: "feat(afmg): ✨ support 1.160 semantic names",
-      type: "feat",
-      scope: "afmg",
-      details: "✨ support 1.160 semantic names",
-      breaking: false,
-      url: "https://github.com/phazingazrael/Terra-Logger/commit/7e728e8cbad7d2191b307eae329efc97c68e3b2f",
+      "hash": "7e728e8cbad7d2191b307eae329efc97c68e3b2f",
+      "shortHash": "7e728e8",
+      "date": "2026-12-02T09:32:13-07:00",
+      "subject": "feat(afmg): ✨ support 1.160 semantic names",
+      "type": "feat",
+      "scope": "afmg",
+      "details": "✨ support 1.160 semantic names",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/7e728e8cbad7d2191b307eae329efc97c68e3b2f"
     },
     {
-      hash: "8cab74fde33d6ff02edfe738e524365d84c71d29",
-      shortHash: "8cab74f",
-      date: "2026-12-01T21:57:42-07:00",
-      subject: "Update HomePage.tsx",
-      type: "other",
-      scope: null,
-      details: "Update HomePage.tsx",
-      breaking: false,
-      url: "https://github.com/phazingazrael/Terra-Logger/commit/8cab74fde33d6ff02edfe738e524365d84c71d29",
+      "hash": "8cab74fde33d6ff02edfe738e524365d84c71d29",
+      "shortHash": "8cab74f",
+      "date": "2026-12-01T21:57:42-07:00",
+      "subject": "Update HomePage.tsx",
+      "type": "other",
+      "scope": null,
+      "details": "Update HomePage.tsx",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/8cab74fde33d6ff02edfe738e524365d84c71d29"
     },
     {
-      hash: "6052de74f61eb2aa01ef34f66b749b4bb4704b74",
-      shortHash: "6052de7",
-      date: "2026-12-01T21:51:00-07:00",
-      subject: "update changelog information",
-      type: "other",
-      scope: null,
-      details: "update changelog information",
-      breaking: false,
-      url: "https://github.com/phazingazrael/Terra-Logger/commit/6052de74f61eb2aa01ef34f66b749b4bb4704b74",
-    },
+      "hash": "6052de74f61eb2aa01ef34f66b749b4bb4704b74",
+      "shortHash": "6052de7",
+      "date": "2026-12-01T21:51:00-07:00",
+      "subject": "update changelog information",
+      "type": "other",
+      "scope": null,
+      "details": "update changelog information",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/6052de74f61eb2aa01ef34f66b749b4bb4704b74"
+    }
   ],
-  highlightedChange: {
-    hash: "7e728e8cbad7d2191b307eae329efc97c68e3b2f",
-    shortHash: "7e728e8",
-    date: "2026-12-02T09:32:13-07:00",
-    subject: "feat(afmg): ✨ support 1.160 semantic names",
-    type: "feat",
-    scope: "afmg",
-    details: "✨ support 1.160 semantic names",
-    breaking: false,
-    url: "https://github.com/phazingazrael/Terra-Logger/commit/7e728e8cbad7d2191b307eae329efc97c68e3b2f",
+  "highlightedChange": {
+    "hash": "7e728e8cbad7d2191b307eae329efc97c68e3b2f",
+    "shortHash": "7e728e8",
+    "date": "2026-12-02T09:32:13-07:00",
+    "subject": "feat(afmg): ✨ support 1.160 semantic names",
+    "type": "feat",
+    "scope": "afmg",
+    "details": "✨ support 1.160 semantic names",
+    "breaking": false,
+    "url": "https://github.com/phazingazrael/Terra-Logger/commit/7e728e8cbad7d2191b307eae329efc97c68e3b2f"
   },
-  typeOptions: ["feat", "other"],
-  scopeOptions: ["afmg"],
-  commits: [
-    {
-      hash: "7e728e8cbad7d2191b307eae329efc97c68e3b2f",
-      shortHash: "7e728e8",
-      date: "2026-12-02T09:32:13-07:00",
-      subject: "feat(afmg): ✨ support 1.160 semantic names",
-      type: "feat",
-      scope: "afmg",
-      details: "✨ support 1.160 semantic names",
-      breaking: false,
-      url: "https://github.com/phazingazrael/Terra-Logger/commit/7e728e8cbad7d2191b307eae329efc97c68e3b2f",
-    },
-    {
-      hash: "8cab74fde33d6ff02edfe738e524365d84c71d29",
-      shortHash: "8cab74f",
-      date: "2026-12-01T21:57:42-07:00",
-      subject: "Update HomePage.tsx",
-      type: "other",
-      scope: null,
-      details: "Update HomePage.tsx",
-      breaking: false,
-      url: "https://github.com/phazingazrael/Terra-Logger/commit/8cab74fde33d6ff02edfe738e524365d84c71d29",
-    },
-    {
-      hash: "6052de74f61eb2aa01ef34f66b749b4bb4704b74",
-      shortHash: "6052de7",
-      date: "2026-12-01T21:51:00-07:00",
-      subject: "update changelog information",
-      type: "other",
-      scope: null,
-      details: "update changelog information",
-      breaking: false,
-      url: "https://github.com/phazingazrael/Terra-Logger/commit/6052de74f61eb2aa01ef34f66b749b4bb4704b74",
-    },
+  "typeOptions": [
+    "feat",
+    "other"
   ],
-  generatedAt: "2026-12-02T19:51:33.475Z",
+  "scopeOptions": [
+    "afmg"
+  ],
+  "commits": [
+    {
+      "hash": "7e728e8cbad7d2191b307eae329efc97c68e3b2f",
+      "shortHash": "7e728e8",
+      "date": "2026-12-02T09:32:13-07:00",
+      "subject": "feat(afmg): ✨ support 1.160 semantic names",
+      "type": "feat",
+      "scope": "afmg",
+      "details": "✨ support 1.160 semantic names",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/7e728e8cbad7d2191b307eae329efc97c68e3b2f"
+    },
+    {
+      "hash": "8cab74fde33d6ff02edfe738e524365d84c71d29",
+      "shortHash": "8cab74f",
+      "date": "2026-12-01T21:57:42-07:00",
+      "subject": "Update HomePage.tsx",
+      "type": "other",
+      "scope": null,
+      "details": "Update HomePage.tsx",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/8cab74fde33d6ff02edfe738e524365d84c71d29"
+    },
+    {
+      "hash": "6052de74f61eb2aa01ef34f66b749b4bb4704b74",
+      "shortHash": "6052de7",
+      "date": "2026-12-01T21:51:00-07:00",
+      "subject": "update changelog information",
+      "type": "other",
+      "scope": null,
+      "details": "update changelog information",
+      "breaking": false,
+      "url": "https://github.com/phazingazrael/Terra-Logger/commit/6052de74f61eb2aa01ef34f66b749b4bb4704b74"
+    }
+  ],
+  "generatedAt": "2026-12-04T03:52:55.242Z"
 };

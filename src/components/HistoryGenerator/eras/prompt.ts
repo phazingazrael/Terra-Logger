@@ -6,6 +6,7 @@ export type PreviousEraDialogRequest = {
   id: string;
   drafts: readonly PreviousEraDraft[];
   defaultDuration: number;
+  suggestedName?: Pick<PreviousEraInput, "name" | "shortName">;
   resolve: (input: PreviousEraInput) => void;
   reject: (error: Error) => void;
 };
@@ -25,6 +26,7 @@ export function subscribeToPreviousEraDialog(
 
 function requestPreviousEraInput(
   drafts: readonly PreviousEraDraft[],
+  suggestedName?: Pick<PreviousEraInput, "name" | "shortName">,
 ): Promise<PreviousEraInput> {
   return new Promise((resolve, reject) => {
     if (!listeners.size) {
@@ -38,6 +40,7 @@ function requestPreviousEraInput(
         `previous-era-${Date.now()}-${Math.random()}`,
       drafts,
       defaultDuration: 100,
+      suggestedName,
       resolve,
       reject,
     };
@@ -57,8 +60,9 @@ export function persistPreviousEra(
 export async function promptForPreviousEra(
   mapId: string,
   drafts: readonly PreviousEraDraft[],
+  suggestedName?: Pick<PreviousEraInput, "name" | "shortName">,
 ): Promise<TLHistoryEra> {
-  const input = await requestPreviousEraInput(drafts);
+  const input = await requestPreviousEraInput(drafts, suggestedName);
   const birthTimelineYear = drafts.reduce<number | undefined>(
     (latest, draft) =>
       latest === undefined

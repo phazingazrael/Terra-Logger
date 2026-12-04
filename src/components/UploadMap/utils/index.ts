@@ -25,3 +25,4 @@ export * from "./restoreSvgStyles";
 export * from "./svg";
 
 export * from "./parseMapSettings";
+export * from "./parseNameBases";

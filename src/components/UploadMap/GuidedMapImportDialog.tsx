@@ -41,12 +41,14 @@ export type GuidedMapImportSession = {
   mapName?: string;
   eraName?: string;
   eraYear?: number;
+  nameBaseCount?: number;
   progress?: GuidedImportProgress;
   summary?: MapImportSummary;
 };
 
 export type GuidedNPCImportOptions = {
   generateNPCs: boolean;
+  useImportedNameBases: boolean;
   limitNPCsToEraYear: boolean;
   minimumSupportingNPCsPerCategory: number;
   maximumSupportingNPCsPerCategory: number;
@@ -126,6 +128,35 @@ function NPCOptions({
             available.
           </Alert>
           <Box className="guided-npc-generation-option">
+            {session.nameBaseCount ? (
+              <FormControlLabel
+                className="guided-npc-generation-option-label"
+                control={
+                  <Switch
+                    checked={draft.useImportedNameBases}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        useImportedNameBases: event.target.checked,
+                      }))
+                    }
+                  />
+                }
+                label={
+                  <Box>
+                    <Typography variant="subtitle2">
+                      Use imported namebases
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Use this map&apos;s {session.nameBaseCount} imported
+                      namebase
+                      {session.nameBaseCount === 1 ? "" : "s"} for generated
+                      names when a matching culture is available.
+                    </Typography>
+                  </Box>
+                }
+              />
+            ) : null}
             <FormControlLabel
               className="guided-npc-generation-option-label"
               control={

@@ -69,6 +69,7 @@ export type { MapImportSummary } from "./utils";
 
 const DEFAULT_GUIDED_NPC_OPTIONS: GuidedNPCImportOptions = {
   generateNPCs: false,
+  useImportedNameBases: false,
   limitNPCsToEraYear: false,
   minimumSupportingNPCsPerCategory: 1,
   maximumSupportingNPCsPerCategory: 1,
@@ -366,6 +367,7 @@ function UploadMap({
     return {
       generateNPCs: false,
       downloadLogs,
+      useImportedNameBases: false,
       limitNPCsToEraYear: false,
       minimumSupportingNPCsPerCategory:
         DEFAULT_GUIDED_NPC_OPTIONS.minimumSupportingNPCsPerCategory,
@@ -398,7 +400,7 @@ function UploadMap({
   function requestNPCGenerationOptions(
     context: Pick<
       GuidedMapImportSession,
-      "mapName" | "eraName" | "eraYear" | "isDemo"
+      "mapName" | "eraName" | "eraYear" | "isDemo" | "nameBaseCount"
     >,
   ): Promise<GuidedNPCImportOptions> {
     return new Promise((resolve) => {
@@ -1060,6 +1062,7 @@ function UploadMap({
       eraYear: Number.isFinite(importedEraYear)
         ? Math.max(0, Math.floor(importedEraYear))
         : undefined,
+      nameBaseCount: nameBases.length,
       isDemo,
     });
     Object.assign(generation, selectedGeneration);
@@ -1099,6 +1102,7 @@ function UploadMap({
           maximumSupportingNPCsPerCategory:
             generation.maximumSupportingNPCsPerCategory,
           maximumAge,
+          useImportedNameBases: generation.useImportedNameBases,
           onIssue: (issue) => addUploadIssue(diagnostics, issue),
           onCount: (name, amount) => {
             diagnostics.counts[name] = (diagnostics.counts[name] ?? 0) + amount;
@@ -1160,6 +1164,7 @@ function UploadMap({
           maximumSupportingNPCsPerCategory:
             generation.maximumSupportingNPCsPerCategory,
           maximumAge,
+          useImportedNameBases: generation.useImportedNameBases,
           onCount: (name, amount) => {
             diagnostics.counts[name] = (diagnostics.counts[name] ?? 0) + amount;
           },
@@ -1204,6 +1209,7 @@ function UploadMap({
       const historyDiagnostics = await generateAndPersistNPCHistory(mapId, {
         npcIds: generatedIds,
         replaceGenerated: true,
+        useImportedNameBases: generation.useImportedNameBases,
         onEraCoverageRequired: (drafts) => {
           setGuidedImport((current) =>
             current

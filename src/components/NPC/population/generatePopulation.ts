@@ -8,9 +8,16 @@ import type {
   TLCity,
   TLCountry,
   TLCulture,
+  TLNameBaseDefinition,
   TLReligion,
   TLMilitaryEntity,
 } from "../../../definitions/TerraLogger";
+import {
+  getCityNameBase,
+  getCountryNameBase,
+  getCultureNameBase,
+  getReligionNameBase,
+} from "../../Util/nameBases";
 import { generateNPCDraft } from "../generator/engine/generate";
 import {
   assignNeutralCityGovernments,
@@ -52,6 +59,7 @@ export type NPCPopulationIssue = {
 };
 export type NPCPopulationOptions = {
   maximumAge?: number;
+  useImportedNameBases?: boolean;
   random?: () => number;
   onProgress?: (progress: NPCPopulationProgress) => void;
   supportingCategoryIds?: SupportingNPCCategoryId[];
@@ -105,6 +113,8 @@ type ContextualNPCOptions = {
   currentLocation?: NPCDisplayReference;
   religions?: readonly NPCDisplayReference[];
   constraints?: NPCGenerationConstraints;
+  nameBase?: TLNameBaseDefinition;
+  nameBases?: readonly TLNameBaseDefinition[];
   random?: () => number;
 };
 
@@ -122,18 +132,36 @@ function withMaximumAge(
   return { ...constraints, maximumAge };
 }
 
+function importedNameBaseOptions(
+  map: Pick<TLMapInfo, "nameBases">,
+  nameBase: TLNameBaseDefinition | undefined,
+  useImportedNameBases: boolean | undefined,
+): Pick<ContextualNPCOptions, "nameBase" | "nameBases"> {
+  if (!useImportedNameBases || !nameBase) return {};
+
+  return {
+    nameBase,
+    nameBases: map.nameBases.map((entry) => entry.definition),
+  };
+}
+
 async function createContextualNPC(
   options: ContextualNPCOptions,
 ): Promise<TLNPC> {
   const now = new Date().toISOString();
+  const constraints = options.nameBase
+    ? { ...options.constraints, nameBaseId: options.nameBase.id }
+    : options.constraints;
   const draft = await generateNPCDraft({
-    constraints: options.constraints,
+    constraints,
+    nameBase: options.nameBase,
+    nameBases: options.nameBases,
     random: options.random,
   });
   const npc = createPersistentNPCFromDraft(draft, {
     mapId: options.mapId,
     mode: "map-population",
-    constraints: options.constraints,
+    constraints,
     now,
   });
   npc.relationships = [
@@ -257,6 +285,29 @@ function pickRandomItem<T>(
   return items.length ? items[Math.floor(random() * items.length)] : undefined;
 }
 
+function supportingNPCCountRange(
+  options: NPCPopulationOptions,
+): [number, number] {
+  const minimum = Math.max(
+    0,
+    Math.floor(options.minimumSupportingNPCsPerCategory ?? 0),
+  );
+  const maximum = Math.max(
+    minimum,
+    Math.floor(options.maximumSupportingNPCsPerCategory ?? minimum),
+  );
+
+  return [minimum, maximum];
+}
+
+function pickSupportingNPCCount(
+  minimum: number,
+  maximum: number,
+  random = Math.random,
+): number {
+  return minimum + Math.floor(random() * (maximum - minimum + 1));
+}
+
 function cityBelongsToCountry(city: TLCity, country: TLCountry): boolean {
   return (
     String(city.country?.id ?? "") === String(country.id) ||
@@ -339,6 +390,7 @@ async function generateCountryPopulation(
   country: TLCountry,
   random?: () => number,
   maximumAge?: number,
+  useImportedNameBases?: boolean,
 ): Promise<TLNPC[]> {
   const governmentType = countryGovernmentType(country);
   if (!governmentType) return [];
@@ -349,6 +401,7 @@ async function generateCountryPopulation(
   });
   const result: TLNPC[] = [];
   const headquarters = countryHeadquartersCity(map, country);
+  const nameBase = getCountryNameBase(map, country);
   for (const assignment of assignments) {
     for (let index = 0; index < assignment.count; index += 1) {
       // NPC creation is sequential to preserve seeded random order.
@@ -369,6 +422,7 @@ async function generateCountryPopulation(
           ? { id: headquarters._id, name: headquarters.name }
           : undefined,
         religions: religionsForCountry(map, country),
+        ...importedNameBaseOptions(map, nameBase, useImportedNameBases),
         constraints: withMaximumAge(
           {
             governmentDefinitionId: assignment.governmentDefinitionId,
@@ -391,7 +445,9 @@ async function generateCityLeadership(
   city: TLCity,
   random?: () => number,
   maximumAge?: number,
+  useImportedNameBases?: boolean,
 ): Promise<TLNPC[]> {
+  const nameBase = getCityNameBase(map, city);
   if (city.country.id === 0) {
     assignNeutralCityGovernments([city], random);
     const definition = getGovernmentDefinition(city.government?.formName);
@@ -420,6 +476,7 @@ async function generateCityLeadership(
           primary: assignment.primary,
           currentLocation: { id: city._id, name: city.name },
           religions: religionsForCity(map, city),
+          ...importedNameBaseOptions(map, nameBase, useImportedNameBases),
           constraints: withMaximumAge(
             {
               governmentDefinitionId: assignment.governmentDefinitionId,
@@ -473,6 +530,7 @@ async function generateCityLeadership(
       primary: role.primary ?? true,
       currentLocation: { id: city._id, name: city.name },
       religions: religionsForCity(map, city),
+      ...importedNameBaseOptions(map, nameBase, useImportedNameBases),
       constraints: withMaximumAge(
         {
           governmentDefinitionId: definition?.id,
@@ -488,6 +546,7 @@ async function generateCityLeadership(
 }
 
 async function generateSimpleContextPopulation(
+  map: TLMapInfo,
   mapId: string,
   entityType: Extract<NPCEntityType, "city" | "religion" | "culture">,
   entity: TLCity | TLReligion | TLCulture,
@@ -497,7 +556,14 @@ async function generateSimpleContextPopulation(
   random?: () => number,
   constraints?: NPCGenerationConstraints,
   religions?: readonly NPCDisplayReference[],
+  useImportedNameBases?: boolean,
 ): Promise<TLNPC[]> {
+  const nameBase =
+    entityType === "culture"
+      ? getCultureNameBase(map, entity as TLCulture)
+      : entityType === "religion"
+        ? getReligionNameBase(map, entity as TLReligion)
+        : getCityNameBase(map, entity as TLCity);
   const result: TLNPC[] = [];
   for (let index = 0; index < count; index += 1) {
     // npc creation is sequential to preserve seeded random order and primary assignment.
@@ -514,6 +580,7 @@ async function generateSimpleContextPopulation(
           ? { id: entity._id, name: entity.name }
           : undefined,
       religions,
+      ...importedNameBaseOptions(map, nameBase, useImportedNameBases),
       random,
       constraints,
     });
@@ -531,9 +598,11 @@ async function generateReligiousAttendants(
   roleTitle: string,
   random?: () => number,
   constraints?: NPCGenerationConstraints,
+  useImportedNameBases?: boolean,
 ): Promise<TLNPC[]> {
   const result: TLNPC[] = [];
   const religions = religionsForCity(map, city);
+  const nameBase = getCityNameBase(map, city);
   for (let index = 0; index < count; index += 1) {
     // npc creation is sequential to preserve seeded random order and primary assignment.
     // react-doctor-disable-next-line react-doctor/async-await-in-loop
@@ -547,6 +616,7 @@ async function generateReligiousAttendants(
         primary: index === 0,
         currentLocation: { id: city._id, name: city.name },
         religions,
+        ...importedNameBaseOptions(map, nameBase, useImportedNameBases),
         random,
         constraints,
       }),
@@ -617,6 +687,7 @@ export async function generateNPCPopulation(
             country,
             options.random,
             options.maximumAge,
+            options.useImportedNameBases,
           );
           npcs.push(...created);
           addCount("Country leadership NPCs", created.length);
@@ -663,6 +734,7 @@ export async function generateNPCPopulation(
           city,
           options.random,
           options.maximumAge,
+          options.useImportedNameBases,
         );
         npcs.push(...created);
         addCount("City leadership NPCs", created.length);
@@ -761,6 +833,11 @@ export async function generateNPCPopulation(
                 ? { id: headquarters._id, name: headquarters.name }
                 : undefined,
               religions: [{ id: religion._id, name: religion.name }],
+              ...importedNameBaseOptions(
+                map,
+                getReligionNameBase(map, religion),
+                options.useImportedNameBases,
+              ),
               random: options.random,
               constraints: withMaximumAge(
                 { professionName: "Acolyte" },
@@ -818,6 +895,7 @@ export async function generateNPCPopulation(
         // Context generation is sequential for deterministic progress and seeded random output.
         // react-doctor-disable-next-line react-doctor/async-await-in-loop
         const created = await generateSimpleContextPopulation(
+          map,
           mapId,
           "culture",
           culture,
@@ -826,6 +904,8 @@ export async function generateNPCPopulation(
           "Cultural Elder",
           options.random,
           withMaximumAge(undefined, options.maximumAge),
+          undefined,
+          options.useImportedNameBases,
         );
         npcs.push(...created);
         addCount("Culture elder NPCs", created.length);
@@ -858,10 +938,8 @@ export async function generateNPCPopulation(
         profession.name.toLocaleLowerCase(),
       ),
     );
-    const count = Math.max(
-      0,
-      Math.floor(options.supportingNPCsPerCategory ?? 0),
-    );
+    const [minimumSupportingCount, maximumSupportingCount] =
+      supportingNPCCountRange(options);
     const totalSupportingSteps = map.cities.length * categories.length;
     let supportingCompleted = 0;
     for (const city of map.cities)
@@ -873,6 +951,11 @@ export async function generateNPCPopulation(
           `Generating ${category.label} for ${city.name}...`,
         );
         try {
+          const count = pickSupportingNPCCount(
+            minimumSupportingCount,
+            maximumSupportingCount,
+            options.random,
+          );
           const professionName = pickRandomItem(
             category.professionNames.filter((name) =>
               availableProfessionNames.has(name.toLocaleLowerCase()),
@@ -896,8 +979,10 @@ export async function generateNPCPopulation(
                     professionName ? { professionName } : undefined,
                     options.maximumAge,
                   ),
+                  options.useImportedNameBases,
                 )
               : await generateSimpleContextPopulation(
+                  map,
                   mapId,
                   "city",
                   city,
@@ -910,6 +995,7 @@ export async function generateNPCPopulation(
                     options.maximumAge,
                   ),
                   religions,
+                  options.useImportedNameBases,
                 );
           npcs.push(...created);
           addCount(`${category.label} NPCs`, created.length);
@@ -968,8 +1054,12 @@ export async function generateMilitaryLeadership(
   population: readonly TLNPC[],
   options: NPCPopulationOptions = {},
 ): Promise<TLNPC[]> {
-  const count = Math.max(0, Math.floor(options.supportingNPCsPerCategory ?? 0));
-  if (!options.supportingCategoryIds?.includes("military") || count === 0)
+  const [minimumSupportingCount, maximumSupportingCount] =
+    supportingNPCCountRange(options);
+  if (
+    !options.supportingCategoryIds?.includes("military") ||
+    maximumSupportingCount === 0
+  )
     return [...population];
   const mapId = `${map.info.name}-${map.info.ID}`;
   const result = structuredClone([...population]);
@@ -1006,6 +1096,11 @@ export async function generateMilitaryLeadership(
     religions?: readonly NPCDisplayReference[],
   ) => {
     const leaders: TLNPC[] = [];
+    const count = pickSupportingNPCCount(
+      minimumSupportingCount,
+      maximumSupportingCount,
+      options.random,
+    );
     for (let slot = 0; slot < count; slot += 1) {
       // Assignment identities survive renamed entities and repeated imports.
       const existing = result.find((npc) => {
@@ -1063,6 +1158,18 @@ export async function generateMilitaryLeadership(
           primary: slot === 0,
           currentLocation: city ? { id: city._id, name: city.name } : undefined,
           religions,
+          ...importedNameBaseOptions(
+            map,
+            city
+              ? getCityNameBase(map, city)
+              : getCountryNameBase(
+                  map,
+                  map.countries.find(
+                    (country) => country._id === command.entityId,
+                  ),
+                ),
+            options.useImportedNameBases,
+          ),
           constraints: withMaximumAge(
             { professionId: profession?.id },
             options.maximumAge,

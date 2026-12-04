@@ -41,7 +41,12 @@ export async function generateNPCDraft(
     options.constraints,
     random,
   );
-  const name = generateNPCName(selection, random);
+  const name = generateNPCName(
+    selection,
+    random,
+    options.nameBase,
+    options.nameBases,
+  );
   const appearance = generateNPCAppearance(
     selection.ancestry.id,
     selection.ancestry.name,

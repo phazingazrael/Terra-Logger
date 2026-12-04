@@ -2,6 +2,8 @@ import {
   getActiveNamePoolDefinition,
   type NamePoolDefinition,
 } from "../namePools";
+import { generateNameBaseValue } from "../../../Util/nameBases";
+import type { TLNameBaseDefinition } from "../../../../definitions/TerraLogger";
 import { pickRandom, type RandomSource } from "./random";
 import type { NPCGenerationSelection } from "../../types";
 
@@ -57,6 +59,8 @@ function givenNames(
 export function generateNPCName(
   selection: NPCGenerationSelection,
   random: RandomSource,
+  nameBase?: TLNameBaseDefinition,
+  nameBases: readonly TLNameBaseDefinition[] = [],
 ): GeneratedNPCName {
   const pools = availablePools(selection);
   const availableGivenNames = givenNames(
@@ -70,8 +74,34 @@ export function generateNPCName(
     ...families,
     ...nicknames,
   ]);
-  const given = pickRandom(availableGivenNames, random) ?? "Unnamed";
+  const allNameBases = nameBases.length
+    ? nameBases
+    : nameBase
+      ? [nameBase]
+      : [];
+  const nameStyle = selection.gender.namePoolStrategy;
+  const given =
+    (nameBase
+      ? generateNameBaseValue(
+          nameBase,
+          allNameBases,
+          "person",
+          nameStyle,
+          random,
+        )
+      : undefined) ??
+    pickRandom(availableGivenNames, random) ??
+    "Unnamed";
   const family =
+    (nameBase
+      ? generateNameBaseValue(
+          nameBase,
+          allNameBases,
+          "place",
+          nameStyle,
+          random,
+        )
+      : undefined) ??
     pickRandom(families, random) ??
     pickRandom(
       fallbackNames.filter((name) => name !== given),

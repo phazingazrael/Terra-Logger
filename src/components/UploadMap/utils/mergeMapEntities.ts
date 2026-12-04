@@ -164,18 +164,20 @@ export function mergeMapEntities(
     note.importedNote = incoming.importedNote;
   }
 
-  // Cultures refer to imported name bases by position; name matching cannot repair a reorder.
   if (map.nameBases.length > 0) {
-    for (let index = 0; index < previous.nameBases.length; index += 1) {
-      if (map.nameBases[index]?.name !== previous.nameBases[index].name) {
-        throw new Error(
-          "Name-base names or ordering changed. Review them before updating this map.",
-        );
-      }
-    }
-    map.nameBases = map.nameBases.map(
-      (base, index) => previous.nameBases[index] ?? base,
+    const previousNameBases = new Map(
+      previous.nameBases.map((base) => [base.sourceId ?? base.name, base]),
     );
+    map.nameBases = map.nameBases.map((base) => {
+      const previousBase = previousNameBases.get(base.sourceId);
+      return previousBase
+        ? {
+            ...base,
+            _id: previousBase._id,
+            credit: previousBase.credit,
+          }
+        : base;
+    });
   }
 
   const cities = new Map(map.cities.map((city) => [city.id, city]));

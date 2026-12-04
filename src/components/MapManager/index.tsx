@@ -1,4 +1,11 @@
-import { Button, Dialog, DialogContent, Grid, Stack } from "@mui/material";
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogContent,
+  Grid,
+  Stack,
+} from "@mui/material";
 import { lazy, useState } from "react";
 import { useDB } from "../../db/DataContext";
 import { deleteEntireMapData } from "../../db/interactions";
@@ -18,6 +25,8 @@ const MapManager: React.FC = () => {
     kind: "create",
   });
   const [isUploadDialogOpen, setUploadDialogOpen] = useState(false);
+  const [isDeletingMaps, setDeletingMaps] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   function openUploadDialog(): void {
     setUploadDialogOpen(true);
@@ -59,27 +68,54 @@ const MapManager: React.FC = () => {
     event: React.MouseEvent<HTMLButtonElement>,
   ) => {
     event.preventDefault();
+    if (!selectedMaps.length || isDeletingMaps) return;
 
-    await Promise.all(selectedMaps.map((mapId) => deleteEntireMapData(mapId)));
+    const mapIds = selectedMaps;
+    setDeletingMaps(true);
+    setDeleteError(null);
 
-    await reloadMapsList();
+    try {
+      await Promise.all(mapIds.map((mapId) => deleteEntireMapData(mapId)));
 
-    if (selectedMaps.includes(activeMapId ?? "")) {
-      await setActive(null);
+      await reloadMapsList();
+
+      if (mapIds.includes(activeMapId ?? "")) {
+        await setActive(null);
+      }
+
+      const renderedMap = document.getElementById("map");
+
+      if (renderedMap) {
+        renderedMap.remove();
+      }
+
+      setSelectedMaps([]);
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error
+          ? error.message
+          : "The imported map could not be deleted.",
+      );
+      await reloadMapsList();
+    } finally {
+      setDeletingMaps(false);
     }
-
-    const renderedMap = document.getElementById("map");
-
-    if (renderedMap) {
-      renderedMap.remove();
-    }
-
-    setSelectedMaps([]);
   };
 
   return (
     <div>
       <h4>Saved maps</h4>
+      {isDeletingMaps ? (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Deleting imported {selectedMaps.length === 1 ? "map" : "maps"} and
+          associated Atlas data…
+        </Alert>
+      ) : null}
+      {deleteError ? (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {deleteError}
+        </Alert>
+      ) : null}
       <Grid container spacing={2}>
         {mapsList.map((map) => (
           <Grid size={3} key={map.id} id={map.id}>
@@ -99,22 +135,28 @@ const MapManager: React.FC = () => {
               variant="contained"
               color="error"
               onClick={deleteSelectedMaps}
-              disabled={selectedMaps.length === 0}
+              disabled={isDeletingMaps}
             >
-              Delete Selected Maps
+              {isDeletingMaps
+                ? `Deleting Imported ${selectedMaps.length === 1 ? "Map" : "Maps"}…`
+                : "Delete Selected Maps"}
             </Button>
 
             <Button
               variant="contained"
               color="warning"
               onClick={openUpdateUpload}
-              disabled={selectedMaps.length !== 1}
+              disabled={isDeletingMaps || selectedMaps.length !== 1}
             >
               Update Selected Map
             </Button>
           </>
         ) : null}
-        <Button variant="contained" onClick={openCreateUpload}>
+        <Button
+          variant="contained"
+          onClick={openCreateUpload}
+          disabled={isDeletingMaps}
+        >
           Upload New Map
         </Button>
       </Stack>

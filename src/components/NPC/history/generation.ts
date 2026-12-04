@@ -12,6 +12,7 @@ import type {
   TLCity,
   TLCountry,
   TLCulture,
+  TLNameBase,
   TLNote,
   TLReligion,
 } from "../../../definitions/TerraLogger";
@@ -22,6 +23,7 @@ import {
   type PreviousEraDraft,
 } from "../../HistoryGenerator/eras/model";
 import { promptForPreviousEra } from "../../HistoryGenerator/eras/prompt";
+import { generateEraName } from "../../Util/nameBases";
 import {
   matchNotesToNPCs,
   type NPCHistoryMapContext,
@@ -36,10 +38,19 @@ export type PersistedNPCHistoryGenerationOptions = {
   random?: () => number;
   yieldEvery?: number;
   onProgress?: (completed: number, total: number, message: string) => void;
+  onEraCoverageRequired?: (drafts: PreviousEraDraft[]) => void;
+  useImportedNameBases?: boolean;
 };
 
 async function listMapRows<T>(
-  store: "cities" | "countries" | "cultures" | "notes" | "religions" | "npcs",
+  store:
+    | "cities"
+    | "countries"
+    | "cultures"
+    | "nameBases"
+    | "notes"
+    | "religions"
+    | "npcs",
   mapId: string,
 ): Promise<T[]> {
   return queryDataFromStore<T>(store, "mapIdIndex", IDBKeyRange.only(mapId));
@@ -61,6 +72,7 @@ export async function buildNPCHistoryMapContext(
     cities,
     countries,
     cultures,
+    nameBases,
     religions,
     notes,
     loadedNPCs,
@@ -70,6 +82,7 @@ export async function buildNPCHistoryMapContext(
     listMapRows<TLCity>("cities", mapId),
     listMapRows<TLCountry>("countries", mapId),
     listMapRows<TLCulture>("cultures", mapId),
+    listMapRows<TLNameBase>("nameBases", mapId),
     listMapRows<TLReligion>("religions", mapId),
     listMapRows<TLNote>("notes", mapId),
     npcs ? Promise.resolve([...npcs]) : listMapRows<TLNPC>("npcs", mapId),
@@ -83,6 +96,7 @@ export async function buildNPCHistoryMapContext(
     cities,
     countries,
     cultures,
+    nameBases,
     religions,
     notes,
     notesByNPCId: matchNotesToNPCs(loadedNPCs, notes),
@@ -97,7 +111,7 @@ async function resolvePreviousErasForNPCs(
   npcs: readonly TLNPC[],
   options: Pick<
     PersistedNPCHistoryGenerationOptions,
-    "onEraCoverageRequired"
+    "onEraCoverageRequired" | "useImportedNameBases"
   > = {},
 ): Promise<NPCHistoryMapContext> {
   let context = await buildNPCHistoryMapContext(mapId);
@@ -115,7 +129,12 @@ async function resolvePreviousErasForNPCs(
     await promptForPreviousEra(
       mapId,
       drafts,
-    await promptForPreviousEra(mapId, drafts);
+      context.map && options.useImportedNameBases
+        ? generateEraName({
+            cultures: context.cultures,
+            nameBases: context.nameBases,
+          })
+        : undefined,
     );
     context = await buildNPCHistoryMapContext(mapId);
     drafts = collectPreviousEraDrafts(

@@ -5,6 +5,7 @@ import type {
   TLCity,
   TLCountry,
   TLCulture,
+  TLNameBase,
   TLNote,
   TLReligion,
 } from "../../../../definitions/TerraLogger";
@@ -14,6 +15,7 @@ export type NPCHistoryMapContext = {
   cities: readonly TLCity[];
   countries: readonly TLCountry[];
   cultures: readonly TLCulture[];
+  nameBases: readonly TLNameBase[];
   religions: readonly TLReligion[];
   notes: readonly TLNote[];
   notesByNPCId: ReadonlyMap<string, readonly TLNote[]>;

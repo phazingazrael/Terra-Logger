@@ -2,7 +2,10 @@ import type {
   GeneratorCatalogSource,
   GeneratorRecord,
 } from "../../db/generators";
-import type { NPCCatalogRecordSnapshot } from "../../definitions/TerraLogger";
+import type {
+  NPCCatalogRecordSnapshot,
+  TLNameBaseDefinition,
+} from "../../definitions/TerraLogger";
 
 /** Shared contracts for NPC generation, catalogs, persistence, and diagnostics. */
 
@@ -239,10 +242,13 @@ export type NPCGenerationConstraints = {
   governmentDefinitionId?: string;
   governmentType?: string;
   governmentRoleId?: string;
+  nameBaseId?: string;
 };
 
 export type NPCGenerationOptions = {
   constraints?: NPCGenerationConstraints;
+  nameBase?: TLNameBaseDefinition;
+  nameBases?: readonly TLNameBaseDefinition[];
   random?: () => number;
 };
 

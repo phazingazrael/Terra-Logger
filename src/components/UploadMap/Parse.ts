@@ -15,6 +15,7 @@ import {
   setAllMarkerTextsToPercent,
   ensureDefsHasBatch,
   inlinePatternImages,
+  resolveImportedNameBases,
 } from "./utils";
 
 export const parseLoadedData = async (data: string[]) => {
@@ -23,11 +24,11 @@ export const parseLoadedData = async (data: string[]) => {
   let params: string[];
   const settings = parseMapSettings(data[1]);
   let Notes: Note[] = [];
-  let Cultures: Culture[];
+  let Cultures: Culture[] = [];
   let Countries: Country[];
   let Cities: City[];
   let Religions: Religion[];
-  let nameBases: NameBase[];
+  let nameBases: AFMGNameBase[];
 
   // biome-ignore lint/style/useConst: Pack will possibly be modified in future updates.
   let Pack: Pack = {
@@ -197,7 +198,8 @@ export const parseLoadedData = async (data: string[]) => {
     Pack.provinces = JSON.parse(data[30]);
   }
 
-  // nameBases ("namesData")
+  // Legacy nameBases ("namesData"). AFMG 1.160 stores modern custom bases
+  // in map settings and cultures refer to stable string IDs instead.
   nameBases = [];
   if (data[31]) {
     const names = data[31].split("/");
@@ -205,15 +207,17 @@ export const parseLoadedData = async (data: string[]) => {
       const e = d.split("|");
       if (e.length < 7 || !e[0] || !e[5]) return;
       nameBases[i] = {
-        b: e[5],
-        d: e[3],
-        i: e[6] as unknown as number,
-        m: e[4] as unknown as number,
-        max: e[2] as unknown as number,
+        id: e[6] || String(i),
+        legacy: { d: e[3] ?? "", m: e[4] ?? "0" },
+        length: [Number(e[1]), Number(e[2])],
         name: e[0],
-        min: e[1] as unknown as number,
+        places: { names: e[5].split(",").filter(Boolean) },
       };
     });
+  }
+
+  if (Cultures.some((culture) => typeof culture.base === "string")) {
+    nameBases = await resolveImportedNameBases(settings, Cultures);
   }
 
   // rivers

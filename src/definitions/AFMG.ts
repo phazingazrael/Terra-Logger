@@ -251,7 +251,7 @@ type Country = {
 type Culture = {
   tags?: string[];
   area: number; // culture area in pixels
-  base: number; // nameBase id, name base is used for names generation
+  base: number | string; // legacy array index or modern stable namebase id
   cells: number; // number of cells assigned to culture
   center: number; // cell id of culture center (initial cell)
   code: string; // culture name abbreviation. Used to render cultures tree
@@ -389,17 +389,29 @@ declare type Markers = {
   y: number; // marker y coordinate
 };
 
-// https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Data-model/d6437512a723ab571e6637cfb0fac99ccf9847e5#name-bases
-type NameBase = {
-  b: string; // long string containing comma-separated list of names
-  d: string; // letters that are allowed to be duplicated in generated names
-  i: number; // base id, always equal to the array index
-  m: number; // if multi-word name is generated, how many of this cases should be transformed into a single word. 0 means multi-word names are not allowed, 1 - all generated multi-word names will stay as they are
-  max: number; // recommended maximal length of generated names. If max length is reached, generator will stop adding new syllables
-  min: number; // recommended minimal length of generated names. Generator will adding new syllables until min length is reached
-  name: string; // names base proper name
-  _id?: string;
-  names?: string[];
+type AFMGNameCorpus = {
+  names: string[];
+  mode?: "chain" | "pick";
+  length?: [number, number];
+};
+
+type AFMGNameBase = {
+  id: string;
+  legacy?: { d: string; m: string };
+  name: string;
+  description?: string;
+  extends?: string;
+  length: [number, number];
+  places: AFMGNameCorpus;
+  waters?: AFMGNameCorpus;
+  people?: { male?: AFMGNameCorpus; female?: AFMGNameCorpus };
+  rules?: Array<Record<string, unknown>>;
+  joining?: string[];
+  grammar?: Record<string, unknown>;
+  lexicon?: Record<string, unknown>;
+  patterns?: Record<string, unknown>;
+  settled?: number;
+  caps?: boolean;
 };
 
 // https://github.com/Azgaar/Fantasy-Map-Generator/blob/ee4c4aebdfc84945084b211a70b83341ca1d5b90/src/model/society/names/toponyms-generator.ts
@@ -627,7 +639,7 @@ declare interface MapInfo {
     height: number;
     ID: string;
   };
-  nameBases: NameBase[];
+  nameBases: AFMGNameBase[];
   notes: Note[];
   npcs: {
     name: string;

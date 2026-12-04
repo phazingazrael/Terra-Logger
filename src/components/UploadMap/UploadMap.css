@@ -178,6 +178,7 @@ div#root.dark .file-input select {
 .guided-npc-generation-option-label {
   align-items: flex-start;
   margin: 0;
+  max-width: 50%;
 }
 
 .guided-npc-generation-toggle .MuiSwitch-root,

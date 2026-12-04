@@ -239,7 +239,6 @@ export function PreviousEraDialog() {
   };
 
   const singular = request?.drafts.length === 1;
-
   return (
     <Dialog
       open={Boolean(request)}
@@ -297,7 +296,7 @@ export function PreviousEraDialog() {
             <TextField
               inputRef={nameRef}
               label="Era name"
-              defaultValue=""
+              defaultValue={request.suggestedName?.name ?? ""}
               error={Boolean(errors.name)}
               helperText={errors.name}
               autoFocus
@@ -307,7 +306,7 @@ export function PreviousEraDialog() {
             <TextField
               inputRef={shortNameRef}
               label="Short name / abbreviation"
-              defaultValue=""
+              defaultValue={request.suggestedName?.shortName ?? ""}
               error={Boolean(errors.shortName)}
               helperText={
                 errors.shortName ??

@@ -88,7 +88,7 @@ export type TLCulture = {
   aliases?: string[];
   architecture?: string;
   arts?: string;
-  base: number;
+  base: number | string;
   code: string;
   color: string;
   content?: AtlasContent;
@@ -315,12 +315,38 @@ export type TLNameBase = {
   _id: string;
   credit: string;
   d: string;
+  definition: TLNameBaseDefinition;
   m: string;
   mapId?: string;
   max: string;
   min: string;
   name: string;
   names: string[];
+  sourceId: string;
+};
+
+export type TLNameBaseCorpus = {
+  names: string[];
+  mode?: "chain" | "pick";
+  length?: [number, number];
+};
+
+export type TLNameBaseDefinition = {
+  id: string;
+  name: string;
+  description?: string;
+  extends?: string;
+  length: [number, number];
+  places: TLNameBaseCorpus;
+  waters?: TLNameBaseCorpus;
+  people?: { male?: TLNameBaseCorpus; female?: TLNameBaseCorpus };
+  rules?: Array<Record<string, unknown>>;
+  joining?: string[];
+  grammar?: Record<string, unknown>;
+  lexicon?: Record<string, unknown>;
+  patterns?: Record<string, unknown>;
+  settled?: number;
+  caps?: boolean;
 };
 
 export type TLNameMeaning = {
