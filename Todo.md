@@ -42,14 +42,14 @@
   - [ ] Expand reusable block types.
   - [ ] Expand reusable section presets.
   - [ ] Add setting to allow removing / adding 'default Atlas Blocks' for each 'entity type'
-- [ ] Improve the import and NPC-generation flow.
-  - [ ] Add a fullscreen guided import that offers NPC options after base map data is available, followed by era coverage and eventually history.
-  - [ ] Add an optional oldest-NPC age cap based on the imported era year, forced for demo-map NPC generation.
-- [ ] Improve NPC and Era naming using imported namebases.
-  - [ ] Recheck and repair map-owned namebase import and preservation before using it for generation.
-  - [ ] Design culture-localized NPC surname generation and Era naming options.
-  - [ ] Rework/Update 'Generation Catalogs' and the user's ability to edit and modify them.
-    - [ ] Including npc registries for relationships etc.
+- [x] Improve the import and NPC-generation flow.
+  - [x] Add a fullscreen guided import that offers NPC options after base map data is available, followed by era coverage and eventually history.
+  - [x] Add an optional oldest-NPC age cap based on the imported era year, forced for demo-map NPC generation.
+- [x] Improve NPC and Era naming using imported namebases.
+  - [x] Recheck and repair map-owned namebase import and preservation before using it for generation.
+  - [x] Design culture-localized NPC surname generation and Era naming options.
+- [ ] Rework/Update 'Generation Catalogs' and the user's ability to edit and modify them.
+  - [ ] Including npc registries for relationships etc.
 - [ ] Replace Watabou city map render/generation using Barralus's Settlemaker.
 - [ ] Rewrite background map rendering using a Terra-Logger-owned canvas scene.
   - [ ] Preserve the existing SVG viewer until the rewrite.
