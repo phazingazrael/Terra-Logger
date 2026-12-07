@@ -1,17 +1,14 @@
 import { useEffect, useState, type JSX } from "react";
 import { RouterProvider, createBrowserRouter } from "react-router-dom";
-import { useActiveMap } from "./db/DataContext";
 import { useDeviceType } from "./hooks/useDeviceType";
 import { getAppSettings } from "./db/appSettings";
 
 import MobileLayout from "./layouts/MobileLayout";
 
-import type { MapInf } from "./definitions/TerraLogger";
 import type { AppInfo } from "./definitions/AppInfo";
 
 import "./App.css";
 import BookLoader from "./components/Util/bookLoader";
-import { handleSvgReplace } from "./components/Util/handleSvgReplace";
 
 const router = createBrowserRouter([
   {
@@ -209,7 +206,6 @@ const router = createBrowserRouter([
 ]);
 
 const App = (): JSX.Element => {
-  const activeMap = useActiveMap<MapInf>();
 
   // load appSettings from IndexedDB so we can check forceMobile
   const [appSettings, setAppSettings] = useState<AppInfo | null>(null);
@@ -236,65 +232,6 @@ const App = (): JSX.Element => {
   // detect device once per render
   const device = useDeviceType();
   const isHandheld = device === "phone" || device === "tablet";
-
-  const activeMapSvg = activeMap?.SVG;
-  const activeMapHeight = activeMap?.info.height;
-  const activeMapWidth = activeMap?.info.width;
-
-  // resize map
-  useEffect(() => {
-    if (
-      !activeMapSvg ||
-      activeMapHeight === undefined ||
-      activeMapWidth === undefined
-    ) {
-      return;
-    }
-
-    handleSvgReplace({
-      svg: activeMapSvg,
-      height: activeMapHeight,
-      width: activeMapWidth,
-    });
-
-    function handleResize() {
-      const { innerHeight, innerWidth } = window;
-
-      const mapElement = document.getElementById("map");
-      const viewBox = document.getElementById("viewbox");
-
-      if (!mapElement || !viewBox) {
-        return;
-      }
-
-      mapElement.setAttribute("height", String(innerHeight));
-      mapElement.setAttribute("width", String(innerWidth));
-
-      viewBox.setAttribute("height", String(innerHeight));
-      viewBox.setAttribute("width", String(innerWidth));
-
-      const safeWidth = activeMapWidth || 1;
-      const safeHeight = activeMapHeight || 1;
-
-      const scaleX = innerWidth / safeWidth;
-      const scaleY = innerHeight / safeHeight;
-
-      const formatScale = (value: number) =>
-        Number.isFinite(value) ? Number(value.toFixed(6)) : 1;
-
-      viewBox.setAttribute(
-        "transform",
-        `scale(${formatScale(scaleX)} ${formatScale(scaleY)})`,
-      );
-    }
-
-    window.addEventListener("resize", handleResize);
-    handleResize();
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [activeMapSvg, activeMapHeight, activeMapWidth]);
 
   // avoid layout flash while classifying device or loading settings
   if (device === "unknown" || !settingsLoaded) return <BookLoader />;

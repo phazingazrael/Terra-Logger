@@ -93,13 +93,19 @@ export async function restoreSvgLayers(
     for (const [id, elementId] of Object.entries(layerElements)) {
       const candidates =
         id === "burgIcons" ? ["burgIcons", elementId] : [elementId];
-      const group = candidates
-        .map((candidate) => svg.getElementById(candidate))
-        .find(
-          (candidate) =>
-            candidate &&
-            (candidate.parentNode === svg || candidate.parentNode === viewbox),
-        );
+      // Modern AFMG identifies layer groups by data-layer; older saves use
+      // legacy element IDs. Only top-level groups participate in ordering.
+      // https://github.com/Azgaar/Fantasy-Map-Generator/blob/2f7c7742e2bb2058bb58a3535bc195c5acc32412/src/renderers/layers.ts
+      const group = [
+        ...Array.from(svg.querySelectorAll("[data-layer]")).filter(
+          (candidate) => candidate.getAttribute("data-layer") === id,
+        ),
+        ...candidates.map((candidate) => svg.getElementById(candidate)),
+      ].find(
+        (candidate) =>
+          candidate &&
+          (candidate.parentNode === svg || candidate.parentNode === viewbox),
+      );
       if (
         !group ||
         (group.parentNode !== svg && group.parentNode !== viewbox)
@@ -154,7 +160,10 @@ export async function restoreSvgLayers(
   const reliefSection = source.sections[49];
   if (reliefSection?.trim()) {
     const icons: AFMGReliefIcon[] = JSON.parse(reliefSection);
-    const terrain = svg.getElementById("terrain");
+    const terrain =
+      Array.from(svg.querySelectorAll("[data-layer]")).find(
+        (element) => element.getAttribute("data-layer") === "relief",
+      ) ?? svg.getElementById("terrain");
     if (!terrain) {
       if (icons.length)
         issues.push(

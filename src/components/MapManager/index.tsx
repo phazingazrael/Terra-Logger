@@ -83,12 +83,6 @@ const MapManager: React.FC = () => {
         await setActive(null);
       }
 
-      const renderedMap = document.getElementById("map");
-
-      if (renderedMap) {
-        renderedMap.remove();
-      }
-
       setSelectedMaps([]);
     } catch (error) {
       setDeleteError(

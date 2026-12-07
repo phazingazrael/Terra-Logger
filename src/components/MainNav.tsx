@@ -21,7 +21,6 @@ import { SealQuestionIcon } from "@phosphor-icons/react/dist/ssr/SealQuestion";
 import { NotebookIcon } from "@phosphor-icons/react/dist/ssr/Notebook";
 import { DiamondsFourIcon } from "@phosphor-icons/react/dist/ssr/DiamondsFour";
 import { GlobeHemisphereWestIcon } from "@phosphor-icons/react/dist/ssr/GlobeHemisphereWest";
-import { handleSvgReplace } from "./Util/handleSvgReplace";
 import type { MapInf } from "../definitions/TerraLogger";
 
 function handleNavClick() {
@@ -214,11 +213,6 @@ const MainNav = ({ mapsList }: { mapsList: MapInf[] }): JSX.Element => {
       return;
     }
     void setActive(map.mapId);
-    handleSvgReplace({
-      svg: map.SVG,
-      height: map.info.height,
-      width: map.info.width,
-    });
   }
 
   return (

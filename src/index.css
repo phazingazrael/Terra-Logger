@@ -60,6 +60,10 @@ header h4 {
   font-family: "KaushanScript", sans-serif;
 }
 
+body:has(.MapSceneHost > svg#map) {
+  background-image: none;
+}
+
 div#root {
   width: 100dvw;
   height: 100dvh;

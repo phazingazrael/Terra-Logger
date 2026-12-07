@@ -759,7 +759,6 @@ function UploadMap({
       religions = [],
       settings,
       SVG,
-      svgMod,
     } = mapData;
 
     const mapId = `${mapData.info.name}-${mapData.info.ID}`;
@@ -792,17 +791,8 @@ function UploadMap({
       info: { ...info, ver: VersionString },
       settings: settings,
       SVG: SVG,
-      svgMod: svgMod,
+      svgMod: SVG,
     };
-
-    const mapItem = document.getElementById("map");
-
-    if (mapItem) {
-      const parser = new DOMParser();
-      const svgDoc = parser.parseFromString(mapItem.outerHTML, "image/svg+xml");
-      const svgElement = svgDoc.documentElement;
-      MapInf.svgMod = new XMLSerializer().serializeToString(svgElement);
-    }
 
     diagnostics.counts["Name Bases"] = nameBases.length;
     diagnostics.counts.Biomes = biomes?.length ?? 0;

@@ -11,6 +11,8 @@ import { refreshNamePoolCatalog } from "./components/NPC/generator/namePools";
 import { refreshNPCProfessionCatalog } from "./components/NPC/generator/professions";
 import { refreshNPCProfileGenerationCatalog } from "./components/NPC/generator/profile";
 import { PreviousEraDialog } from "./components/HistoryGenerator/eras/PreviousEraDialog";
+import MapSceneHost from "./components/Map/MapSceneHost";
+import { MapSceneProvider } from "./components/Map/MapSceneProvider";
 import { DBProvider } from "./db/DataContext";
 import { initializeGeneratorCatalogs } from "./generators/defaults";
 import "./index.css";
@@ -36,8 +38,11 @@ if (root) {
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
       <DBProvider>
-        <App />
-        <PreviousEraDialog />
+        <MapSceneProvider>
+          <MapSceneHost />
+          <App />
+          <PreviousEraDialog />
+        </MapSceneProvider>
       </DBProvider>
     </React.StrictMode>,
   );
