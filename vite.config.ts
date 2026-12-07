@@ -1,12 +1,31 @@
 import react from '@vitejs/plugin-react';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 const KB = 1024;
 const CHUNK_LIMIT = 250 * KB;
+const configDirectory = fileURLToPath(new URL('.', import.meta.url));
+
+let branch = '';
+try {
+  branch = execFileSync('git', ['branch', '--show-current'], {
+    cwd: configDirectory,
+    encoding: 'utf8',
+    timeout: 3000,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }).trim();
+} catch {
+  // Detached HEAD and unavailable Git use the non-main origin.
+}
+
+const port = branch === 'main' ? 5173 : 5174;
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: { host: 'localhost', port, strictPort: true },
+  preview: { host: 'localhost', port, strictPort: true },
   build: {
     manifest: true,
     rolldownOptions: {
