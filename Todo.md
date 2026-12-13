@@ -72,6 +72,7 @@
 - [x] AFMG v1.159.0 [Battle Simulation] Update Support.
 - [x] AFMG v1.160.0 [Semantic Names] Update Support.
 - [ ] AFMG v1.161.0 Update Support.
+- [ ] AFMG v1.162.0 [State Editor] Update Support.
 
 
 ## Version 1.2.0
